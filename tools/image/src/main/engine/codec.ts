@@ -58,7 +58,8 @@ async function open(data: Buffer, { animated = false, maxPixels = MAX_PIXELS, fi
     return { image: sharp(bitmap.data, { raw: { width, height, channels: 4 }, limitInputPixels: maxPixels }), info: { format, width, height, frames: 1, hasDetails: false, hasPlace: false }, details: {} };
   }
   const input = { failOn: 'error' as const, limitInputPixels: maxPixels };
-  const metadata = await sharp(data, input).metadata();
+  // Only the beginning of the file is read here, so there is no limit yet: this way the message can say the size.
+  const metadata = await sharp(data, { ...input, limitInputPixels: false }).metadata();
   const { width, height, pages = 1 } = metadata;
   if (!width || !height) throw new ImageError('Não foi possível saber o tamanho desta imagem.');
   if (width * height > maxPixels) throw new ImageError(`A imagem tem ${Math.round((width * height) / 1_000_000)} megapixels. O máximo é ${Math.round(maxPixels / 1_000_000)}.`);
@@ -143,10 +144,10 @@ export interface Pixels {
 }
 
 /** The picture as the editor uses it. */
-export async function decode(data: Buffer): Promise<Pixels> {
-  const { image } = await open(data, { maxPixels: MAX_EDITOR_PIXELS });
+export async function decode(data: Buffer): Promise<Pixels & Pick<Description, 'format' | 'hasDetails'>> {
+  const { image, info: about } = await open(data, { maxPixels: MAX_EDITOR_PIXELS });
   const { data: pixels, info } = await image.toColourspace('srgb').ensureAlpha().raw({ depth: 'uchar' }).toBuffer({ resolveWithObject: true });
-  return { width: info.width, height: info.height, data: pixels };
+  return { width: info.width, height: info.height, data: pixels, format: about.format, hasDetails: about.hasDetails };
 }
 
 /** Writes what the editor drew. `original` is where the details of the photo come from. */
