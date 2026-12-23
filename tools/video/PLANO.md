@@ -30,10 +30,10 @@ Várias trilhas, transições, legendas automáticas, gravação de tela, forma 
 |---|---|---|---|---|
 | gyan.dev 9.1 essentials | GPLv3 | x264 | 78 MB | Sim, uma versão numerada |
 | gyan.dev 9.1 full-shared | GPLv3 | x264 | 94 MB | Sim |
-| BtbN 9.1 gpl-shared | GPLv3 | x264 | 77 MB | No máximo 2 anos |
-| BtbN 9.1 lgpl-shared | LGPLv3 | só OpenH264 ou o do Windows | 68 MB | No máximo 2 anos |
+| BtbN 9.1 gpl-shared | GPLv3 | x264 | 78 MB | No máximo 2 anos |
+| BtbN 9.1 lgpl-shared | LGPLv3 | só OpenH264 ou o do Windows | 69 MB | No máximo 2 anos |
 
-- **GPL, e não LGPL.** H.264 é o formato que toda tela abre, e quem não tem placa de vídeo depende do processador. O x264 é a melhor opção para isso e só existe na GPL: ele tem qualidade constante e duas passagens, que é o que acerta o tamanho final. A alternativa do Windows (`h264_mf`) muda de um computador para outro. A LGPL economizaria 10 MB e tiraria o x264 e o x265.
+- **GPL, e não LGPL.** H.264 é o formato que toda tela abre, e quem não tem placa de vídeo depende do processador. O x264 é a melhor opção para isso e só existe na GPL: ele tem qualidade constante e duas passagens, que é o que acerta o tamanho final. A alternativa do Windows (`h264_mf`) muda de um computador para outro. A LGPL economizaria 9 MB e tiraria o x264 e o x265.
 - **A GPL do FFmpeg não alcança o código da ferramenta.** Ele roda como programa separado, chamado por argumentos e lido por um canal de texto. A FSF descreve esse caso como [programas separados distribuídos juntos](https://www.gnu.org/licenses/gpl-faq.html#MereAggregation). O que a GPL pede é acompanhar a licença e dizer onde está o código: a pasta `ffmpeg` do pacote leva `LICENSE.txt`, `README.txt`, com as bibliotecas e as versões, e `LEIA-ME.txt`, com os endereços. O código pode [estar em outro servidor](https://www.gnu.org/licenses/gpl-faq.html#SourceAndBinaryOnDifferentSites), desde que continue no ar enquanto o pacote for oferecido.
 - **gyan.dev, e não BtbN.** Os dois são [indicados pelo próprio FFmpeg](https://ffmpeg.org/download.html#build-windows). O gyan.dev publica [versões numeradas no GitHub](https://github.com/GyanD/codexffmpeg/releases), que continuam lá desde a 4. O BtbN [apaga as compilações diárias em 14 dias e as mensais em 2 anos](https://github.com/BtbN/FFmpeg-Builds#release-retention-policy), e um build antigo da ferramenta deixaria de funcionar.
 - **Patentes.** H.264, H.265 e AAC têm patentes em alguns países. O FFmpeg [avisa que não dá garantia sobre isso](https://ffmpeg.org/legal.html). Para uso interno e gratuito o risco é baixo. Antes de vender o programa, vale consultar um advogado.
@@ -64,6 +64,10 @@ A mesma função desenha o texto na prévia e na imagem que o FFmpeg põe por ci
 ### A prévia usa dois `<video>`
 
 Um toca, e o outro já espera parado no começo do próximo trecho. Dois trechos seguidos do mesmo arquivo continuam no mesmo elemento, sem emenda. O que o Chromium não toca, como HEVC, AVI e ProRes, ganha uma cópia leve em um cache com limite de tamanho.
+
+### O destino do WhatsApp
+
+720p e até 64 MB. A [central de ajuda](https://faq.whatsapp.com/823886715479103/) fala em 64 MB nas conexões lentas e 100 MB nas rápidas. Os 16 MB que ainda se leem por aí são de antes.
 
 ### A página só conhece números de identificação
 
