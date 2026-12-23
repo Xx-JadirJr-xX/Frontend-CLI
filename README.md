@@ -6,9 +6,10 @@ O app não faz login, não lê e não guarda credenciais. Ele inicia os CLIs com
 
 ## Baixar e testar
 
-1. Entre na sua conta do GitHub, abra a lista de [builds aprovados da `main`](https://github.com/Xx-JadirJr-xX/Frontend-CLI/actions/workflows/build.yml?query=branch%3Amain+is%3Asuccess) e escolha o mais recente.
-2. No fim da página, em **Artifacts**, baixe `IA-Desktop-instalador` ou `IA-Desktop-portatil`, que roda sem instalar.
-3. Extraia o ZIP e abra o programa. Ele não é assinado, então o Windows pode mostrar um aviso: **Mais informações → Executar assim mesmo**.
+1. Abra a página de [versões](https://github.com/Xx-JadirJr-xX/Frontend-CLI/releases) e baixe o arquivo `portatil`, que roda sem instalar, ou o `instalador`. Não é preciso ter conta no GitHub.
+2. Abra o programa. Ele não é assinado, então o Windows pode mostrar um aviso: **Mais informações → Executar assim mesmo**.
+
+O build mais recente, ainda sem versão publicada, fica nos [builds aprovados da `main`](https://github.com/Xx-JadirJr-xX/Frontend-CLI/actions/workflows/build.yml?query=branch%3Amain+is%3Asuccess), em **Artifacts**. Esse download exige login.
 
 O app usa o Claude Code e o Codex já instalados e com login feito no terminal. É preciso ter pelo menos um deles. Não é um produto da Anthropic nem da OpenAI.
 
