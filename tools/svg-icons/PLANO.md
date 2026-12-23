@@ -72,7 +72,7 @@ Quem desenvolve e precisa de um ícone ou de uma ilustração simples no estilo 
 
 ## Pronta quando
 
-- [ ] Um SVG com script é limpo e nada dele roda
-- [ ] O `.ico` gerado abre no Windows com todos os tamanhos
-- [ ] Os conjuntos exportados têm os arquivos e tamanhos certos, conferidos em teste
-- [ ] O Codex real cria e ajusta um ícone, no modelo mais barato
+- [x] Um SVG com script é limpo e nada dele roda: `tests/read.test.ts`, e `e2e/edit.mjs` no programa aberto, que também confere que nada é buscado na rede
+- [x] O `.ico` gerado abre no Windows com todos os tamanhos: `tests/icons.test.ts` abre o arquivo com o decodificador do próprio Windows e confere tamanhos e cores
+- [x] Os conjuntos exportados têm os arquivos e tamanhos certos: a lista em `tests/icons.test.ts`, e os arquivos de verdade em `e2e/export.mjs`
+- [x] O Codex real cria e ajusta um ícone, no modelo mais barato: `tests/live/codex.live.ts`, em 23/12/2026
