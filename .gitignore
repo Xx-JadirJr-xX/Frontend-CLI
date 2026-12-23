@@ -1,0 +1,11 @@
+node_modules/
+out/
+dist/
+release/
+coverage/
+*.log
+*.tsbuildinfo
+.env
+.env.*
+.claude/settings.local.json
+test-results/
