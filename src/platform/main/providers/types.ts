@@ -1,6 +1,5 @@
 import type { EnvStatus, ProviderId } from '@platform/shared/provider';
-import type { AgentCommand, Attachment, ModelOption, RequestAnswer, SessionEvent, SessionSettings } from '@platform/shared/session';
-import type { CliHistoryEntry } from '@platform/shared/session';
+import type { AgentCommand, Attachment, ModelOption, RequestAnswer, SessionEvent, SessionSettings, CliHistoryEntry } from '@platform/shared/session';
 
 export interface StartOptions {
   cwd: string;

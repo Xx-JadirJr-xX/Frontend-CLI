@@ -1,5 +1,4 @@
-import type { SessionEvent } from '@platform/shared/session';
-import type { CliHistoryEntry } from '@platform/shared/session';
+import type { SessionEvent, CliHistoryEntry } from '@platform/shared/session';
 import { mapItem, type CodexItem } from './mapper';
 import type { CodexRpc } from './rpc';
 

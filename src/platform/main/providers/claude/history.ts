@@ -1,6 +1,5 @@
 import { getSessionInfo, getSessionMessages, listSessions, type SDKMessage, type SDKSessionInfo, type SessionMessage } from '@anthropic-ai/claude-agent-sdk';
-import type { SessionEvent } from '@platform/shared/session';
-import type { CliHistoryEntry } from '@platform/shared/session';
+import type { SessionEvent, CliHistoryEntry } from '@platform/shared/session';
 import { ClaudeMapper } from './mapper';
 
 const toEntry = ({ sessionId, customTitle, summary, firstPrompt, lastModified }: SDKSessionInfo, cwd: string): CliHistoryEntry => ({

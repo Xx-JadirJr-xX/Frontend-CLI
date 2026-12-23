@@ -3,7 +3,7 @@
   "productName": "IA Desktop",
   "version": "0.1.0",
   "private": true,
-  "description": "App desktop para Claude Code e Codex via CLI",
+  "description": "Workstation de ferramentas para Windows, começando pelo Claude Code e o Codex",
   "main": "out/main/index.js",
   "scripts": {
     "postinstall": "node node_modules/electron/install.js",

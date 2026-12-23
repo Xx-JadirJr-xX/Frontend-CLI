@@ -1,9 +1,8 @@
 import { DatabaseSync } from 'node:sqlite';
 import type { ProviderId } from '@platform/shared/provider';
 import { Conversations } from './conversations';
-import type { TokenUsage } from '@platform/shared/session';
+import type { TokenUsage, Worktree } from '@platform/shared/session';
 import type { UsageRow } from '@tools/ia-desktop/shared/workspace';
-import type { Worktree } from '@platform/shared/session';
 
 /** Each entry upgrades the schema by one version. Never edit one that has shipped. */
 const MIGRATIONS = [
