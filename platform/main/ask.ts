@@ -7,6 +7,8 @@ export interface Question {
   prompt: string;
   attachments?: Attachment[];
   settings?: Partial<SessionSettings>;
+  /** false when the answer needs nothing but the question. The agent cannot even read files then. */
+  tools?: false;
   /** The answer so far, each time it grows. */
   onText?: (text: string) => void;
   signal?: AbortSignal;
@@ -25,7 +27,7 @@ export interface Answer {
  * One question and its answer, for tools that need an AI but not a conversation. Whatever the agent
  * asks for on the way is refused: there is nobody looking to decide.
  */
-export async function ask(provider: AgentProvider, { cwd, prompt, attachments = [], settings, onText, signal }: Question): Promise<Answer> {
+export async function ask(provider: AgentProvider, { cwd, prompt, attachments = [], settings, tools, onText, signal }: Question): Promise<Answer> {
   signal?.throwIfAborted();
   const started = Date.now();
   let usage: TokenUsage | null = null;
@@ -39,6 +41,7 @@ export async function ask(provider: AgentProvider, { cwd, prompt, attachments = 
   const session = await provider.start({
     cwd,
     settings: { model: null, effort: null, permission: 'plan', ...settings },
+    ...(tools === false && { tools }),
     emit(event) {
       if (event.type === 'text') texts.set(event.id, (texts.get(event.id) ?? '') + event.delta);
       else if (event.type === 'item' && event.item.kind === 'assistant') texts.set(event.item.id, event.item.text);

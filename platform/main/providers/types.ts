@@ -6,6 +6,11 @@ export interface StartOptions {
   settings: SessionSettings;
   /** Continues an existing conversation instead of starting one. */
   resume?: string;
+  /**
+   * false leaves the agent with nothing but words: no commands, files, sites or servers of the user.
+   * Read-only is not that, since it can still read the whole computer.
+   */
+  tools?: false;
   emit: (event: SessionEvent) => void;
 }
 

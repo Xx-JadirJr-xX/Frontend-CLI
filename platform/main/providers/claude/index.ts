@@ -96,6 +96,7 @@ class ClaudeSession implements AgentSession {
         // Same behaviour as in the terminal: the user's settings, CLAUDE.md and skills apply.
         settingSources: ['user', 'project', 'local'],
         systemPrompt: { type: 'preset', preset: 'claude_code' },
+        ...(options.tools === false && { tools: [], mcpServers: {}, strictMcpConfig: true }),
         stderr: (data) => (this.stderr = (this.stderr + data).slice(-2000)),
       },
     });
