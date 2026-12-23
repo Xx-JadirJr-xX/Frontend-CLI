@@ -27,6 +27,8 @@ export interface AgentProvider {
   listCommands(cwd: string): Promise<AgentCommand[]>;
   /** Conversations the CLI keeps for this folder, wherever they were started. */
   listHistory(cwd: string): Promise<CliHistoryEntry[]>;
+  /** One conversation by its id, for those too old to be in the list. null when it is gone. */
+  findHistory(nativeId: string): Promise<CliHistoryEntry | null>;
   readHistory(cwd: string, nativeId: string): Promise<SessionEvent[]>;
   start(options: StartOptions): Promise<AgentSession>;
   /** Stops processes shared between sessions. */

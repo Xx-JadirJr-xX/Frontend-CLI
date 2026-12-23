@@ -1,8 +1,21 @@
 import { describe, expect, it } from 'vitest';
+import { vi } from 'vitest';
+import { isInterfaceFile } from '../src/main/preview';
 import { findLocalUrls, toUrl } from '@shared/preview';
 import { lineWatcher } from '../src/renderer/src/panel/previews';
 
+vi.mock('electron', () => ({ app: {}, session: {}, shell: {} }));
+
 describe('prévia do site', () => {
+  it('a interface só alcança os próprios arquivos', () => {
+    const folder = 'C:\\app\\out\\renderer';
+    expect(isInterfaceFile('file:///C:/app/out/renderer/assets/a%20b.js?v=1', folder)).toBe(true);
+    expect(isInterfaceFile('file:///C:/app/out/main/index.js', folder)).toBe(false);
+    expect(isInterfaceFile('file:///C:/app/out/renderer/../../segredo.txt', folder)).toBe(false);
+    expect(isInterfaceFile('file:///D:/segredo.txt', folder)).toBe(false);
+    expect(isInterfaceFile('file://servidor/pasta/a.txt', folder)).toBe(false);
+  });
+
   it('encontra o endereço do servidor no meio das cores do terminal', () => {
     expect(findLocalUrls('  \u001b[32m➜\u001b[39m  Local:   \u001b[36mhttp://localhost:\u001b[1m5173\u001b[22m/\u001b[39m')).toEqual(['http://localhost:5173']);
     expect(findLocalUrls('Listening on http://0.0.0.0:8000. Docs em https://exemplo.com')).toEqual(['http://localhost:8000']);

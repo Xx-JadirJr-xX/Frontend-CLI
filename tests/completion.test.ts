@@ -67,11 +67,15 @@ describe('arquivos do projeto', () => {
     expect(await find('total(a')).toEqual([{ path: 'src/ação.ts', line: 2, text: 'Total(a)' }]);
     expect(await find('total(a', false, true)).toEqual([]);
     expect(await find('^const.*[0-9];', true)).toHaveLength(1);
+    // The user's own Git settings do not get in the way.
+    repo.git('config', 'submodule.recurse', 'true');
+    repo.git('config', 'grep.column', 'true');
     // Says so when a file has more than what is shown.
     repo.write('muitos.txt', 'zebra\n'.repeat(101));
     const many = await searchText(repo.dir, { query: 'zebra', regex: false, matchCase: true });
     expect(many).toMatchObject({ more: true });
     expect(many.matches).toHaveLength(100);
+    expect(many.matches[0]!.text).toBe('zebra');
     repo.write('enorme.js', `${'zebra;'.repeat(2_000_000)}\n`);
     expect((await searchText(repo.dir, { query: 'zebra;', regex: false, matchCase: true })).matches[0]!.text.length).toBe(300);
     // Not taken as an option.

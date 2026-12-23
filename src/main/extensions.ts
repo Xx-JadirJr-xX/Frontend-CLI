@@ -1,6 +1,6 @@
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { lstatSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
-import { basename, dirname, join } from 'node:path';
+import { basename, dirname, isAbsolute, join, relative, sep } from 'node:path';
 import { SERVER_NAME, splitCommand, type Instructions, type McpScope, type McpServer, type NewMcpServer } from '@shared/extensions';
 import { PROVIDER_IDS, PROVIDERS, type ProviderId } from '@shared/provider';
 import { locateCli } from './cli/locate';
@@ -19,13 +19,40 @@ async function mcp(provider: ProviderId, cwd: string, args: string[]): Promise<s
   return stdout;
 }
 
+const SECRET = /key|token|secret|passw|pwd|auth|credential|bearer/i;
+
+/** Hides what may be a key or a password in a command or an address. The rest says which server it is. */
+export function withoutSecrets(target: string): string {
+  let next = false;
+  return target
+    .split(/(\s+)/)
+    .map((part) => {
+      if (!part.trim()) return part;
+      if (next) {
+        // `Authorization: Bearer x` has one more word to go.
+        next = /^["']?(?:bearer|basic)$/i.test(part) || /:$/.test(part);
+        return next ? part : '•••';
+      }
+      if (/^["']?https?:\/\//i.test(part)) return part.replace(/\/\/[^/@\s]+@/, '//•••@').replace(/([?&#][^=&]+=)[^&\s"']+/g, '$1•••');
+      const [, name, value] = /^(["']?[-/]*[\w.-]+[=:])(.*)$/.exec(part) ?? [];
+      if (name && SECRET.test(name)) {
+        next = value === '';
+        return value ? `${name}•••` : part;
+      }
+      // An option such as `--api-key`, followed by its value.
+      next = /^--?[\w-]+$/.test(part) && SECRET.test(part);
+      return /^["']?(?:sk-|ghp_|github_pat_|xox[a-z]-|glpat-|AKIA)/.test(part) ? '•••' : part;
+    })
+    .join('');
+}
+
 /** Reads `claude mcp list`, which is meant for people: `name: target - ✓ Connected`. */
 export function parseClaudeServers(output: string): McpServer[] {
   return output.split(/\r?\n/).flatMap((line): McpServer[] => {
     const [, name, target, mark, detail] = /^(\S.*?): (.+) - ([^\w\s]) (.+)$/u.exec(line) ?? [];
     if (!name || !target || !mark || !detail) return [];
     const state = /auth/i.test(detail) ? 'needs-login' : /^[✓✔]$/u.test(mark) ? 'ok' : /^[✗✘×]$/u.test(mark) ? 'failed' : 'unknown';
-    return [{ name, target, state, detail }];
+    return [{ name, target: withoutSecrets(target), state, detail }];
   });
 }
 
@@ -37,11 +64,11 @@ interface CodexServer {
   auth_status?: string;
 }
 
-/** Reads `codex mcp list --json`. Arguments may hold secrets, but they are the user's own and shown only here. */
+/** Reads `codex mcp list --json`. */
 export function parseCodexServers(output: string): McpServer[] {
   return (JSON.parse(output) as CodexServer[]).map(({ name, enabled, disabled_reason, transport, auth_status }) => ({
     name,
-    target: transport.url ?? [transport.command, ...(transport.args ?? [])].join(' '),
+    target: withoutSecrets(transport.url ?? [transport.command, ...(transport.args ?? [])].join(' ')),
     state: !enabled ? 'disabled' : auth_status === 'not_logged_in' ? 'needs-login' : 'unknown',
     detail: !enabled ? disabled_reason || 'Desativado' : auth_status === 'not_logged_in' ? 'Precisa de login' : 'Configurado',
   }));
@@ -91,26 +118,42 @@ const FILES: Record<ProviderId, { names: [string, ...string[]]; home: () => stri
   codex: { names: ['AGENTS.override.md', 'AGENTS.md'], home: () => process.env.CODEX_HOME || join(homedir(), '.codex') },
 };
 
-function readText(path: string): string | null {
+/** `readOnly` is a file in another encoding, which saving would damage. */
+function readText(path: string): { text: string | null; readOnly: boolean } {
   try {
-    return readFileSync(path, 'utf8');
+    const content = readFileSync(path);
+    const text = content.toString('utf8');
+    return { text, readOnly: !Buffer.from(text).equals(content) };
   } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return null;
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return { text: null, readOnly: false };
     throw error;
   }
+}
+
+/** A repository can bring a link in place of the file. It must not lead out of the project. */
+function assertInside(cwd: string, path: string): void {
+  if (!lstatSync(path, { throwIfNoEntry: false })) return;
+  let route = '..';
+  try {
+    route = relative(realpathSync(cwd), realpathSync(path));
+  } catch {
+    // A link to something that does not exist.
+  }
+  if (isAbsolute(route) || route.split(sep)[0] === '..') throw new Error(`${basename(path)} é um link para fora da pasta do projeto.`);
 }
 
 function instructionsPath(provider: ProviderId, cwd: string | null): string {
   const { names, home } = FILES[provider];
   const paths = names.map((name) => join(cwd ?? home(), name));
-  return paths.find((path) => readText(path)?.trim()) ?? paths.at(-1)!;
+  if (cwd) paths.forEach((path) => assertInside(cwd, path));
+  return paths.find((path) => readText(path).text?.trim()) ?? paths.at(-1)!;
 }
 
 export function readInstructions(cwd: string | null): Instructions[] {
   return PROVIDER_IDS.flatMap((provider) =>
     (cwd ? (['user', 'project'] as const) : (['user'] as const)).map((scope) => {
       const path = instructionsPath(provider, scope === 'user' ? null : cwd);
-      return { provider, scope, path, text: readText(path) };
+      return { provider, scope, path, ...readText(path) };
     }),
   );
 }
@@ -121,7 +164,9 @@ export function readInstructions(cwd: string | null): Instructions[] {
  */
 export function writeInstructions(provider: ProviderId, cwd: string | null, original: string | null, text: string): void {
   const path = instructionsPath(provider, cwd);
-  if (readText(path) !== original) throw new Error(`${basename(path)} mudou no disco desde que foi aberto. Copie o seu texto e abra a tela de novo.`);
+  const current = readText(path);
+  if (current.readOnly) throw new Error(`${basename(path)} está em outra codificação, e salvar estragaria os acentos.`);
+  if (current.text !== original) throw new Error(`${basename(path)} mudou no disco desde que foi aberto.`);
   mkdirSync(dirname(path), { recursive: true });
   writeFileSync(path, text);
 }

@@ -3,7 +3,7 @@ import { withFiles } from '../../attachments';
 import { locateCli } from '../../cli/locate';
 import { checkEnvironment } from '../environment';
 import type { AgentProvider, AgentSession, StartOptions } from '../types';
-import { listCodexHistory, readCodexHistory } from './history';
+import { findCodexHistory, listCodexHistory, readCodexHistory } from './history';
 import {
   mapFiles,
   mapItem,
@@ -269,6 +269,10 @@ export class CodexProvider implements AgentProvider {
 
   async listHistory(cwd: string) {
     return locateCli('codex') ? listCodexHistory(await this.connect(), cwd) : [];
+  }
+
+  async findHistory(nativeId: string) {
+    return locateCli('codex') ? findCodexHistory(await this.connect(), nativeId) : null;
   }
 
   async readHistory(_cwd: string, nativeId: string) {

@@ -1,7 +1,10 @@
 import { create } from 'zustand';
 import { errorText } from './ui/format';
 import { assertSaved, closeAll } from './editor/documents';
+import { joinText, lasting, moveDraft, saveDrafts, savedDrafts } from './session/drafts';
+import { takeOldDefaults } from './choices';
 import { closeTerminal } from './panel/terminals';
+import { forgetFocus } from './shell/focusRequest';
 import { useLayout } from './shell/layout';
 import type { AppEvent, NewSession } from '@shared/ipc';
 import type { ProviderId } from '@shared/provider';
@@ -34,6 +37,10 @@ interface AppState {
   removeAttachment: (id: string, attachment: string) => void;
   /** Empties the field and returns what was in it, to put back if sending fails. */
   takeDraft: (id: string) => { text: string; attachments: Attachment[] };
+  /** Puts back what could not be sent, before anything written since. */
+  returnDraft: (id: string, taken: { text: string; attachments: Attachment[] }) => void;
+  /** A new conversation is on its way, which takes a while when it gets a copy of the project. */
+  starting: boolean;
   /** Two conversations side by side, left and right. `view` says which one has the focus. */
   pair: [string, string] | null;
   /** Keeps the current conversation on the screen and puts this one next to it. */
@@ -77,6 +84,7 @@ export const useApp = create<AppState>()((set, get) => ({
   drafts: {},
   attachments: {},
   attaching: {},
+  starting: false,
   setAttaching(id, change) {
     const { attaching } = get();
     set({ attaching: { ...attaching, [id]: (attaching[id] ?? 0) + change } });
@@ -97,6 +105,10 @@ export const useApp = create<AppState>()((set, get) => ({
     set({ drafts: { ...drafts, [id]: '' }, attachments: { ...attachments, [id]: [] } });
     return taken;
   },
+  returnDraft(id, { text, attachments }) {
+    get().setDraft(id, (current) => joinText(text, current));
+    get().addAttachments(id, attachments);
+  },
   view: { screen: 'new' },
   settings: DEFAULT_SETTINGS,
   async updateSettings(changes) {
@@ -104,6 +116,7 @@ export const useApp = create<AppState>()((set, get) => ({
   },
   pair: null,
   showBeside(id) {
+    forgetFocus();
     const { view, pair } = get();
     const current = view.screen === 'session' ? view.id : null;
     if (!current || current === id) return get().show({ screen: 'session', id });
@@ -113,10 +126,13 @@ export const useApp = create<AppState>()((set, get) => ({
   closeSide(id) {
     const { pair } = get();
     if (!pair?.includes(id)) return;
-    const other = pair.find((side) => side !== id);
-    if (other) set({ pair: null, view: { screen: 'session', id: other } });
+    const { view } = get();
+    const other = pair.find((side) => side !== id)!;
+    // From another screen the user stays there.
+    set({ pair: null, view: view.screen === 'session' && view.id === id ? { screen: 'session', id: other } : view });
   },
   show(view) {
+    forgetFocus();
     const { view: before, pair } = get();
     if (view.screen !== 'session' || !pair || pair.includes(view.id)) return set({ view });
     // Another conversation takes the place of the one that had the focus.
@@ -135,7 +151,9 @@ export const useApp = create<AppState>()((set, get) => ({
   async closeSession(id) {
     closed.add(id);
     closeTerminal(id);
-    const { [id]: _, ...sessions } = get().sessions;
+    const { [id]: session, ...sessions } = get().sessions;
+    // What was written and not sent waits for the conversation to be opened again.
+    if (session) set(moveDraft(get(), id, lasting(session)));
     get().closeSide(id);
     const { view } = get();
     set({ sessions, view: view.screen === 'session' && view.id === id ? { screen: 'new' } : view });
@@ -165,7 +183,8 @@ export const useApp = create<AppState>()((set, get) => ({
     if (!snapshot) return;
     // It may already be open here, with events the snapshot does not have yet.
     const current = get().sessions[snapshot.id] ?? catchUp(snapshot);
-    set({ sessions: { ...get().sessions, [current.id]: current } });
+    const known = lasting(current);
+    set({ sessions: { ...get().sessions, [current.id]: current }, ...(known && moveDraft(get(), known, current.id)) });
     if (beside) get().showBeside(current.id);
     else get().show({ screen: 'session', id: current.id });
   },
@@ -220,7 +239,29 @@ export async function connect(): Promise<void> {
     settings,
     limits: { ...limits, ...state.limits },
     sessions: { ...Object.fromEntries(open.map((session) => [session.id, catchUp(session)])), ...state.sessions },
+    // Conversations that are still open, when only the page was loaded again, get theirs back.
+    ...open.reduce((drafts, session) => moveDraft(drafts, lasting(session) ?? session.id, session.id), savedDrafts()),
   }));
+  let saving: ReturnType<typeof setTimeout> | undefined;
+  const save = () => {
+    clearTimeout(saving);
+    saveDrafts(useApp.getState(), useApp.getState().sessions);
+  };
+  useApp.subscribe(({ drafts, attachments }, before) => {
+    if (drafts === before.drafts && attachments === before.attachments) return;
+    clearTimeout(saving);
+    saving = setTimeout(save, 300);
+  });
+  window.addEventListener('pagehide', save);
+  await bringOldDefaults(settings);
+}
+
+/** Version 0.1.0 remembered the last model, effort and permission. They become the defaults. */
+async function bringOldDefaults(settings: AppSettings): Promise<void> {
+  const old = takeOldDefaults();
+  // Those chosen in the settings screen count more.
+  if (!old || JSON.stringify(settings.defaults) !== JSON.stringify(DEFAULT_SETTINGS.defaults)) return;
+  await useApp.getState().updateSettings({ defaults: old }).catch(() => {});
 }
 
 useApp.subscribe(({ pair }, before) => {

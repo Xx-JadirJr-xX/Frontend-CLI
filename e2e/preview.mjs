@@ -1,9 +1,10 @@
 // The site preview, with a small server standing in for the project's.
 import assert from 'node:assert/strict';
-import { mkdtempSync, readFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { fakeProfile } from './fake-clis.mjs';
 import { launchApp, shots } from './launch.mjs';
 
@@ -41,7 +42,33 @@ try {
   assert.equal(await inside('document.querySelector("h1").innerText'), 'Minha loja');
   // The site sees nothing of the app or of Node.
   assert.equal(await inside('typeof window.app + typeof process + typeof require'), 'undefinedundefinedundefined');
-  console.log('ok site isolado');
+  // Not even a page that was taken over reads the rest of the disk.
+  const secret = join(mkdtempSync(join(tmpdir(), 'ia-desktop-segredo-')), 'segredo.txt');
+  writeFileSync(secret, 'conteúdo secreto');
+  const secretUrl = pathToFileURL(secret).href;
+  assert.equal(await page.evaluate((url) => fetch(url).then((response) => response.text(), () => 'recusado'), secretUrl), 'recusado');
+  const stolen = await page.evaluate(
+    ({ url, site }) =>
+      new Promise((resolve) => {
+        const view = document.createElement('webview');
+        view.partition = 'persist:preview';
+        view.src = site;
+        let loads = 0;
+        view.addEventListener('dom-ready', async () => {
+          loads += 1;
+          if (loads === 1) view.src = url;
+          else resolve(await view.executeJavaScript('document.body.innerText'));
+        });
+        view.addEventListener('did-fail-load', () => resolve('recusado'));
+        setTimeout(() => resolve('sem resposta'), 8000);
+        document.body.append(view);
+      }),
+    { url: secretUrl, site: `http://${address}/` },
+  );
+  assert.ok(!stolen.includes('secreto'), stolen);
+  await page.evaluate(() => [...document.querySelectorAll('body > webview')].forEach((view) => view.remove()));
+  errors.length = 0;
+  console.log('ok site isolado, e o disco também');
 
   await page.getByRole('button', { name: 'Anexar print' }).click();
   await page.locator('.composer .attachments img').waitFor();

@@ -27,6 +27,10 @@ export class Conversations {
     });
   }
 
+  pinned(): Key[] {
+    return this.db.prepare('SELECT provider, native_id AS nativeId FROM conversations WHERE pinned = 1 AND archived = 0').all() as unknown as Key[];
+  }
+
   update({ provider, nativeId }: Key, { title, pinned, archived }: ConversationChange): void {
     const flag = (value: boolean | undefined) => (value === undefined ? null : Number(value));
     this.db

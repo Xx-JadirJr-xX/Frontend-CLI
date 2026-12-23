@@ -1,10 +1,12 @@
 import { Plug, Trash2 } from 'lucide-react';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
-import type { Instructions, McpScope, McpServer } from '@shared/extensions';
+import type { McpScope, McpServer } from '@shared/extensions';
 import { PROVIDER_IDS, PROVIDERS, type EnvStatus, type ProviderId } from '@shared/provider';
 import { useApp } from '../store';
 import { ConfirmDialog } from '../ui/ConfirmDialog';
 import { errorText, folderName } from '../ui/format';
+import { loadInstructions, saveInstructions, settleInstructions, useInstructions, write } from './instructions';
+import { isDirty, type OpenInstructions } from './merge';
 
 /** What the user adds to the agents: tools from other programs and instructions of their own. */
 export function ExtensionsScreen({ statuses }: { statuses: Partial<Record<ProviderId, EnvStatus>> }) {
@@ -183,26 +185,34 @@ function ServerForm({ provider, canShare, busy, onAdd }: {
 }
 
 function InstructionList({ cwd }: { cwd: string | null }) {
-  const [files, setFiles] = useState<Instructions[] | null>(null);
+  const [paths, setPaths] = useState<string[]>([]);
+  const files = useInstructions((state) => state.files);
   const attempt = useApp((state) => state.attempt);
-  const load = useCallback(() => attempt(window.app.readInstructions(cwd).then(setFiles)), [cwd, attempt]);
-  useEffect(load, [load]);
-  return files?.map((file) => <InstructionFile key={file.path} file={file} cwd={cwd} onSaved={load} />);
+  useEffect(() => {
+    let current = true;
+    const load = () => attempt(loadInstructions(cwd).then((list) => current && setPaths(list)));
+    load();
+    // Agents and other programs write these files too.
+    window.addEventListener('focus', load);
+    return () => {
+      current = false;
+      window.removeEventListener('focus', load);
+    };
+  }, [cwd, attempt]);
+  return paths.flatMap((path) => (files[path] ? [<InstructionFile key={path} file={files[path]} />] : []));
 }
 
-function InstructionFile({ file, cwd, onSaved }: { file: Instructions; cwd: string | null; onSaved: () => void }) {
-  const { provider, scope, path, text } = file;
-  const [draft, setDraft] = useState(text ?? '');
+function InstructionFile({ file }: { file: OpenInstructions }) {
+  const { provider, scope, path, text, draft, disk, readOnly } = file;
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
-  const changed = draft !== (text ?? '');
+  const changed = isDirty(file);
   const label = `${path.split(/[\\/]/).at(-1)} ${scope === 'user' ? 'pessoal' : 'do projeto'}`;
-  const save = async () => {
+  const run = async (action: Promise<void>) => {
     setSaving(true);
     setError(null);
     try {
-      await window.app.writeInstructions(provider, scope === 'project' ? cwd : null, text, draft);
-      onSaved();
+      await action;
     } catch (reason) {
       setError(errorText(reason));
     } finally {
@@ -210,7 +220,7 @@ function InstructionFile({ file, cwd, onSaved }: { file: Instructions; cwd: stri
     }
   };
   return (
-    <details className="extension-group">
+    <details className="extension-group" open={changed || undefined}>
       <summary>
         <h3 data-provider={provider}>{PROVIDERS[provider].name}</h3>
         <span>{scope === 'user' ? 'Em todos os projetos' : 'Só neste projeto'}</span>
@@ -218,13 +228,25 @@ function InstructionFile({ file, cwd, onSaved }: { file: Instructions; cwd: stri
         {changed && <span className="unsaved" role="img" aria-label="Não salvo" />}
       </summary>
       <code className="muted">{path}</code>
-      <textarea className="field mono" aria-label={label} rows={12} spellCheck={false} value={draft} onChange={(event) => setDraft(event.target.value)} />
+      {readOnly && <p className="hint">Só leitura: o arquivo está em outra codificação, e salvar aqui estragaria os acentos.</p>}
+      {disk && (
+        <div className="git-notice" data-tone="warn" role="alert">
+          <span>Este arquivo mudou no disco enquanto você o editava.</span>
+          <button className="button" disabled={saving} onClick={() => void run(settleInstructions(path, 'disk'))}>
+            Usar a versão do disco
+          </button>
+          <button className="button" disabled={saving} onClick={() => void run(settleInstructions(path, 'mine'))}>
+            Salvar a minha por cima
+          </button>
+        </div>
+      )}
+      <textarea className="field mono" aria-label={label} rows={12} spellCheck={false} readOnly={readOnly} value={draft} onChange={(event) => write(path, event.target.value)} />
       {error && (
         <p className="error" role="alert">
           {error}
         </p>
       )}
-      <button className="button" data-kind="primary" disabled={!changed || saving} onClick={() => void save()}>
+      <button className="button" data-kind="primary" disabled={!changed || saving || readOnly || disk !== null} onClick={() => void run(saveInstructions(path))}>
         {text === null ? 'Criar arquivo' : 'Salvar'}
       </button>
     </details>

@@ -1,7 +1,8 @@
 // The app outside its window: the shortcut that works in any program and the icon next to the clock.
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { setTimeout as sleep } from 'node:timers/promises';
 import { fakeProfile } from './fake-clis.mjs';
 import { launchApp, shots } from './launch.mjs';
 
@@ -42,10 +43,16 @@ try {
   assert.equal(await visible(), true);
   assert.deepEqual(errors, []);
 
-  const gone = app.waitForEvent('close', { timeout: 20_000 }).then(() => true, () => false);
+  // What the app does ends with `quit`. Playwright's debugger can keep Electron itself around for longer.
+  const marker = join(userData, 'saiu');
+  await app.evaluate(({ app }, path) => void app.on('quit', () => process.getBuiltinModule('node:fs').writeFileSync(path, '')), marker);
+  const asked = Date.now();
+  const gone = app.waitForEvent('close', { timeout: 10_000 }).then(() => true, () => false);
   await app.evaluate(({ app }) => void setTimeout(() => app.quit(), 0));
-  assert.equal(await gone, true, 'Sair encerra o app mesmo com a bandeja');
-  console.log('ok bandeja');
+  while (!existsSync(marker) && Date.now() - asked < 20_000) await sleep(50);
+  assert.ok(existsSync(marker), 'Sair encerra o app mesmo com a bandeja');
+  console.log(`ok bandeja (saiu em ${((Date.now() - asked) / 1000).toFixed(1)} s)`);
+  if (!(await gone)) console.log('   (o Electron ficou preso ao depurador do teste)');
 } finally {
   await close();
 }

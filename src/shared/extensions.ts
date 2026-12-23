@@ -2,7 +2,7 @@ import type { ProviderId } from './provider';
 
 export interface McpServer {
   name: string;
-  /** The command or address, as text. */
+  /** The command or address, as text, without what may be a key or a password. */
   target: string;
   state: 'ok' | 'failed' | 'needs-login' | 'disabled' | 'unknown';
   detail: string;
@@ -26,6 +26,8 @@ export interface Instructions {
   path: string;
   /** null when the file does not exist yet. */
   text: string | null;
+  /** In another encoding, which saving would damage. */
+  readOnly: boolean;
 }
 
 /** Never begins with a hyphen, or the CLI would take it as an option. */

@@ -4,9 +4,12 @@ import { EditorView } from '@codemirror/view';
 import { basicSetup } from 'codemirror';
 import { create } from 'zustand';
 import { highlighter, languageOfFile } from '../code/highlight';
+import { lineEnding } from '../code/lineEnding';
+import { askFocus, focusAsked } from '../shell/focusRequest';
 import { useLayout } from '../shell/layout';
 import { useApp } from '../store';
 import { errorText } from '../ui/format';
+import { reportUnsaved } from './unsaved';
 
 export interface OpenFile {
   key: string;
@@ -51,13 +54,10 @@ function change(key: string, values: Partial<OpenFile>): void {
   const file = files.find((item) => item.key === key);
   if (!file || Object.entries(values).every(([name, value]) => file[name as keyof OpenFile] === value)) return;
   useEditor.setState({ files: files.map((item) => (item.key === key ? { ...item, ...values } : item)) });
-  void window.app.setUnsavedFiles(useEditor.getState().files.filter(({ dirty }) => dirty).length);
+  reportUnsaved('editor', useEditor.getState().files.filter(({ dirty }) => dirty).length);
 }
 
 const language = new Compartment();
-
-/** The ending most lines have is the one new lines get. The others stay as they are, inside the lines. */
-const lineEnding = (text: string) => ((text.match(/\r\n/g)?.length ?? 0) > (text.match(/(?<!\r)\n/g)?.length ?? 0) ? '\r\n' : '\n');
 
 const theme = EditorView.theme({
   '&': { height: '100%', backgroundColor: 'transparent', color: 'var(--text)', fontSize: 'var(--code-size, 13px)' },
@@ -76,6 +76,7 @@ const theme = EditorView.theme({
 function createState(key: string, text: string, readOnly: boolean, support: Extension = []): EditorState {
   const extensions: Extension[] = [
     basicSetup,
+    // New lines get the ending most have. The others stay as they are, inside the lines.
     EditorState.lineSeparator.of(lineEnding(text)),
     EditorState.readOnly.of(readOnly),
     language.of(support),
@@ -105,7 +106,7 @@ function dispatch(key: string, spec: TransactionSpec): void {
 export function mount(key: string, parent: HTMLElement): () => void {
   const view = new EditorView({ state: documents.get(key)!.state, parent });
   mounted = { key, view };
-  view.focus();
+  if (focusAsked()) view.focus();
   return () => {
     view.destroy();
     if (mounted?.view === view) mounted = null;
@@ -141,11 +142,13 @@ export async function openFile(cwd: string, path: string, line?: number): Promis
     dispatch(key, { selection: EditorSelection.cursor(from), effects: EditorView.scrollIntoView(from, { y: 'center' }) });
   }
   show(cwd, key);
+  if (mounted?.key === key) mounted.view.focus();
   const layout = useLayout.getState();
   if (!layout.panel || layout.tab !== 'files') layout.openTab('files');
 }
 
 export function show(cwd: string, key: string | null): void {
+  askFocus();
   useEditor.setState(({ active }) => ({ active: { ...active, [cwd.toLowerCase()]: key } }));
 }
 

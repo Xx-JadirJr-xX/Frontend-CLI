@@ -18,8 +18,8 @@ export const imageFormat = (data: Buffer) => FORMATS.find(({ matches }) => match
 /** What is worth trying to reduce. Beyond this, reading it could take all the memory. */
 export const MAX_INPUT = 50_000_000;
 
-/** The Claude API refuses larger images. */
-const MAX_IMAGE = 5_000_000;
+/** The strictest service behind Claude, Amazon Bedrock, takes 5 MB in base64, which is a third longer. */
+const MAX_IMAGE = 3_700_000;
 const KEPT_FOR = 30 * 24 * 60 * 60 * 1000;
 
 /**
@@ -32,16 +32,16 @@ export class Attachments {
 
   constructor(
     private readonly folder: string,
-    /** Makes an image smaller. null when it cannot. */
-    private readonly shrink: (data: Buffer) => Buffer | null = () => null,
+    /** Makes an image smaller, when it is too heavy or has too many pixels for Claude. null when it stays as it is. */
+    private readonly shrink: (data: Buffer, tooHeavy: boolean) => Buffer | null = () => null,
   ) {}
 
   async addImage(name: string, data: Buffer): Promise<Attachment> {
     let content = data;
     if (!imageFormat(content)) throw new Error(`"${name}" não é uma imagem PNG, JPEG, GIF ou WebP.`);
-    if (content.length > MAX_IMAGE) content = this.shrink(content) ?? content;
+    content = this.shrink(content, content.length > MAX_IMAGE) ?? content;
     const format = imageFormat(content);
-    if (!format || content.length > MAX_IMAGE) throw new Error(`"${name}" é grande demais. O limite é de 5 MB.`);
+    if (!format || content.length > MAX_IMAGE) throw new Error(`"${name}" é grande demais, mesmo depois de reduzida.`);
     const id = randomUUID();
     await mkdir(this.folder, { recursive: true });
     const path = join(this.folder, `${id}.${format.extension}`);

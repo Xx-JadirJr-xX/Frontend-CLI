@@ -50,7 +50,7 @@ export function useCommands(): Command[] {
       { id: 'new', title: 'Nova conversa', shortcut: 'Ctrl+N', run: () => show({ screen: 'new' }) },
       { id: 'next', title: 'Próxima conversa', shortcut: 'Ctrl+Tab', everywhere: true, run: () => step(1) },
       { id: 'previous', title: 'Conversa anterior', shortcut: 'Ctrl+Shift+Tab', everywhere: true, run: () => step(-1) },
-      current !== undefined && { id: 'close', title: 'Fechar esta conversa ou o arquivo em edição', shortcut: 'Ctrl+W', run: () => (closeFocusedFile(current.cwd) ? undefined : attempt(closeSession(current.id))) },
+      current !== undefined && { id: 'close', title: 'Fechar esta conversa ou o arquivo em edição', shortcut: 'Ctrl+W', run: () => (closeFocusedFile(current.cwd) ? undefined : attempt(current.running ? Promise.reject(new Error('A IA ainda está trabalhando nesta conversa. Pare a resposta antes de fechar com o teclado.')) : closeSession(current.id))) },
       current !== undefined && pair?.includes(current.id) === true && { id: 'unsplit', title: 'Desfazer a divisão da tela', run: () => closeSide(pair.find((id) => id !== current.id)!) },
       current !== undefined && pair?.includes(current.id) === true && { id: 'other-side', title: 'Ir para a outra conversa na tela', shortcut: 'Ctrl+Alt+S', run: () => show({ screen: 'session', id: pair.find((id) => id !== current.id)! }) },
       current?.running === true && { id: 'stop', title: 'Parar a resposta', run: () => attempt(window.app.interruptSession(current.id)) },

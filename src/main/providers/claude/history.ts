@@ -1,18 +1,25 @@
-import { getSessionMessages, listSessions, type SDKMessage, type SessionMessage } from '@anthropic-ai/claude-agent-sdk';
+import { getSessionInfo, getSessionMessages, listSessions, type SDKMessage, type SDKSessionInfo, type SessionMessage } from '@anthropic-ai/claude-agent-sdk';
 import type { SessionEvent } from '@shared/session';
 import type { CliHistoryEntry } from '@shared/workspace';
 import { ClaudeMapper } from './mapper';
 
+const toEntry = ({ sessionId, customTitle, summary, firstPrompt, lastModified }: SDKSessionInfo, cwd: string): CliHistoryEntry => ({
+  provider: 'claude',
+  nativeId: sessionId,
+  title: customTitle || summary || firstPrompt || 'Sem título',
+  updatedAt: lastModified,
+  cwd,
+});
+
 export async function listClaudeHistory(cwd: string): Promise<CliHistoryEntry[]> {
   // Conversations started by this app count as programmatic.
   const sessions = await listSessions({ dir: cwd, limit: 50, includeWorktrees: false, includeProgrammatic: true });
-  return sessions.map(({ sessionId, customTitle, summary, firstPrompt, lastModified }) => ({
-    provider: 'claude',
-    nativeId: sessionId,
-    title: customTitle || summary || firstPrompt || 'Sem título',
-    updatedAt: lastModified,
-    cwd,
-  }));
+  return sessions.map((session) => toEntry(session, cwd));
+}
+
+export async function findClaudeHistory(nativeId: string): Promise<CliHistoryEntry | null> {
+  const session = await getSessionInfo(nativeId);
+  return session?.cwd ? toEntry(session, session.cwd) : null;
 }
 
 /** What the user typed, without what the CLI adds to the conversation on its own. */

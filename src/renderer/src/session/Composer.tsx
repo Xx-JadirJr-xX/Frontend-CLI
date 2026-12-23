@@ -28,12 +28,11 @@ export function Composer({ session, focused }: { session: SessionSnapshot; focus
   };
   const send = async () => {
     if (empty || lost) return;
-    const { takeDraft, setDraft, addAttachments } = useApp.getState();
-    const { text, attachments } = takeDraft(id);
-    if (await attempt(() => window.app.sendMessage(id, text, attachments.map((item) => item.id)))) return;
+    const { takeDraft, returnDraft } = useApp.getState();
+    const taken = takeDraft(id);
+    if (await attempt(() => window.app.sendMessage(id, taken.text, taken.attachments.map((item) => item.id)))) return;
     // A message that was not delivered goes back to where the user can retry it.
-    setDraft(id, (current) => current || text);
-    addAttachments(id, attachments);
+    returnDraft(id, taken);
   };
   const stop = () => void attempt(() => window.app.interruptSession(id));
 

@@ -1,4 +1,5 @@
 import type { ProviderId } from '@shared/provider';
+import type { SettingsChange } from '@shared/settings';
 
 export interface Choices {
   provider: ProviderId;
@@ -21,4 +22,16 @@ export function loadChoices(): Choices {
 
 export function saveChoices(choices: Choices): void {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(choices));
+}
+
+/** What version 0.1.0 kept here about models and permissions, once. */
+export function takeOldDefaults(): SettingsChange['defaults'] | null {
+  try {
+    const { settings, ...rest } = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '{}') as { settings?: SettingsChange['defaults'] };
+    if (!settings) return null;
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(rest));
+    return settings;
+  } catch {
+    return null;
+  }
 }

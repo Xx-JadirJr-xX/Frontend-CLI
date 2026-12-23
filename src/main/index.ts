@@ -13,7 +13,7 @@ import { RepositoryGuard } from './sessions/guard';
 import { SessionManager } from './sessions/manager';
 import { SettingsFile } from './settings';
 import { Store } from './store';
-import { securePreview } from './preview';
+import { secureInterface, securePreview } from './preview';
 import { shrinkImage } from './shrink-image';
 import { showTray } from './tray';
 import { isWebUrl } from './validation';
@@ -195,6 +195,7 @@ if (!app.requestSingleInstanceLock()) {
     shortcut.set(settings.get().globalShortcut);
     const stopServices = startServices(settings, shortcut);
     setMenu();
+    secureInterface(join(__dirname, '../renderer'));
     securePreview();
     createWindow(settings);
     showTray(settings.get().keepInTray, trayActions);

@@ -59,7 +59,7 @@ describe('SessionManager', () => {
       updateSettings: vi.fn(async () => {}), close: vi.fn(async () => {}), ...agent,
     };
     const provider = {
-      id: 'codex' as const, checkEnvironment: vi.fn(), listModels: vi.fn(), dispose: vi.fn(), listHistory: vi.fn(), listCommands: vi.fn(),
+      id: 'codex' as const, checkEnvironment: vi.fn(), listModels: vi.fn(), dispose: vi.fn(), listHistory: vi.fn(), findHistory: vi.fn(), listCommands: vi.fn(),
       readHistory: vi.fn(async (): Promise<SessionEvent[]> => [{ type: 'item', item: { kind: 'user', id: 'h', text: 'antes' } }]),
       start: vi.fn(async (options: StartOptions) => ((emit = options.emit), session)),
     };

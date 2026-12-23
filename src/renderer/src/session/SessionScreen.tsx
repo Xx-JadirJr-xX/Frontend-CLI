@@ -49,7 +49,8 @@ export function SessionScreen({ session, beside, statuses }: Props) {
       {panel && (
         <>
           <Splitter label="Largura do painel" side="right" keep={320} min={300} max={1100} value={panelWidth} onChange={setPanelWidth} onReset={() => setPanelWidth(PANEL_WIDTH)} />
-          <Panel key={session.id} session={session} />
+          {/* Two conversations about the same folder share it, with what is half written there. */}
+          <Panel key={session.cwd} session={session} />
         </>
       )}
     </main>

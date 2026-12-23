@@ -6,7 +6,7 @@ import { childEnv } from '../../cli/env';
 import { locateCli } from '../../cli/locate';
 import { checkEnvironment } from '../environment';
 import type { AgentProvider, AgentSession, StartOptions } from '../types';
-import { listClaudeHistory, readClaudeHistory } from './history';
+import { findClaudeHistory, listClaudeHistory, readClaudeHistory } from './history';
 import { ClaudeMapper } from './mapper';
 import { PermissionGate } from './permissions';
 
@@ -185,6 +185,7 @@ export class ClaudeProvider implements AgentProvider {
   }
 
   listHistory = listClaudeHistory;
+  findHistory = findClaudeHistory;
   readHistory = readClaudeHistory;
 
   async start(options: StartOptions): Promise<AgentSession> {

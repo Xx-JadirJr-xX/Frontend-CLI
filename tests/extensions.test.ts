@@ -1,9 +1,9 @@
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { splitCommand } from '@shared/extensions';
-import { addArguments, parseClaudeServers, parseCodexServers, readInstructions, scopesToChoose, writeInstructions } from '../src/main/extensions';
+import { addArguments, parseClaudeServers, parseCodexServers, readInstructions, scopesToChoose, withoutSecrets, writeInstructions } from '../src/main/extensions';
 
 describe('servidores MCP', () => {
   it('lê a lista de cada CLI', () => {
@@ -19,6 +19,15 @@ describe('servidores MCP', () => {
       { name: 'b', enabled: false, disabled_reason: null, transport: { type: 'streamable_http', url: 'https://b' } },
     ];
     expect(parseCodexServers(JSON.stringify(servers))).toMatchObject([{ target: 'node x.js', state: 'unknown' }, { target: 'https://b', state: 'disabled' }]);
+  });
+
+  it('não mostra chaves nem senhas', () => {
+    const hidden = (target: string) => withoutSecrets(target);
+    expect(hidden('npx -y servidor --api-key abc123 --porta 80')).toBe('npx -y servidor --api-key ••• --porta 80');
+    expect(hidden('node x.js --token=abc GITHUB_TOKEN=def C:\\Meus\\a.js')).toBe('node x.js --token=••• GITHUB_TOKEN=••• C:\\Meus\\a.js');
+    expect(hidden('npx remoto https://a.com --header "Authorization: Bearer abc" fim')).toBe('npx remoto https://a.com --header "Authorization: Bearer ••• fim');
+    expect(hidden('https://eu:senha@a.com/mcp?id=1&token=abc (HTTP)')).toBe('https://•••@a.com/mcp?id=•••&token=••• (HTTP)');
+    expect(hidden('node sk-ant-123')).toBe('node •••');
   });
 
   it('separa o comando como foi digitado', () => {
@@ -46,6 +55,24 @@ describe('instruções', () => {
   let dir: string;
   beforeEach(() => (dir = mkdtempSync(join(tmpdir(), 'ia-desktop-ins-'))));
   afterEach(() => rmSync(dir, { recursive: true, force: true }));
+
+  it('não estraga um arquivo em outra codificação', () => {
+    const ansi = Buffer.from('instru\xe7\xf5es', 'latin1');
+    writeFileSync(join(dir, 'AGENTS.md'), ansi);
+    const { text, readOnly } = readInstructions(dir).at(-1)!;
+    expect(readOnly).toBe(true);
+    expect(() => writeInstructions('codex', dir, text, 'novo')).toThrow('outra codificação');
+    expect(readFileSync(join(dir, 'AGENTS.md')).equals(ansi)).toBe(true);
+  });
+
+  it('não segue uma pasta ou um link para fora do projeto', () => {
+    const outside = mkdtempSync(join(tmpdir(), 'ia-desktop-fora-'));
+    // A junction, which unlike a link to a file needs no special right on Windows.
+    symlinkSync(outside, join(dir, 'AGENTS.md'), 'junction');
+    expect(() => readInstructions(dir)).toThrow('link para fora');
+    rmSync(outside, { recursive: true, force: true });
+    expect(() => writeInstructions('codex', dir, null, 'novo')).toThrow('link para fora');
+  });
 
   it('abre o arquivo que o Codex de fato lê', () => {
     writeFileSync(join(dir, 'AGENTS.md'), 'comum');

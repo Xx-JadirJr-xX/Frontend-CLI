@@ -1,6 +1,7 @@
 import type { KeyboardEvent } from 'react';
 import type { SessionSnapshot } from '@shared/session';
 import { PANEL_TABS, useLayout, type PanelTab } from '../shell/layout';
+import { askFocus } from '../shell/focusRequest';
 import { ChangesTab } from './ChangesTab';
 import { FilesTab } from './FilesTab';
 import { PreviewTab } from './PreviewTab';
@@ -31,7 +32,10 @@ export function Panel({ session }: { session: SessionSnapshot }) {
             aria-selected={tab === id}
             aria-controls="panel-body"
             tabIndex={tab === id ? 0 : -1}
-            onClick={() => setTab(id)}
+            onClick={() => {
+              askFocus();
+              setTab(id);
+            }}
           >
             {PANEL_TABS[id]}
           </button>

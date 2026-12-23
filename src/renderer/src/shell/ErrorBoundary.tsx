@@ -14,8 +14,11 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, { error: E
     return (
       <main className="crash" role="alert">
         <h1>A tela parou de funcionar</h1>
-        <p>Suas conversas continuam abertas. Recarregar a tela não interrompe nenhuma, mas fecha os terminais.</p>
-        <button className="button" data-kind="primary" onClick={() => location.reload()}>
+        <p>Suas conversas continuam abertas, e nada do que você escreveu se perdeu. Se tentar de novo não resolver, recarregue: isso fecha os terminais e descarta arquivos não salvos.</p>
+        <button className="button" data-kind="primary" onClick={() => this.setState({ error: null })}>
+          Tentar de novo
+        </button>
+        <button className="button" onClick={() => location.reload()}>
           Recarregar a tela
         </button>
         <pre>{error.message}</pre>

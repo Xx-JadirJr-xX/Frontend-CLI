@@ -11,6 +11,7 @@ import { ConversationSearch } from './conversation-search';
 import { addServer, listServers, readInstructions, removeServer, writeInstructions } from './extensions';
 import type { GlobalShortcut } from './global-shortcut';
 import { gitApi } from './git-api';
+import { OlderPins } from './older-pins';
 import type { AgentProvider } from './providers/types';
 import type { RepositoryGuard } from './sessions/guard';
 import type { SessionManager } from './sessions/manager';
@@ -88,12 +89,15 @@ export function registerIpc(context: IpcContext): void {
     store.removeWorktree(worktree.path);
     return result;
   };
+  const olderPins = new OlderPins(() => store.conversations.pinned(), ({ provider, nativeId }) => providers[provider].findHistory(nativeId));
   const readProject = async (path: string): Promise<Project> => {
     const folders = [path, ...store.worktreesOf(path).map(({ cwd }) => cwd)];
     const lists = await Promise.allSettled(
       PROVIDER_IDS.map(async (id) => (await Promise.all(folders.map((folder) => providers[id].listHistory(folder)))).flat()),
     );
-    const entries = store.conversations.decorate(lists.flatMap((list) => (list.status === 'fulfilled' ? list.value : [])));
+    const listed = lists.flatMap((list) => (list.status === 'fulfilled' ? list.value : []));
+    const working = PROVIDER_IDS.filter((_, index) => lists[index]!.status === 'fulfilled');
+    const entries = store.conversations.decorate([...listed, ...(await olderPins.missing(listed, folders, working))]);
     return {
       path,
       history: entries.sort((a, b) => Number(b.pinned) - Number(a.pinned) || b.updatedAt - a.updatedAt),

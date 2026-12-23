@@ -9,8 +9,17 @@ interface CodexThread {
   preview: string;
   /** Seconds. */
   updatedAt: number;
+  cwd: string;
   turns: { items: CodexItem[] }[];
 }
+
+const toEntry = ({ id, name, preview, updatedAt }: CodexThread, cwd: string): CliHistoryEntry => ({
+  provider: 'codex',
+  nativeId: id,
+  title: name || preview.trim().split('\n')[0] || 'Sem título',
+  updatedAt: updatedAt * 1000,
+  cwd,
+});
 
 export async function listCodexHistory(rpc: CodexRpc, cwd: string): Promise<CliHistoryEntry[]> {
   const { data } = await rpc.request<{ data: CodexThread[] }>('thread/list', {
@@ -22,13 +31,12 @@ export async function listCodexHistory(rpc: CodexRpc, cwd: string): Promise<CliH
     // Leaves out the threads Codex opens for its own subagents.
     sourceKinds: ['cli', 'vscode', 'exec', 'appServer'],
   });
-  return data.map(({ id, name, preview, updatedAt }) => ({
-    provider: 'codex',
-    nativeId: id,
-    title: name || preview.trim().split('\n')[0] || 'Sem título',
-    updatedAt: updatedAt * 1000,
-    cwd,
-  }));
+  return data.map((thread) => toEntry(thread, cwd));
+}
+
+export async function findCodexHistory(rpc: CodexRpc, nativeId: string): Promise<CliHistoryEntry | null> {
+  const { thread } = await rpc.request<{ thread: CodexThread }>('thread/read', { threadId: nativeId, includeTurns: false });
+  return toEntry(thread, thread.cwd);
 }
 
 export function mapCodexHistory(turns: CodexThread['turns']): SessionEvent[] {

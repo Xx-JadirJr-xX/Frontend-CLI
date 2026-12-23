@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { askFocus } from './focusRequest';
 
 /** What is open around the conversation. Shared because the title bar, shortcuts and menus all change it. */
 export const PANEL_TABS = { changes: 'Alterações', files: 'Arquivos', search: 'Buscar', terminal: 'Terminal', preview: 'Prévia', usage: 'Uso' };
@@ -40,6 +41,7 @@ export const useLayout = create<Layout>()((set, get) => ({
   },
   openTab(tab) {
     const showing = get().panel && get().tab === tab;
+    if (!showing) askFocus();
     set({ tab });
     if (showing || !get().panel) get().toggle('panel');
   },

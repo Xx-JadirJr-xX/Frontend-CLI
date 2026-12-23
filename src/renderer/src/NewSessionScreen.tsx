@@ -22,7 +22,14 @@ export function NewSessionScreen({ statuses }: { statuses: Partial<Record<Provid
   const prompt = useApp((state) => state.drafts[DRAFT] ?? '');
   const attaching = useApp((state) => Boolean(state.attaching[DRAFT]));
   const attached = useApp((state) => (state.attachments[DRAFT]?.length ?? 0) > 0);
-  const [busy, setBusy] = useState(false);
+  const busy = useApp((state) => state.starting);
+  const here = useRef(false);
+  useEffect(() => {
+    here.current = true;
+    return () => {
+      here.current = false;
+    };
+  }, []);
   const [error, setError] = useState<string | null>(null);
 
   // If the remembered provider cannot run, offer the one that can.
@@ -65,17 +72,21 @@ export function NewSessionScreen({ statuses }: { statuses: Partial<Record<Provid
   };
   const start = async () => {
     if (!canStart || !choices.cwd) return;
-    setBusy(true);
     setError(null);
+    const { takeDraft, returnDraft } = useApp.getState();
+    // Taken now: the user may come back and write the next one while this one starts.
+    const taken = takeDraft(DRAFT);
+    useApp.setState({ starting: true });
     try {
-      const ids = (useApp.getState().attachments[DRAFT] ?? []).map(({ id }) => id);
-      const started = await createSession({ provider, cwd: choices.cwd, settings, prompt, attachments: ids, isolate, origin: null });
-      // Kept when the user did not trust the folder, to try again.
-      if (started) useApp.getState().takeDraft(DRAFT);
+      const started = await createSession({ provider, cwd: choices.cwd, settings, prompt: taken.text, attachments: taken.attachments.map(({ id }) => id), isolate, origin: null });
+      // Back when the user did not trust the folder, to try again.
+      if (!started) returnDraft(DRAFT, taken);
     } catch (reason) {
-      setError(errorText(reason));
+      returnDraft(DRAFT, taken);
+      if (here.current) setError(errorText(reason));
+      else useApp.setState({ message: { text: errorText(reason), tone: 'error' } });
     } finally {
-      setBusy(false);
+      useApp.setState({ starting: false });
     }
   };
 
@@ -102,7 +113,7 @@ export function NewSessionScreen({ statuses }: { statuses: Partial<Record<Provid
             </button>
           )}
         </fieldset>
-        <PromptField draft={DRAFT} cwd={choices.cwd} provider={provider} committedOnly={isolate} label="Tarefa" placeholder="Descreva a tarefa" rows={5} disabled={busy} field={field} onSubmit={() => void start()}>
+        <PromptField draft={DRAFT} cwd={choices.cwd} provider={provider} committedOnly={isolate} label="Tarefa" placeholder="Descreva a tarefa" rows={5} field={field} onSubmit={() => void start()}>
           <button
             type="button"
             className="button"
@@ -115,7 +126,7 @@ export function NewSessionScreen({ statuses }: { statuses: Partial<Record<Provid
             {busy ? 'Iniciando…' : 'Iniciar'}
           </button>
         </PromptField>
-        {!prompt && <Suggestions onChoose={suggest} />}
+        {!prompt && !busy && <Suggestions onChoose={suggest} />}
         <SettingsFields
           settings={settings}
           models={models}
