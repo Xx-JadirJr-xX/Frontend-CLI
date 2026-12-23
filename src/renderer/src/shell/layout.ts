@@ -1,9 +1,15 @@
 import { create } from 'zustand';
 
-/** Which side areas are open. Shared because the title bar, shortcuts and menus all change it. */
+/** What is open around the conversation. Shared because the title bar, shortcuts and menus all change it. */
+export const PANEL_TABS = { changes: 'Alterações', files: 'Arquivos', terminal: 'Terminal', usage: 'Uso' };
+export type PanelTab = keyof typeof PANEL_TABS;
+
 interface Layout {
   sidebar: boolean;
   panel: boolean;
+  tab: PanelTab;
+  /** Also opens the panel. Asking for the tab that is showing closes it. */
+  openTab: (tab: PanelTab) => void;
   toggle: (area: 'sidebar' | 'panel') => void;
 }
 
@@ -23,6 +29,12 @@ function saved(): Partial<Pick<Layout, 'sidebar' | 'panel'>> {
 export const useLayout = create<Layout>()((set, get) => ({
   sidebar: true,
   panel: true,
+  tab: 'changes',
+  openTab(tab) {
+    const showing = get().panel && get().tab === tab;
+    set({ tab });
+    if (showing || !get().panel) get().toggle('panel');
+  },
   ...saved(),
   toggle(area) {
     set({ [area]: !get()[area] });

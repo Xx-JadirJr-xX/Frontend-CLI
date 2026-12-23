@@ -6,8 +6,13 @@ import { NewSessionScreen } from './NewSessionScreen';
 import { Sidebar } from './Sidebar';
 import { SettingsScreen } from './settings/SettingsScreen';
 import { useLayout } from './shell/layout';
+import { Toast } from './shell/Toast';
 import { Splitter } from './shell/Splitter';
 import { TitleBar } from './shell/TitleBar';
+import { CommandPalette } from './shell/Palette';
+import { matchesShortcut } from './shell/shortcuts';
+import { useCommands } from './shell/useCommands';
+import { usePalette } from './shell/usePalette';
 import { useStored } from './shell/useStored';
 import { SessionScreen } from './session/SessionScreen';
 import { useApp } from './store';
@@ -40,10 +45,32 @@ export function App() {
     if (untouched && !PROVIDER_IDS.some((id) => isReady(environment.statuses[id]))) show({ screen: 'environment' });
   }, [environment.checking, environment.statuses, show]);
 
+  const commands = useCommands();
+  const palette = usePalette((state) => state.mode);
+  const latest = useRef(commands);
+  latest.current = commands;
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      const command = latest.current.find(({ shortcut }) => shortcut && matchesShortcut(event, shortcut));
+      if (!command) return;
+      const target = event.target instanceof Element ? event.target : null;
+      if (target?.closest('.xterm') && !command.everywhere) return;
+      // A question on the screen comes first.
+      if (document.querySelector('dialog[open]')) return;
+      event.preventDefault();
+      event.stopPropagation();
+      command.run();
+    };
+    // Before the fields and the terminal, which would type the key.
+    window.addEventListener('keydown', onKeyDown, true);
+    return () => window.removeEventListener('keydown', onKeyDown, true);
+  }, []);
+
   const session = view.screen === 'session' ? sessions[view.id] : undefined;
   return (
     <div className="app">
       <TitleBar />
+      {palette === 'commands' && <CommandPalette commands={commands} />}
       <div className="shell" style={{ '--sidebar': sidebar ? `${width}px` : '0px' } as CSSProperties} data-sidebar={sidebar || undefined}>
         {sidebar && (
           <>
@@ -63,6 +90,7 @@ export function App() {
           <NewSessionScreen statuses={environment.statuses} />
         )}
       </div>
+      <Toast />
     </div>
   );
 }

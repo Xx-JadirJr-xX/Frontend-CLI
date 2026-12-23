@@ -45,8 +45,29 @@ try {
   assert.equal(await page.locator('.sidebar').count(), 0);
   await page.getByRole('button', { name: 'Barra lateral' }).click();
   assert.equal(await width(), 348);
-  assert.deepEqual(first.errors, []);
   console.log('ok painéis ajustáveis');
+
+  await page.keyboard.press('Control+Shift+P');
+  await page.keyboard.type('tema clar');
+  await page.getByRole('option', { name: 'Tema claro' }).waitFor();
+  await page.screenshot({ path: join(shots, 'palette.png') });
+  await page.keyboard.press('Enter');
+  await page.waitForFunction(() => !matchMedia('(prefers-color-scheme: dark)').matches);
+  await page.keyboard.press('Control+,');
+  await page.getByRole('heading', { name: 'Configurações' }).waitFor();
+  await page.getByLabel('Tema', { exact: true }).selectOption('dark');
+  await page.keyboard.press('Control+n');
+  await page.getByLabel('Tarefa').waitFor();
+  await page.keyboard.press('Control+b');
+  assert.equal(await page.locator('.sidebar').count(), 0);
+  await page.keyboard.press('Control+b');
+  // Escape gives the focus back to where it was.
+  await page.getByLabel('Tarefa').focus();
+  await page.keyboard.press('Control+Shift+P');
+  await page.keyboard.press('Escape');
+  assert.equal(await page.evaluate(() => document.activeElement?.getAttribute('aria-label')), 'Tarefa');
+  assert.deepEqual(first.errors, []);
+  console.log('ok paleta e atalhos');
 } catch (error) {
   await first.page.screenshot({ path: join(shots, 'shell-failure.png') });
   throw error;

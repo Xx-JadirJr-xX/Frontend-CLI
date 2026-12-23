@@ -1,5 +1,5 @@
 import { join } from 'node:path';
-import { app, BrowserWindow, nativeTheme, Notification, shell } from 'electron';
+import { app, BrowserWindow, Menu, nativeTheme, Notification, shell, type MenuItemConstructorOptions } from 'electron';
 import { EVENT_CHANNEL, type AppEvent } from '@shared/ipc';
 import type { ProviderId } from '@shared/provider';
 import type { SessionSnapshot, SessionStatus, UsageLimit } from '@shared/session';
@@ -19,6 +19,16 @@ let window: BrowserWindow | null = null;
 
 function broadcast(event: AppEvent): void {
   if (window && !window.isDestroyed()) window.webContents.send(EVENT_CHANNEL, event);
+}
+
+/**
+ * The menu is never shown, but its shortcuts work. Electron's own would close the
+ * window or reload the page with keys the interface uses for other things.
+ */
+function setMenu(): void {
+  const items: MenuItemConstructorOptions[] = [{ role: 'zoomIn' }, { role: 'zoomIn', accelerator: 'Ctrl+=' }, { role: 'zoomOut' }, { role: 'resetZoom' }, { role: 'togglefullscreen' }];
+  if (!app.isPackaged) items.push({ role: 'reload' }, { role: 'toggleDevTools' });
+  Menu.setApplicationMenu(Menu.buildFromTemplate([{ label: 'Exibir', submenu: items }]));
 }
 
 /** Tells the user about a conversation only when they are not looking at the app. */
@@ -64,6 +74,8 @@ function startServices(settings: SettingsFile): () => Promise<void> {
     data: (id, data) => broadcast({ type: 'terminal-data', id, data }),
     exit: (id) => broadcast({ type: 'terminal-exit', id }),
   });
+  // A page that loads again no longer knows which terminals it had.
+  app.on('browser-window-created', (_, created) => created.webContents.on('did-navigate', () => terminals.dispose()));
   registerIpc({ window: () => window, providers, sessions, store, limits, terminals, guard, settings, worktreeHome: join(app.getPath('userData'), 'worktrees') });
   return async () => {
     terminals.dispose();
@@ -123,6 +135,7 @@ if (!app.requestSingleInstanceLock()) {
     // Before the window exists, so it never flashes in the other theme.
     nativeTheme.themeSource = settings.get().theme;
     const stopServices = startServices(settings);
+    setMenu();
     createWindow();
     followTheme(() => window);
     app.on('activate', () => {

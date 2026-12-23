@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { errorText } from './ui/format';
 import { closeTerminal } from './panel/terminals';
 import type { AppEvent, NewSession } from '@shared/ipc';
 import type { ProviderId } from '@shared/provider';
@@ -25,8 +26,10 @@ interface AppState {
   closeSession: (id: string) => Promise<void>;
   /** Closes the conversation and removes its copy of the project. */
   removeWorktree: (id: string) => Promise<void>;
-  /** Something the user should know after the screen it happened on is gone. */
-  message: string | null;
+  message: { text: string; tone: 'info' | 'error' } | null;
+  /** Shows why something failed, for actions with no place of their own to say it. */
+  attempt: (action: Promise<unknown>) => void;
+  dismiss: () => void;
   openHistory: (entry: HistoryEntry) => Promise<void>;
   loadProjects: () => Promise<void>;
   removeProject: (path: string) => Promise<void>;
@@ -54,7 +57,7 @@ export const useApp = create<AppState>()((set, get) => ({
   async updateSettings(changes) {
     set({ settings: await window.app.updateSettings(changes) });
   },
-  show: (view) => set({ view, message: null }),
+  show: (view) => set({ view }),
   async createSession(session) {
     const snapshot = await window.app.createSession(session);
     if (!snapshot) return false;
@@ -73,13 +76,20 @@ export const useApp = create<AppState>()((set, get) => ({
     await get().loadProjects();
   },
   message: null,
+  attempt(action) {
+    action.catch((reason: unknown) => set({ message: { text: errorText(reason), tone: 'error' } }));
+  },
+  dismiss: () => set({ message: null }),
   async removeWorktree(id) {
     const session = get().sessions[id];
     // A terminal open in the folder would keep it locked.
     closeTerminal(id);
     const { branchKept } = await window.app.removeWorktree(id);
     await get().closeSession(id);
-    if (branchKept) set({ message: `A cópia foi removida. A branch ${session?.worktree?.branch} foi mantida porque tem commits não integrados.` });
+    if (branchKept) {
+      const text = `A cópia foi removida. A branch ${session?.worktree?.branch} foi mantida porque tem commits não integrados.`;
+      set({ message: { text, tone: 'info' } });
+    }
   },
   async openHistory(entry) {
     const snapshot = await window.app.openHistory(entry);

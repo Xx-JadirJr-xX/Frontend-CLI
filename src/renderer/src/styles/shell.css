@@ -405,3 +405,43 @@ b[data-provider] {
   color: var(--muted);
   font-size: 13px;
 }
+
+.toast {
+  position: fixed;
+  right: 16px;
+  bottom: 42px;
+  z-index: 10;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  max-width: 420px;
+  padding: 10px 8px 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--raised);
+  box-shadow: 0 8px 28px rgb(0 0 0 / 0.2);
+  overflow-wrap: anywhere;
+}
+
+.toast[data-tone='error'] {
+  border-color: var(--danger);
+}
+
+.crash {
+  display: grid;
+  height: 100%;
+  align-content: center;
+  justify-items: center;
+  gap: 12px;
+  padding: 32px;
+}
+
+.crash h1 {
+  font-size: 20px;
+}
+
+.crash pre {
+  max-width: 100%;
+  overflow: auto;
+  color: var(--muted);
+}

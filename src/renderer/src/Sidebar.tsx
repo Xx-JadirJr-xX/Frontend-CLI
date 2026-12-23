@@ -31,7 +31,7 @@ export function groupByProject(projects: Project[], sessions: SessionSnapshot[])
 }
 
 export function Sidebar({ statuses }: { statuses: Partial<Record<ProviderId, EnvStatus>> }) {
-  const { sessions, projects, view, show, message } = useApp();
+  const { sessions, projects, view, show } = useApp();
   const [error, setError] = useState<string | null>(null);
   const pending = PROVIDER_IDS.filter((id) => statuses[id] && !isReady(statuses[id])).length;
   const attempt = (action: Promise<void>) => {
@@ -46,11 +46,6 @@ export function Sidebar({ statuses }: { statuses: Partial<Record<ProviderId, Env
       {error && (
         <p className="error" role="alert">
           {error}
-        </p>
-      )}
-      {message && (
-        <p className="hint" role="status">
-          {message}
         </p>
       )}
       <div className="session-list">

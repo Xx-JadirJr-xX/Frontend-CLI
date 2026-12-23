@@ -1,16 +1,16 @@
-import { useState, type KeyboardEvent } from 'react';
+import type { KeyboardEvent } from 'react';
 import type { SessionSnapshot } from '@shared/session';
+import { PANEL_TABS, useLayout, type PanelTab } from '../shell/layout';
 import { ChangesTab } from './ChangesTab';
 import { FilesTab } from './FilesTab';
 import { TerminalTab } from './TerminalTab';
 import { UsageTab } from './UsageTab';
 
-const TABS = { changes: 'Alterações', files: 'Arquivos', terminal: 'Terminal', usage: 'Uso' };
-type Tab = keyof typeof TABS;
-const ORDER = Object.keys(TABS) as Tab[];
+const ORDER = Object.keys(PANEL_TABS) as PanelTab[];
 
 export function Panel({ session }: { session: SessionSnapshot }) {
-  const [tab, setTab] = useState<Tab>('changes');
+  const tab = useLayout((state) => state.tab);
+  const setTab = (next: PanelTab) => useLayout.setState({ tab: next });
   const move = (event: KeyboardEvent<HTMLElement>) => {
     const step = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0;
     if (!step) return;
@@ -31,7 +31,7 @@ export function Panel({ session }: { session: SessionSnapshot }) {
             tabIndex={tab === id ? 0 : -1}
             onClick={() => setTab(id)}
           >
-            {TABS[id]}
+            {PANEL_TABS[id]}
           </button>
         ))}
       </div>

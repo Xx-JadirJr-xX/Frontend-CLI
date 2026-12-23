@@ -1,5 +1,5 @@
 {
   "extends": "./tsconfig.base.json",
   "compilerOptions": { "lib": ["ES2023"], "types": ["node"] },
-  "include": ["src/main", "src/preload", "src/shared", "tests", "src/renderer/src/panel/diff.ts", "src/renderer/src/session/handoff.ts", "src/renderer/src/git/conflictPrompt.ts", "src/renderer/src/code/highlight.ts", "electron.vite.config.ts", "vitest.config.ts", "vitest.live.config.ts"]
+  "include": ["src/main", "src/preload", "src/shared", "tests", "src/renderer/src/panel/diff.ts", "src/renderer/src/session/handoff.ts", "src/renderer/src/git/conflictPrompt.ts", "src/renderer/src/code/highlight.ts", "src/renderer/src/shell/shortcuts.ts", "electron.vite.config.ts", "vitest.config.ts", "vitest.live.config.ts"]
 }
