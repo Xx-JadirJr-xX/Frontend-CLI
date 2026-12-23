@@ -65,9 +65,14 @@ const leave = (app, answer) =>
     await close();
   }
 }
-{
-  const { app, close } = await start();
+// Windows ends the FFmpeg together with the tool, even one that is stopped.
+for (const paused of [false, true]) {
+  const { app, page, close } = await start();
   try {
+    if (paused) {
+      await page.getByRole('button', { name: 'Pausar', exact: true }).click();
+      await page.locator('.job').getByText(/^Pausado em/).waitFor();
+    }
     process.kill(await app.evaluate(() => process.pid));
     await until('o FFmpeg encerrar com a queda', async () => (await running()) === 0);
     assert.equal(partials().length, 1);
@@ -78,7 +83,7 @@ const leave = (app, answer) =>
   try {
     await until('a limpeza', () => partials().length === 0);
     assert.deepEqual(readdirSync(folder), ['longo.mp4']);
-    console.log('ok uma queda leva o FFmpeg junto, e a próxima abertura limpa o que ficou');
+    console.log(`${paused ? 'ok pausado: ' : 'ok '}uma queda leva o FFmpeg junto, e a próxima abertura limpa o que ficou`);
   } finally {
     await again.close();
   }

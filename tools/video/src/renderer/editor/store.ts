@@ -139,7 +139,7 @@ export function addToTimeline(files: Media[], index?: number): void {
 export function setSoundtrack(file: Media): void {
   if (!file.audio) return tell(`${file.name} não tem som.`, 'error');
   learn([file]);
-  change((project) => ({ ...project, soundtrack: { volume: 1, offset: 0, replace: false, fade: true, ...project.soundtrack, media: file.id } }));
+  change((project) => ({ ...project, soundtrack: { volume: 1, replace: false, fade: true, ...project.soundtrack, offset: 0, media: file.id } }));
   set({ selection: { kind: 'sound' } });
 }
 
@@ -187,6 +187,7 @@ export async function closeProject(): Promise<boolean> {
   set({ playing: false });
   // Again if something changed while it was being written.
   while (get().saving !== 'saved') if (!(await flush())) return false;
+  void window.app.releasePreviews().catch(console.warn);
   set(CLOSED);
   return true;
 }

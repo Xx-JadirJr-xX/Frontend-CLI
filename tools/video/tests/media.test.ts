@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import { addClips, emptyProject } from '@tool/shared/edit';
@@ -137,7 +137,7 @@ describe('prévia', () => {
     // In the middle of the work, a half may be someone's.
     await previews.tidy(false, 1);
     expect(readdirSync(place).filter((name) => name.startsWith('parcial-'))).toHaveLength(1);
-    // Over the limit goes what this session has not shown.
+    // Over the limit goes what the open project does not show.
     expect(existsSync(join(place, 'antiga.mp4'))).toBe(false);
     expect(existsSync(copy)).toBe(true);
     await previews.tidy(true);
@@ -185,9 +185,37 @@ describe('projetos', () => {
     expect(found.media.map(({ folder: where }) => where)).toEqual([after, after]);
   });
 
+  it('o que foi editado enquanto se procurava um vídeo não se perde', async () => {
+    const library = new Library(ffmpeg);
+    const { added } = await library.add([video]);
+    const project = addClips(emptyProject('Corrida'), added);
+    const projects = new Projects(place, library, ffmpeg);
+    await projects.save(project);
+    const copy = join(folder, 'praia em outro lugar.mp4');
+    copyFileSync(video, copy);
+    const looking = projects.relocate(project.id, added[0]!.id, copy);
+    await projects.save({ ...project, name: 'Editado depois' });
+    expect(await looking).toMatchObject({ project: { name: 'Editado depois' }, media: [{ name: 'praia em outro lugar.mp4' }] });
+    // And the next save does not bring the old place back.
+    await projects.save({ ...project, name: 'De novo' });
+    expect((await projects.open(project.id)).media[0]!.name).toBe('praia em outro lugar.mp4');
+  });
+
+  it('um vídeo que outro programa trocou por um que não serve conta como sumido', async () => {
+    const file = join(folder, 'trocado.mp4');
+    copyFileSync(video, file);
+    const library = new Library(ffmpeg);
+    const { added } = await library.add([file]);
+    const projects = new Projects(place, library, ffmpeg);
+    const project = addClips(emptyProject('Trocado'), added);
+    await projects.save(project);
+    make(['-f', 'lavfi', '-i', 'sine=duration=5', '-c:a', 'aac', file]);
+    expect((await projects.open(project.id)).missing).toEqual([added[0]!.id]);
+  });
+
   it('um arquivo danificado não esconde os outros nem é apagado', async () => {
     writeFileSync(join(place, 'estragado.json'), '{"v":1');
-    expect((await new Projects(place, new Library(ffmpeg), ffmpeg).list()).length).toBe(2);
+    expect((await new Projects(place, new Library(ffmpeg), ffmpeg).list()).length).toBe(4);
     expect(existsSync(join(place, 'estragado.json'))).toBe(true);
     rmSync(join(place, 'estragado.json'));
   });

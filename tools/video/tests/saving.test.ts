@@ -5,10 +5,12 @@ const saves: { project: Project; done: () => void; fail: (error: Error) => void 
 const app = {
   onEvent: () => () => {},
   setUnsavedFiles: vi.fn(async () => {}),
+  releasePreviews: vi.fn(async () => {}),
+  preparePreview: async () => '',
   saveProject: (project: Project) => new Promise<void>((done, fail) => saves.push({ project, done, fail })),
 };
 vi.stubGlobal('window', { app });
-const { change, closeProject, flush, newProject, redo, undo, useEditor } = await import('@tool/renderer/editor/store');
+const { change, closeProject, flush, newProject, redo, setSoundtrack, undo, useEditor } = await import('@tool/renderer/editor/store');
 
 const rename = (name: string) => change((project) => ({ ...project, name }));
 const state = () => useEditor.getState();
@@ -34,6 +36,7 @@ describe('salvamento do projeto', () => {
     saves[1]!.done();
     expect(await closing).toBe(true);
     expect(state().project).toBeNull();
+    expect(app.releasePreviews).toHaveBeenCalled();
   });
 
   it('não fecha quando não consegue gravar, e avisa que há algo não salvo', async () => {
@@ -47,6 +50,14 @@ describe('salvamento do projeto', () => {
     saves[1]!.done();
     expect(await again).toBe(true);
     expect(app.setUnsavedFiles).toHaveBeenLastCalledWith(0);
+  });
+
+  it('uma trilha nova começa do começo dela, com o volume que já estava', () => {
+    const sound = (id: string) => ({ id, name: id, folder: '', duration: 10, size: 1, format: 'mp3', video: null, audio: { codec: 'mp3', channels: 2 } });
+    setSoundtrack(sound('a'));
+    change((project) => ({ ...project, soundtrack: { ...project.soundtrack!, offset: 8, volume: 0.5 } }));
+    setSoundtrack(sound('b'));
+    expect(state().project!.soundtrack).toMatchObject({ media: 'b', offset: 0, volume: 0.5 });
   });
 
   it('desfaz passo a passo, e o que muda aos poucos é um passo só', () => {

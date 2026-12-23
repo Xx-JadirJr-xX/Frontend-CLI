@@ -28,6 +28,8 @@ export interface VideoApi {
   /** An address that plays in the preview. `failed` when the file itself did not. */
   preparePreview(id: string, failed: boolean): Promise<string>;
   strip(id: string): Promise<Strip>;
+  /** The project was closed. What was made to show it can go when room is needed. */
+  releasePreviews(): Promise<void>;
 
   listProjects(): Promise<ProjectSummary[]>;
   openProject(id: string): Promise<OpenProject>;
@@ -54,6 +56,7 @@ export const VIDEO_CHANNELS = {
   showJob: 'video:show-job',
   preparePreview: 'video:prepare-preview',
   strip: 'video:strip',
+  releasePreviews: 'video:release-previews',
   listProjects: 'video:list-projects',
   openProject: 'video:open-project',
   saveProject: 'video:save-project',

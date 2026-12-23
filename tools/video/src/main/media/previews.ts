@@ -19,7 +19,7 @@ export class Previews {
   /** Files that say they can be played but were not. */
   private readonly refused = new Set<string>();
   private readonly making = new Map<string, Promise<string>>();
-  /** What this session has shown, and may still be on the screen. */
+  /** What the open project shows. */
   private readonly used = new Set<string>();
   /** One light copy and one strip at a time: a project can have a hundred videos. */
   private readonly lanes = new Map<string, Promise<unknown>>();
@@ -45,6 +45,11 @@ export class Previews {
       total += size;
       if (total > most && !this.used.has(path)) await rm(path, { force: true });
     }
+  }
+
+  async release(): Promise<void> {
+    this.used.clear();
+    await this.tidy(false);
   }
 
   /** The file behind an address of the page. */

@@ -69,7 +69,7 @@ No editor, quando nada está sendo digitado:
 - As informações gravadas pela câmera, como a data e às vezes o local, passam na conversão. No vídeo exportado pelo editor, não.
 - Com um tamanho máximo, a placa de vídeo só é usada se o vídeo couber com folga. Acertar o tamanho exige duas passagens, que o processador faz.
 - Um vídeo muito longo para o tamanho escolhido perde resolução. Se nem assim couber, a ferramenta diz qual é o mínimo.
-- As cópias leves da prévia ocupam até 5 GB. Acima disso, as usadas há mais tempo são apagadas, menos as que a ferramenta mostrou desde que abriu.
+- As cópias leves da prévia ocupam até 5 GB. Acima disso, as usadas há mais tempo são apagadas, menos as do projeto aberto.
 - A pausa segura a memória do trabalho que parou. Ela não continua depois de fechar a ferramenta, e a fila também não.
 
 ## FFmpeg

@@ -3,6 +3,7 @@ import { mkdir, readdir, readFile, rename, stat, writeFile } from 'node:fs/promi
 import { basename, dirname, join } from 'node:path';
 import { z } from 'zod';
 import { durationOf, mediaOf } from '@tool/shared/edit';
+import type { MediaInfo } from '@tool/shared/media';
 import type { OpenProject, Project, ProjectSummary } from '@tool/shared/project';
 import { probe } from './ffmpeg/probe';
 import type { Ffmpeg } from './ffmpeg/run';
@@ -49,8 +50,12 @@ export class Projects {
     for (const known of media) {
       const found = await stat(known.path).catch(() => null);
       if (!found?.isFile()) missing.push(known.id);
-      // Another program changed it, and it may be shorter now.
-      else if (found.size !== known.info.size) known.info = await probe(this.ffmpeg, known.path).catch(() => (missing.push(known.id), known.info));
+      else if (found.size !== known.info.size) {
+        // Another program changed it, and it may no longer have what the project uses.
+        const info = await probe(this.ffmpeg, known.path).catch(() => null);
+        if (info && serves(info, known.id, project)) known.info = info;
+        else missing.push(known.id);
+      }
       this.library.set(known);
     }
     return { project, media: media.map(({ id: known }) => this.library.media(known)), missing };
@@ -58,15 +63,16 @@ export class Projects {
 
   save(project: Project): Promise<void> {
     const media = mediaOf(project).map((id): Known => this.library.get(id));
-    return this.write({ v: 1, project, media });
+    return this.inTurn(() => this.put({ v: 1, project, media }));
   }
 
   /** `path` is where the user says that a file is now. Others that are missing are looked for next to it. */
   async relocate(id: string, media: string, path: string): Promise<OpenProject> {
-    const saved = await this.read(this.pathOf(id));
+    const { project, media: files } = await this.read(this.pathOf(id));
     const { missing } = await this.open(id);
     const place = dirname(path);
-    for (const known of saved.media) {
+    const found: Known[] = [];
+    for (const known of files) {
       const next = known.id === media ? path : missing.includes(known.id) ? join(place, basename(known.path)) : null;
       if (!next || (known.id !== media && !existsSync(next))) continue;
       const info = await probe(this.ffmpeg, next).catch((error: unknown) => {
@@ -74,14 +80,16 @@ export class Projects {
         // Only has the same name. That one is still missing, and it does not get in the way of this one.
         return null;
       });
-      if (!info) continue;
-      const needed = Math.max(0, ...saved.project.clips.filter((clip) => clip.media === known.id).map(({ end }) => end));
-      // A little less is what a copy made by another program may have.
-      const fits = info.duration >= needed - 0.2 && (known.info.video === null || info.video !== null);
-      if (fits) Object.assign(known, { path: next, info });
-      else if (known.id === media) throw new Error('Este arquivo é mais curto que o original, ou não tem imagem. Escolha o mesmo vídeo que estava no projeto.');
+      if (info && serves(info, known.id, project)) found.push({ id: known.id, path: next, info });
+      else if (known.id === media) throw new Error('Este arquivo é mais curto que o original, ou não tem o que o projeto usa. Escolha o mesmo que estava nele.');
     }
-    await this.write(saved);
+    // First here, so that a save that comes now already has the new places.
+    found.forEach((known) => this.library.set(known));
+    // The user may have gone on editing in the meantime, so only the places change in what is written by now.
+    await this.inTurn(async () => {
+      const latest = await this.read(this.pathOf(id));
+      await this.put({ ...latest, media: latest.media.map((known) => found.find((file) => file.id === known.id) ?? known) });
+    });
     return this.open(id);
   }
 
@@ -93,14 +101,24 @@ export class Projects {
     return file.parse(JSON.parse(await readFile(path, 'utf8')));
   }
 
-  private write(content: ProjectFile): Promise<void> {
-    const path = this.pathOf(content.project.id);
-    const work = this.writing.then(async () => {
-      await mkdir(this.folder, { recursive: true });
-      await writeFile(`${path}.tmp`, JSON.stringify(content));
-      await rename(`${path}.tmp`, path);
-    });
-    this.writing = work.catch(() => {});
-    return work;
+  /** One change of the files after the other. */
+  private inTurn(work: () => Promise<void>): Promise<void> {
+    const turn = this.writing.then(work);
+    this.writing = turn.catch(() => {});
+    return turn;
   }
+
+  private async put(content: ProjectFile): Promise<void> {
+    const path = this.pathOf(content.project.id);
+    await mkdir(this.folder, { recursive: true });
+    await writeFile(`${path}.tmp`, JSON.stringify(content));
+    await rename(`${path}.tmp`, path);
+  }
+}
+
+/** Whether a file has everything that the project takes from this one. A copy made by another program can be a little shorter. */
+export function serves(info: MediaInfo, media: string, { clips, soundtrack }: Project): boolean {
+  const ends = clips.filter((clip) => clip.media === media).map(({ end }) => end);
+  if (ends.length && (!info.video || info.duration < Math.max(...ends) - 0.2)) return false;
+  return soundtrack?.media !== media || info.audio !== null;
 }

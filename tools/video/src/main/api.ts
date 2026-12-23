@@ -70,6 +70,7 @@ export function videoApi({ window, library, previews, queue, projects, preferenc
 
     preparePreview: (id, failed) => previews.prepare(valid.id.parse(id), valid.flag.parse(failed)),
     strip: (id) => previews.strip(valid.id.parse(id)),
+    releasePreviews: () => previews.release(),
 
     listProjects: () => projects.list(),
     openProject: (id) => projects.open(valid.id.parse(id)),
