@@ -3,6 +3,7 @@ import type { SessionSnapshot } from '@shared/session';
 import { PANEL_TABS, useLayout, type PanelTab } from '../shell/layout';
 import { ChangesTab } from './ChangesTab';
 import { FilesTab } from './FilesTab';
+import { PreviewTab } from './PreviewTab';
 import { SearchTab } from './SearchTab';
 import { TerminalTab } from './TerminalTab';
 import { UsageTab } from './UsageTab';
@@ -41,6 +42,7 @@ export function Panel({ session }: { session: SessionSnapshot }) {
         {tab === 'files' && <FilesTab session={session} />}
         {tab === 'search' && <SearchTab session={session} />}
         {tab === 'terminal' && <TerminalTab sessionId={session.id} cwd={session.cwd} />}
+        {tab === 'preview' && <PreviewTab session={session} />}
         {tab === 'usage' && <UsageTab session={session} />}
       </div>
     </aside>

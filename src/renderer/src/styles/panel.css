@@ -8,13 +8,14 @@
 
 .panel-tabs {
   display: flex;
-  gap: 4px;
+  gap: 2px;
   padding: 12px 12px 0;
+  overflow: auto hidden;
   border-bottom: 1px solid var(--line);
 }
 
 .panel-tabs button {
-  margin-bottom: -1px;
+  flex: none;
   padding: 6px 10px 10px;
   border: 0;
   border-bottom: 2px solid transparent;
@@ -332,6 +333,65 @@ p.panel-note:not(.error) {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.preview-address {
+  flex: 1;
+  min-width: 0;
+}
+
+.preview-address .field {
+  padding: 4px 10px;
+  font-size: 13px;
+}
+
+.preview-address .field[aria-invalid='true'] {
+  border-color: var(--danger);
+}
+
+.preview-tools {
+  padding-top: 0;
+}
+
+.preview-tools select {
+  margin-right: auto;
+  padding: 3px 4px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--raised);
+  font-size: 13px;
+}
+
+.preview-tools .button {
+  min-height: 28px;
+  padding: 2px 10px;
+  font-size: 13px;
+}
+
+.preview-empty {
+  display: grid;
+  justify-items: start;
+  gap: 10px;
+}
+
+.preview {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  overflow-x: auto;
+  border-top: 1px solid var(--line);
+  background: var(--sunken);
+}
+
+.preview[hidden] {
+  display: none;
+}
+
+.preview webview {
+  flex: none;
+  height: 100%;
+  margin: 0 auto;
+  background: #fff;
 }
 
 .terminal-pane {

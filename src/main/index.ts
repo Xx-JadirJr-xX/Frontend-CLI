@@ -12,6 +12,7 @@ import { RepositoryGuard } from './sessions/guard';
 import { SessionManager } from './sessions/manager';
 import { SettingsFile } from './settings';
 import { Store } from './store';
+import { securePreview } from './preview';
 import { shrinkImage } from './shrink-image';
 import { isWebUrl } from './validation';
 import { followTheme, windowColors } from './window-colors';
@@ -108,6 +109,8 @@ function createWindow(): void {
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: true,
+      // Only for the site preview. What it may do is decided in preview.ts.
+      webviewTag: true,
     },
   });
 
@@ -159,6 +162,7 @@ if (!app.requestSingleInstanceLock()) {
     nativeTheme.themeSource = settings.get().theme;
     const stopServices = startServices(settings);
     setMenu();
+    securePreview();
     createWindow();
     followTheme(() => window);
     app.on('activate', () => {
