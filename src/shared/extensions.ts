@@ -28,6 +28,8 @@ export interface Instructions {
   text: string | null;
   /** In another encoding, which saving would damage. */
   readOnly: boolean;
+  /** Why it could not be read. */
+  problem: string | null;
 }
 
 /** Never begins with a hyphen, or the CLI would take it as an option. */

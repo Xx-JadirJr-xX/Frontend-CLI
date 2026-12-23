@@ -25,6 +25,12 @@ const SCHEME = /^["']?(?:bearer|basic|token|digest|api-?key)$/i;
 const NAMED = /^(["']?[-/]*[\w.-]+[=:])(.*)$/;
 /** `;Password=x` in a connection string, or `"token":"x"` in JSON. */
 const PAIR = new RegExp(`([;,{]["']?[\\w.-]*(?:${SECRET.source})[\\w.-]*["']?[=:]["']?)[^;,}"']+`, 'gi');
+/** `-k abc` does not say what it is, so what follows is hidden too. */
+const UNNAMED = /^-[a-z]$/i;
+/** The ones of npx, python and docker that come right before what identifies the server. */
+const NO_VALUE = new Set(['-y', '-m', '-i']);
+/** Ports, folders, addresses and packages with an owner say something and give nothing away. */
+const HARMLESS = /^(?:\d{1,5}|[a-z]:[\\/].*|\.{0,2}[\\/].*|[a-z][\w+.-]*:\/\/.*|@[\w.-]+\/[\w.@/-]+)$/i;
 const KNOWN_KEY = /^(?:sk[-_]|gh[opsu]_|github_pat_|xox[a-z]-|glpat-|figd_|ntn_|hf_|AKIA|AIza)/;
 /** Long and with a bit of everything, or a long number in hexadecimal: nobody names things like that. */
 const RANDOM = /^(?:(?=.*[a-z])(?=.*[A-Z])(?=.*\d)[\w+=~-]{20,}|[\da-f-]{32,})$/;
@@ -42,6 +48,8 @@ function hideInUrl(url: string): string {
 export function withoutSecrets(target: string): string {
   /** The next word is the value of something secret. */
   let next = false;
+  /** It follows an option of one letter. */
+  let unnamed = false;
   const hide = (part: string): string => {
     if (/^["']?[a-z][\w+.-]*:\/\//i.test(part)) return hideInUrl(part);
     const [, name, value = ''] = NAMED.exec(part) ?? [];
@@ -58,7 +66,22 @@ export function withoutSecrets(target: string): string {
     .split(/(\s+)/)
     .map((part) => {
       if (!part.trim()) return part;
-      if (!next) return hide(part).replace(PAIR, '$1•••');
+      if (!next) {
+        const value = unnamed && !part.startsWith('-') && !HARMLESS.test(part.replace(/["']/g, ''));
+        unnamed = UNNAMED.test(part) && !NO_VALUE.has(part);
+        if (value) {
+          // `-H "Authorization: Bearer x"`: the name of a header says what it is, and the key is still to come.
+          const shown = hide(part);
+          next ||= part.endsWith(':');
+          return next ? shown : '•••';
+        }
+        // `-kabc123`, all in one word. It may also be the name of an option, such as `-api-key2`.
+        if (/^-[a-z](?=\S*\d)[^\s=:]{4,}$/i.test(part)) {
+          next = SECRET.test(part);
+          return `${part.slice(0, 2)}•••`;
+        }
+        return hide(part).replace(PAIR, '$1•••');
+      }
       next = SCHEME.test(part) || /:$/.test(part);
       return next ? part : '•••';
     })
@@ -163,16 +186,40 @@ function assertInside(cwd: string, path: string): void {
 
 function instructionsPath(provider: ProviderId, cwd: string | null): string {
   const { names, home } = FILES[provider];
-  const paths = names.map((name) => join(cwd ?? home(), name));
-  if (cwd) paths.forEach((path) => assertInside(cwd, path));
-  return paths.find((path) => readText(path).text?.trim()) ?? paths.at(-1)!;
+  let path = '';
+  for (const name of names) {
+    path = join(cwd ?? home(), name);
+    try {
+      if (cwd) assertInside(cwd, path);
+      if (readText(path).text?.trim()) return path;
+    } catch (error) {
+      throw new Unreadable(path, error instanceof Error ? error.message : String(error));
+    }
+  }
+  return path;
+}
+
+class Unreadable extends Error {
+  constructor(
+    readonly path: string,
+    message: string,
+  ) {
+    super(message);
+  }
 }
 
 export function readInstructions(cwd: string | null): Instructions[] {
   return PROVIDER_IDS.flatMap((provider) =>
-    (cwd ? (['user', 'project'] as const) : (['user'] as const)).map((scope) => {
-      const path = instructionsPath(provider, scope === 'user' ? null : cwd);
-      return { provider, scope, path, ...readText(path) };
+    (cwd ? (['user', 'project'] as const) : (['user'] as const)).map((scope): Instructions => {
+      const folder = scope === 'user' ? null : cwd;
+      try {
+        const path = instructionsPath(provider, folder);
+        return { provider, scope, path, ...readText(path), problem: null };
+      } catch (error) {
+        if (!(error instanceof Unreadable)) throw error;
+        // One that cannot be read does not keep the others from being shown.
+        return { provider, scope, path: error.path, text: null, readOnly: true, problem: error.message };
+      }
     }),
   );
 }
