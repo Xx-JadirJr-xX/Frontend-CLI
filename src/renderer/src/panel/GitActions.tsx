@@ -27,7 +27,7 @@ export function GitActions({ session, dirty, version, onChanged }: Props) {
   useEffect(() => {
     let current = true;
     if (worktree) {
-      window.dueto.countPendingCommits(id).then(
+      window.app.countPendingCommits(id).then(
         (count) => current && setPending(count),
         () => {},
       );
@@ -54,7 +54,7 @@ export function GitActions({ session, dirty, version, onChanged }: Props) {
     event.preventDefault();
     if (!message.trim()) return;
     void run(async () => {
-      await window.dueto.commitChanges(cwd, message);
+      await window.app.commitChanges(cwd, message);
       setMessage('');
       return 'Commit feito.';
     });
@@ -81,7 +81,7 @@ export function GitActions({ session, dirty, version, onChanged }: Props) {
               className="button"
               disabled={busy || running || dirty}
               title={dirty ? 'Faça o commit antes de integrar' : undefined}
-              onClick={() => void run(async () => (await window.dueto.mergeWorktree(id), `Integrado em ${worktree.base}.`))}
+              onClick={() => void run(async () => (await window.app.mergeWorktree(id), `Integrado em ${worktree.base}.`))}
             >
               Integrar {pending === 1 ? '1 commit' : `${pending} commits`} em {worktree.base}
             </button>
@@ -111,7 +111,7 @@ export function GitActions({ session, dirty, version, onChanged }: Props) {
               </button>
             </>
           ) : (
-            <button className="button" disabled={busy || running} onClick={() => void run(async () => (setConfirming(await window.dueto.listIgnored(id)), null))}>
+            <button className="button" disabled={busy || running} onClick={() => void run(async () => (setConfirming(await window.app.listIgnored(id)), null))}>
               Remover cópia…
             </button>
           )}

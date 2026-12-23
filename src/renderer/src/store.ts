@@ -49,7 +49,7 @@ export const useApp = create<AppState>()((set, get) => ({
   view: { screen: 'new' },
   show: (view) => set({ view, message: null }),
   async createSession(session) {
-    const snapshot = await window.dueto.createSession(session);
+    const snapshot = await window.app.createSession(session);
     if (!snapshot) return false;
     const current = catchUp(snapshot);
     set({ sessions: { ...get().sessions, [current.id]: current }, view: { screen: 'session', id: current.id } });
@@ -62,7 +62,7 @@ export const useApp = create<AppState>()((set, get) => ({
     const { [id]: _, ...sessions } = get().sessions;
     const { view } = get();
     set({ sessions, view: view.screen === 'session' && view.id === id ? { screen: 'new' } : view });
-    await window.dueto.closeSession(id);
+    await window.app.closeSession(id);
     await get().loadProjects();
   },
   message: null,
@@ -70,12 +70,12 @@ export const useApp = create<AppState>()((set, get) => ({
     const session = get().sessions[id];
     // A terminal open in the folder would keep it locked.
     closeTerminal(id);
-    const { branchKept } = await window.dueto.removeWorktree(id);
+    const { branchKept } = await window.app.removeWorktree(id);
     await get().closeSession(id);
     if (branchKept) set({ message: `A cópia foi removida. A branch ${session?.worktree?.branch} foi mantida porque tem commits não integrados.` });
   },
   async openHistory(entry) {
-    const snapshot = await window.dueto.openHistory(entry);
+    const snapshot = await window.app.openHistory(entry);
     if (!snapshot) return;
     // It may already be open here, with events the snapshot does not have yet.
     const current = get().sessions[snapshot.id] ?? catchUp(snapshot);
@@ -83,12 +83,12 @@ export const useApp = create<AppState>()((set, get) => ({
   },
   async loadProjects() {
     const load = ++latestLoad;
-    const projects = await window.dueto.listProjects();
+    const projects = await window.app.listProjects();
     // An older request can finish last, with projects that have changed since.
     if (load === latestLoad) set({ projects });
   },
   async removeProject(path) {
-    await window.dueto.removeProject(path);
+    await window.app.removeProject(path);
     await get().loadProjects();
   },
   setDraft(id, change) {
@@ -117,11 +117,11 @@ function receive(message: AppEvent): void {
 
 /** Listens first and loads afterwards, so nothing is lost in between. */
 export async function connect(): Promise<void> {
-  window.dueto.onEvent(receive);
+  window.app.onEvent(receive);
   void useApp.getState().loadProjects();
   // Conversations may have been started in the terminal in the meantime.
   window.addEventListener('focus', () => void useApp.getState().loadProjects());
-  const [open, limits] = await Promise.all([window.dueto.listSessions(), window.dueto.listLimits()]);
+  const [open, limits] = await Promise.all([window.app.listSessions(), window.app.listLimits()]);
   useApp.setState((state) => ({
     limits: { ...limits, ...state.limits },
     sessions: { ...Object.fromEntries(open.map((session) => [session.id, catchUp(session)])), ...state.sessions },

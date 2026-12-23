@@ -31,7 +31,7 @@ export function EnvironmentScreen({ statuses, checking, refresh }: EnvironmentSt
         ))}
       </div>
       <p className="environment-note">
-        O Dueto usa a conta em que você já entrou pelo terminal. Ele não faz login e não lê suas credenciais.
+        O IA Desktop usa a conta em que você já entrou pelo terminal. Ele não faz login e não lê suas credenciais.
       </p>
     </main>
   );
@@ -106,7 +106,7 @@ function NextStep({ id, status }: { id: ProviderId; status: EnvStatus | undefine
     return (
       <p className="step">
         Instale o CLI e verifique de novo.{' '}
-        <button className="link" onClick={() => void window.dueto.openExternal(provider.installUrl)}>
+        <button className="link" onClick={() => void window.app.openExternal(provider.installUrl)}>
           Abrir instruções de instalação
         </button>
       </p>

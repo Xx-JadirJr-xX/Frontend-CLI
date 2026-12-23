@@ -14,7 +14,7 @@ const open = new Map<string, OpenTerminal>();
 /** Always dark: PowerShell and most programs pick colours that vanish on a white background. */
 const THEME = { background: '#0f1115', foreground: '#e6e8ee', cursor: '#97a3ff', selectionBackground: '#2a2f4d' };
 
-window.dueto.onEvent((event) => {
+window.app.onEvent((event) => {
   if (event.type !== 'terminal-data' && event.type !== 'terminal-exit') return;
   for (const [key, entry] of open) {
     if (entry.id !== event.id) continue;
@@ -37,12 +37,12 @@ export function openTerminal(key: string, cwd: string, onError: (reason: unknown
   element.className = 'terminal-host';
   const entry: OpenTerminal = { terminal, fit, element, id: null };
   open.set(key, entry);
-  terminal.onData((data) => entry.id && void window.dueto.writeTerminal(entry.id, data));
-  terminal.onResize(({ cols, rows }) => entry.id && void window.dueto.resizeTerminal(entry.id, cols, rows));
-  window.dueto.startTerminal(cwd, terminal.cols, terminal.rows).then((id) => {
+  terminal.onData((data) => entry.id && void window.app.writeTerminal(entry.id, data));
+  terminal.onResize(({ cols, rows }) => entry.id && void window.app.resizeTerminal(entry.id, cols, rows));
+  window.app.startTerminal(cwd, terminal.cols, terminal.rows).then((id) => {
     entry.id = id;
-    if (!open.has(key)) void window.dueto.stopTerminal(id);
-    else void window.dueto.resizeTerminal(id, terminal.cols, terminal.rows);
+    if (!open.has(key)) void window.app.stopTerminal(id);
+    else void window.app.resizeTerminal(id, terminal.cols, terminal.rows);
   }, (reason: unknown) => {
     // Opening the tab again tries once more.
     closeTerminal(key);
@@ -55,5 +55,5 @@ export function closeTerminal(key: string): void {
   const entry = open.get(key);
   open.delete(key);
   entry?.terminal.dispose();
-  if (entry?.id) void window.dueto.stopTerminal(entry.id);
+  if (entry?.id) void window.app.stopTerminal(entry.id);
 }

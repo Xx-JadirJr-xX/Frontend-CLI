@@ -11,7 +11,7 @@ import { HandoffMenu, ReviewReturn } from './HandoffMenu';
 import { RequestCard } from './RequestCard';
 import { Timeline } from './Timeline';
 
-const PANEL_KEY = 'dueto.panel';
+const PANEL_KEY = 'ia-desktop.panel';
 
 interface Props {
   session: SessionSnapshot;

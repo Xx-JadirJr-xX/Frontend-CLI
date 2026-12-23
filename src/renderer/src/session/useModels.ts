@@ -9,7 +9,7 @@ export function useModels(provider: ProviderId, enabled = true): ModelOption[] {
     let current = true;
     setModels([]);
     if (enabled) {
-      window.dueto.listModels(provider).then(
+      window.app.listModels(provider).then(
         (list) => current && setModels(list),
         // Without the list the CLI's default model still works.
         () => {},

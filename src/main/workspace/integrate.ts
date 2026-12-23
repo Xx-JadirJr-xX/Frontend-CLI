@@ -54,7 +54,7 @@ async function progress(root: string): Promise<GitProgress | null> {
 type UndoRecord = Pick<UndoPoint, 'label'> & { branch: string; before: string; after: string };
 
 /** The operation under way is kept apart from the last finished one, which stays undoable if this comes to nothing. */
-const RECORDS = { pending: 'dueto-pending.json', undo: 'dueto-undo.json' };
+const RECORDS = { pending: 'ia-desktop-pending.json', undo: 'ia-desktop-undo.json' };
 
 const recordFile = async (root: string, kind: keyof typeof RECORDS) => (await gitPaths(root, [RECORDS[kind]]))[0]!;
 

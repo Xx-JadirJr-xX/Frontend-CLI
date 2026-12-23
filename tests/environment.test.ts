@@ -14,7 +14,7 @@ import {
 } from '../src/main/providers/environment';
 
 let root: string;
-beforeEach(() => (root = mkdtempSync(join(tmpdir(), 'dueto-'))));
+beforeEach(() => (root = mkdtempSync(join(tmpdir(), 'ia-desktop-'))));
 afterEach(() => rmSync(root, { recursive: true, force: true }));
 
 function touch(...parts: string[]): string {

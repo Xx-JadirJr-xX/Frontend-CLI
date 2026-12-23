@@ -14,7 +14,7 @@ export function CommitView({ sha, git, onSelect }: { sha: string; git: GitTool; 
   const [branching, setBranching] = useState(false);
   useEffect(() => {
     let current = true;
-    window.dueto.gitCommit(cwd, sha).then(
+    window.app.gitCommit(cwd, sha).then(
       (details) => current && setCommit(details),
       (reason: unknown) => current && setError(errorText(reason)),
     );
@@ -93,6 +93,6 @@ export function CommitView({ sha, git, onSelect }: { sha: string; git: GitTool; 
 
 function CommitFileRow({ cwd, sha, file }: { cwd: string; sha: string; file: CommitFile }) {
   // A commit never changes, so one loader per row is enough.
-  const [load] = useState(() => () => window.dueto.gitCommitDiff(cwd, sha, file));
+  const [load] = useState(() => () => window.app.gitCommitDiff(cwd, sha, file));
   return <FileRow file={file} load={load} />;
 }

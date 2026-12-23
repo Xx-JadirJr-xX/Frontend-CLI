@@ -12,7 +12,7 @@ import { changes, fileDiff } from '../src/main/workspace/git';
 import { lineComment, parseDiff } from '../src/renderer/src/panel/diff';
 
 let dir: string;
-beforeEach(() => (dir = mkdtempSync(join(tmpdir(), 'dueto-ws-'))));
+beforeEach(() => (dir = mkdtempSync(join(tmpdir(), 'ia-desktop-ws-'))));
 afterEach(() => rmSync(dir, { recursive: true, force: true, maxRetries: 20, retryDelay: 100 }));
 
 const run = (...args: string[]) =>

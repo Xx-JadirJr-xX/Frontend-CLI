@@ -70,7 +70,7 @@ describe('worktrees: remoção e recusas', () => {
     write(repo, 'nova/x.txt', 'x');
     await expect(create('x', join(repo, 'nova'))).rejects.toThrow('não existe no último commit');
     expect(git(repo, 'worktree', 'list').split('\n')).toHaveLength(1);
-    expect(git(repo, 'branch', '--list', 'dueto/*')).toBe('');
+    expect(git(repo, 'branch', '--list', 'ia-desktop/*')).toBe('');
   });
 
   it('termina a remoção quando um programa ainda prende a pasta', async () => {

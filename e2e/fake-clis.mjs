@@ -10,7 +10,7 @@ const ENTRY = {
 
 /** Builds a user profile holding only the given CLIs, laid out as npm installs them. */
 export function fakeProfile(scripts) {
-  const home = mkdtempSync(join(tmpdir(), 'dueto-e2e-'));
+  const home = mkdtempSync(join(tmpdir(), 'ia-desktop-e2e-'));
   const npm = join(home, 'npm');
   for (const [id, code] of Object.entries(scripts)) {
     const entry = join(npm, 'node_modules', ...ENTRY[id]);

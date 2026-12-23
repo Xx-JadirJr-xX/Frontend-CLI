@@ -85,7 +85,7 @@ function Conflict({ git, file, names }: { git: GitTool; file: ConflictFile; name
   const [choices, setChoices] = useState<Record<number, ConflictChoice>>({});
   useEffect(() => {
     let current = true;
-    window.dueto.gitReadConflict(cwd, path).then(
+    window.app.gitReadConflict(cwd, path).then(
       (latest) => {
         if (!current) return;
         setError(null);

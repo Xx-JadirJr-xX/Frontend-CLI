@@ -28,7 +28,7 @@ export function useEnvironment(): EnvironmentState {
     setChecking(true);
     await Promise.all(
       PROVIDER_IDS.map(async (id) => {
-        const status = await window.dueto.checkEnvironment(id).catch((error: unknown) => failed(id, error));
+        const status = await window.app.checkEnvironment(id).catch((error: unknown) => failed(id, error));
         setStatuses((current) => ({ ...current, [id]: status }));
       }),
     );

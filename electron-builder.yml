@@ -1,0 +1,33 @@
+appId: br.iadesktop.app
+productName: IA Desktop
+directories:
+  output: release
+files:
+  - out/**
+  - package.json
+  # The app always starts the CLI the user installed, never the copy that comes with the SDK.
+  - '!node_modules/@anthropic-ai/claude-agent-sdk-*/**'
+  - '!node_modules/node-pty/{build,deps,src,third_party}/**'
+  - '!node_modules/node-pty/prebuilds/{darwin-*,linux-*,win32-arm64}/**'
+  - '!**/*.{pdb,map,d.ts,d.mts,d.cts}'
+# Native programs cannot run from inside the archive.
+asarUnpack:
+  - node_modules/node-pty/**
+# node-pty brings its own binaries.
+npmRebuild: false
+win:
+  target:
+    - target: nsis
+      arch: x64
+    - target: portable
+      arch: x64
+nsis:
+  # Installs for the current user, without administrator rights.
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  language: '1046'
+  installerLanguages: pt_BR
+  artifactName: IA-Desktop-${version}-instalador.${ext}
+portable:
+  artifactName: IA-Desktop-${version}-portatil.${ext}

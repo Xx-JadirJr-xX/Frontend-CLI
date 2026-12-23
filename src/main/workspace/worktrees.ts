@@ -45,7 +45,7 @@ async function addWorktree(project: string, title: string, home: string): Promis
   if (!root) throw new GitError('Só é possível isolar uma conversa em um repositório Git.');
   const base = await currentBranch(root);
   const name = `${slug(title)}-${randomBytes(3).toString('hex')}`;
-  const branch = `dueto/${name}`;
+  const branch = `ia-desktop/${name}`;
   const path = join(home, basename(root), name);
   await mkdir(dirname(path), { recursive: true });
   await git(root, ['worktree', 'add', '-b', branch, path, 'HEAD'], SLOW);

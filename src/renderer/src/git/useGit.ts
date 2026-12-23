@@ -67,9 +67,9 @@ export function useGit(cwd: string): GitTool {
   const refresh = useCallback(async () => {
     const version = ++latest.current;
     try {
-      const overview = await window.dueto.gitOverview(cwd);
+      const overview = await window.app.gitOverview(cwd);
       const [commits, changes, state] = overview
-        ? await Promise.all([window.dueto.gitCommits(cwd, limit), window.dueto.getChanges(cwd), window.dueto.gitState(cwd)])
+        ? await Promise.all([window.app.gitCommits(cwd, limit), window.app.getChanges(cwd), window.app.gitState(cwd)])
         : [[], null, null];
       if (version === latest.current) setReading({ overview, commits, changes, state, version });
     } catch (reason) {
@@ -126,7 +126,7 @@ export function useGit(cwd: string): GitTool {
       if (result === 'nothing') setDone('Não havia nada novo para trazer.');
       return result === 'done' || result === 'nothing';
     };
-    const api = window.dueto;
+    const api = window.app;
     return {
       fetch: () => act('Buscando no servidor…', () => api.gitFetch(cwd), 'Informações do servidor atualizadas.'),
       pull: async () => {

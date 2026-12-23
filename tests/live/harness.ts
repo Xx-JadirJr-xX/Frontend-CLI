@@ -25,7 +25,7 @@ export const providers = { claude: new ClaudeProvider(() => {}), codex: new Code
 export const manager = new SessionManager({ providers, broadcast: () => {}, recordUsage: (record) => usage.push(record) });
 
 export function project(): string {
-  const dir = mkdtempSync(join(tmpdir(), 'dueto-live-'));
+  const dir = mkdtempSync(join(tmpdir(), 'ia-desktop-live-'));
   execFileSync('git', ['init', '-q'], { cwd: dir });
   return dir;
 }
