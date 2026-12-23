@@ -1,7 +1,8 @@
-import { readFileSync, renameSync, unwatchFile, watchFile, writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { z } from 'zod';
 import { ACCELERATOR } from '@platform/shared/accelerator';
 import { DEFAULT_SETTINGS, SIZE_RANGE, type AppSettings, type SettingsChange } from '@platform/shared/settings';
+import { replaceFile } from './replace-file';
 import { settings as conversation } from './validation';
 
 const size = z.number().int().min(SIZE_RANGE.min).max(SIZE_RANGE.max);
@@ -52,8 +53,11 @@ export class SettingsFile {
 
   /** Looks at the file from time to time. Returns how to stop. */
   follow(interval = 1000): () => void {
-    watchFile(this.file, { interval, persistent: false }, () => this.set(this.read()));
-    return () => unwatchFile(this.file);
+    // Read again each time, in place of watching for a change: a watch begins by looking at the file,
+    // and what another app had written just before that would never be noticed.
+    const looking = setInterval(() => this.set(this.read()), interval);
+    looking.unref();
+    return () => clearInterval(looking);
   }
 
   update({ defaults, ...changes }: SettingsChange): AppSettings {
@@ -68,7 +72,7 @@ export class SettingsFile {
     // Written aside and renamed, so a crash never leaves half a file. Each process has its own.
     const draft = `${this.file}.${process.pid}.tmp`;
     writeFileSync(draft, `${JSON.stringify(next, null, 2)}\n`);
-    renameSync(draft, this.file);
+    replaceFile(draft, this.file);
     this.set(next);
     return next;
   }

@@ -1,7 +1,8 @@
-import { mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { z } from 'zod';
 import type { Activity } from '@platform/shared/ipc';
+import { replaceFile } from '../replace-file';
 
 const entry = z.object({ pid: z.number().int().positive(), activity: z.object({ text: z.string().max(200), tone: z.enum(['info', 'warn']) }).nullable() });
 
@@ -28,7 +29,7 @@ export class Presence {
   set(activity: Activity | null): void {
     mkdirSync(this.folder, { recursive: true });
     writeFileSync(`${this.file}.tmp`, JSON.stringify({ pid: process.pid, activity }));
-    renameSync(`${this.file}.tmp`, this.file);
+    replaceFile(`${this.file}.tmp`, this.file);
   }
 
   clear(): void {
