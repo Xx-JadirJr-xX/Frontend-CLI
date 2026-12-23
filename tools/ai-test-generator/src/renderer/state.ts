@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { attempt } from '@platform/renderer/notices';
+import { samePath } from '@platform/renderer/ui/format';
 import type { AiChoice, Job, JobReport, Project, Suite, ToolEvent } from '@tool/shared/suite';
 
 export type View = 'new' | 'project' | 'suite' | 'settings' | 'environment';
@@ -17,6 +18,8 @@ interface State {
   /** What the running tests have printed so far. */
   output: Record<number, string>;
   ai: AiChoice;
+  /** What is being written to ask the AI, kept when the user looks at another tab. By suite and place. */
+  wishes: Record<string, string>;
 }
 
 const AI_KEY = 'ai-test-generator.ai';
@@ -33,7 +36,7 @@ function savedAi(): AiChoice {
   }
 }
 
-export const useTool = create<State>()(() => ({ project: null, suite: null, view: 'new', tab: 'scenarios', selected: null, jobs: {}, reports: {}, output: {}, ai: savedAi() }));
+export const useTool = create<State>()(() => ({ project: null, suite: null, view: 'new', tab: 'scenarios', selected: null, jobs: {}, reports: {}, output: {}, ai: savedAi(), wishes: {} }));
 const { getState: get, setState: set } = useTool;
 
 /** Whether the user has chosen an AI here before. */
@@ -44,8 +47,18 @@ export function chooseAi(ai: AiChoice): void {
   set({ ai });
 }
 
+export const wish = (key: string, text: string) => set(({ wishes }) => ({ wishes: { ...wishes, [key]: text } }));
+
+/** Only the last answer counts, even when an older one takes longer. */
+let opening = 0;
+let asked = 0;
+
 export async function openProject(path: string): Promise<void> {
+  const turn = (opening += 1);
   const project = await window.app.openProject(path);
+  if (turn !== opening) return;
+  // A suite of the project before may still be on its way.
+  asked += 1;
   localStorage.setItem(PROJECT_KEY, path);
   set({ project, suite: null, selected: null, view: project.suites.length ? 'project' : 'new' });
 }
@@ -62,13 +75,12 @@ export async function reloadProject(): Promise<void> {
   if (get().project?.path === path) set({ project });
 }
 
-/** Only the last answer counts, even when an older one takes longer. */
-let asked = 0;
-
+/** null when it no longer matters: something else was opened, or it belongs to another project. */
 async function loadSuite(id: number): Promise<Suite | null> {
   const turn = (asked += 1);
   const suite = await window.app.getSuite(id);
-  return turn === asked ? suite : null;
+  const { project } = get();
+  return turn === asked && project && samePath(suite.project, project.path) ? suite : null;
 }
 
 export async function openSuite(id: number, tab: Tab = 'scenarios'): Promise<void> {

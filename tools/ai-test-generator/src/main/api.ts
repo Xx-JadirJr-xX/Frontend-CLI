@@ -86,9 +86,10 @@ export function createApi({ window, folders }: Pick<AppHost, 'window' | 'folders
     async exportSuite(value, format, onlyAccepted) {
       const id = suite(value);
       const kind = valid(schema.format, format);
+      const accepted = valid(schema.flag, onlyAccepted);
       const { title } = store.suite(id);
       const { name, extension } = FORMATS[kind];
-      const chosen = store.scenarios(id).filter(({ review }) => (onlyAccepted === true ? review === 'accepted' : review !== 'rejected'));
+      const chosen = store.scenarios(id).filter(({ review }) => (accepted ? review === 'accepted' : review !== 'rejected'));
       if (!chosen.length) throw new Error('Não há cenários para exportar.');
       const options = { title: 'Exportar os cenários', defaultPath: join(store.suite(id).project, `${fileName(title)}.${extension}`), filters: [{ name, extensions: [extension] }] };
       const parent = window();
@@ -110,7 +111,7 @@ export function createApi({ window, folders }: Pick<AppHost, 'window' | 'folders
       const { project } = store.suite(id);
       const typed = valid(schema.command, text).trim();
       if (!typed) throw new Error('Escreva o comando que roda os testes do projeto.');
-      const { command, folder } = service.prepareRun(id, typed, onlySuite === true);
+      const { command, folder } = service.prepareRun(id, typed, valid(schema.flag, onlySuite));
       // The folder of the report changes every time, and says nothing about what will run.
       const key = JSON.stringify([project, command.replaceAll(folder, '')]);
       if (!allowed.has(key)) {

@@ -58,11 +58,12 @@ Na tabela de cenários:
 ## Limites
 
 - Vão para a IA até 120 mil caracteres dos arquivos escolhidos. O que não couber vai em parte ou só pelo nome, e a tela diz quais foram.
-- Arquivos que costumam guardar chaves, como `.env` e `*.pem`, não são oferecidos nem enviados. Uma chave escrita no meio do código vai junto com ele.
+- Arquivos que costumam guardar chaves, como `.env` e `*.pem`, não são oferecidos, abertos nem enviados. Uma chave escrita no meio do código vai junto com ele.
 - As alterações são as que ainda não têm commit. Um branch inteiro ainda não pode ser o alvo.
 - Requisitos em PDF ou Word precisam ser copiados ou exportados como texto.
 - O modo de testar é procurado na raiz da pasta escolhida. Em um repositório com vários projetos, escolha a pasta de um deles.
 - A ferramenta só cria arquivos, ou altera os que são testes. Nunca muda o código do projeto, nem grava em pastas ocultas ou em `node_modules`.
+- Só um comando com `{arquivos}` pode rodar apenas os testes de um conjunto. Os propostos para Maven, Gradle e .NET rodam sempre todos.
 - O comando roda com `CI=1`, para os executores que ficam observando arquivos terminarem.
 - Onde o PowerShell é bloqueado, parar encerra os processos filhos do comando, mas um que tenha se separado deles pode ficar.
 - Ficam guardadas as 20 últimas execuções de cada conjunto, com o fim da saída de cada uma.

@@ -29,8 +29,8 @@ const quoted = (path: string) => {
 export function fillCommand(command: string, files: string[], folder: string): string {
   const values: Record<string, () => string> = { arquivos: () => files.map(quoted).join(' '), relatorio: () => quoted(join(folder, 'relatorio')), pasta: () => quoted(folder) };
   // Without files, an option that takes them would be left with nothing.
-  const ready = files.length ? command : command.replace(/\s*--runTestsByPath\s+\{arquivos\}/, '').replaceAll('{arquivos}', '');
-  return ready.replace(PLACES, (_, name: string) => values[name]!()).replace(/ {2,}/g, ' ').trim();
+  const ready = files.length ? command : command.replace(/\s*--runTestsByPath\s+\{arquivos\}/, '').replace(/\s*\{arquivos\}/g, '');
+  return ready.replace(PLACES, (_, name: string) => values[name]!()).trim();
 }
 
 export interface RunOptions {
@@ -82,6 +82,8 @@ export async function runTests({ cwd, command, folder, signal, onOutput }: RunOp
   try {
     signal.throwIfAborted();
     await mkdir(folder, { recursive: true });
+    // It may have been stopped while the folder was being made.
+    signal.throwIfAborted();
     const code = await new Promise<number | null>((resolve, reject) => {
       const child = start(cwd, command, folder);
       const stop = () => killTree(child);

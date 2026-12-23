@@ -10,7 +10,7 @@ import { AiPicker } from './AiPicker';
 import { dropDraft } from './drafts';
 import { AMOUNTS } from './NewSuite';
 import { ScenarioForm } from './ScenarioForm';
-import { change, reloadAll, select, useTool } from './state';
+import { change, reloadAll, select, useTool, wish } from './state';
 
 type Filter = 'all' | Review;
 
@@ -171,17 +171,22 @@ function Problem({ scenario }: { scenario: Scenario }) {
 /** Asks for others, which are added to the ones that are there. */
 function More({ suite, busy, environment }: { suite: Suite; busy: boolean; environment: EnvironmentState }) {
   const ai = useTool((state) => state.ai);
-  const [request, setRequest] = useState('');
+  const wishKey = `${suite.id}:more`;
+  const request = useTool((state) => state.wishes[wishKey] ?? '');
   const [amount, setAmount] = useState(5);
   const ready = isReady(environment.statuses[ai.provider]);
+  const sent = useRef<string | null>(null);
   const wasBusy = useRef(false);
   const failed = useTool((state) => state.reports[suite.id]?.tone === 'error');
-  // Only cleared once it has served its purpose.
+  // Only cleared once it has served its purpose, and if it is still what was asked.
   useEffect(() => {
-    if (wasBusy.current && !busy && !failed) setRequest('');
+    if (wasBusy.current && !busy && !failed && sent.current === request) wish(wishKey, '');
     wasBusy.current = busy;
   }, [busy, failed]);
-  const more = () => attempt(window.app.generate(suite.id, ai, { kinds: KIND_IDS, amount, request }));
+  const more = () => {
+    sent.current = request;
+    attempt(window.app.generate(suite.id, ai, { kinds: KIND_IDS, amount, request }));
+  };
   return (
     <form
       className="more"
@@ -192,7 +197,7 @@ function More({ suite, busy, environment }: { suite: Suite; busy: boolean; envir
     >
       <label htmlFor="more">Pedir {suite.scenarios.length ? 'mais' : 'cenários'}</label>
       <div className="row">
-        <input id="more" list="more-suggestions" value={request} maxLength={4000} placeholder="Ex.: mais casos de erro" onChange={(event) => setRequest(event.target.value)} />
+        <input id="more" list="more-suggestions" value={request} maxLength={4000} placeholder="Ex.: mais casos de erro" onChange={(event) => wish(wishKey, event.target.value)} />
         <datalist id="more-suggestions">
           {SUGGESTIONS.map((text) => (
             <option key={text} value={text} />

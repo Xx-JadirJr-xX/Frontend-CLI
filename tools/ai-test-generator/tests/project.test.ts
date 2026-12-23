@@ -117,6 +117,14 @@ describe('arquivos do projeto', () => {
     expect(await listChanges(cwd)).toEqual([{ path: 'a.js', kind: 'add', secret: false }]);
   });
 
+  it('não abre um arquivo que guarda chaves, por nenhum caminho', async () => {
+    const cwd = folderWith({ '.env': 'CHAVE=1', 'sub/secrets.json': '{}', 'tests/secrets.json': '{}' });
+    junction(join(cwd, 'sub'), join(cwd, 'atalho'));
+    for (const path of ['.env', 'sub/../.env', 'sub\\..\\.ENV', '.env::$DATA', 'atalho/secrets.json']) await expect(readSnippet(cwd, path, 1), path).rejects.toThrow();
+    expect(() => currentContent(cwd, 'tests/secrets.json')).toThrow('chaves');
+    expect(await checkReferences(cwd, null, [{ file: '.env', line: 1, quote: '' }])).toMatchObject([{ state: 'secret' }]);
+  });
+
   it('mostra as linhas em volta', async () => {
     const cwd = folderWith({ 'a.js': Array.from({ length: 30 }, (_, index) => `linha ${index + 1}`).join('\n') });
     expect(await readSnippet(cwd, 'a.js', 20)).toMatchObject({ first: 14, lines: expect.arrayContaining(['linha 20']) });

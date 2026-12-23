@@ -174,6 +174,12 @@ describe('automatizar', () => {
     expect((await service.project(cwd)).suites).toMatchObject([{ scenarios: 3, accepted: 3, automated: 2, failed: 1 }]);
   });
 
+  it('não promete rodar só alguns testes com um comando que roda todos', async () => {
+    const { service, id } = await start('{}', '{}');
+    expect(() => service.prepareRun(id, 'mvn test', true)).toThrow('todos os testes');
+    expect(service.prepareRun(id, 'mvn test', false).command).toBe('mvn test');
+  });
+
   it('marca o que não pode ser gravado', async () => {
     const { service, id, cwd, proposal } = await start(json({ arquivos: [{ caminho: '../fora.test.js', conteudo: 'x' }, { caminho: 'src/soma.js', conteudo: 'x' }, { caminho: 'tests\\ok.test.js', conteudo: 'x' }] }));
     expect((await proposal())!.files.map(({ path, problem }) => [path, problem !== null])).toEqual([['../fora.test.js', true], ['src/soma.js', true], ['tests/ok.test.js', false]]);
@@ -218,6 +224,20 @@ describe('o histórico', () => {
     expect(store.suitesOf(cwd)).toHaveLength(1);
     expect(() => store.suiteOf(c!)).toThrow('não existe mais');
     expect(store.suiteOf(a!).title).toBe('Um');
+  });
+
+  it('um arquivo de teste dividido por dois conjuntos conta certo nos dois', () => {
+    const { service, store } = setup();
+    const cwd = folderWith(PROJECT);
+    const [one, two] = ['Um', 'Dois'].map((title) => service.createSuite(cwd, title, { kind: 'files', files: ['src/soma.js'] }));
+    store.addScenarios(one!, [scenarioWith()], 'user');
+    store.addScenarios(two!, [scenarioWith()], 'user');
+    store.addTests(one!, 'tests/a.test.js', [1]);
+    store.addTests(two!, 'tests/a.test.js', [1, 2]);
+    expect([one!, two!].map((id) => store.scenarios(id)[0]!.tests)).toEqual([['tests/a.test.js'], ['tests/a.test.js']]);
+    // Written again without the first one.
+    store.addTests(two!, 'tests/a.test.js', [2]);
+    expect([one!, two!].map((id) => store.scenarios(id)[0]!.tests)).toEqual([[], ['tests/a.test.js']]);
   });
 
   it('continua lá depois de fechar', () => {

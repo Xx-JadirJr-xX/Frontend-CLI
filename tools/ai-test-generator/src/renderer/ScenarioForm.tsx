@@ -166,7 +166,7 @@ function ReferenceRow({ project, reference, onRemove }: { project: string; refer
     <li>
       <div>
         {file ? (
-          <button className="link" aria-expanded={snippet !== null} disabled={state === 'no-file'} title="Ver o trecho" onClick={toggle}>
+          <button className="link" aria-expanded={snippet !== null} disabled={state === 'no-file' || state === 'secret'} title="Ver o trecho" onClick={toggle}>
             {file}
             {line && `:${line}`}
           </button>

@@ -1,7 +1,7 @@
 import type { AgentProvider } from '@platform/main/providers/types';
 import type { ProviderId } from '@platform/shared/provider';
 import { codeOf, numbersIn, withoutRepeated } from '@tool/shared/scenario';
-import type { AiChoice, GenerateOptions, JobReport, Project, ProposedFile, Suite, Target, ToolEvent } from '@tool/shared/suite';
+import { takesFiles, type AiChoice, type GenerateOptions, type JobReport, type Project, type ProposedFile, type Suite, type Target, type ToolEvent } from '@tool/shared/suite';
 import { readFiles, readScenarios } from './ai/answers';
 import { filesContext, targetContext, type Context } from './ai/context';
 import { automatePrompt, scenariosPrompt } from './ai/prompts';
@@ -183,6 +183,7 @@ export class Service {
   /** The command that would really run now, and where it would leave its reports. */
   prepareRun(id: number, command: string, onlySuite: boolean): { command: string; folder: string } {
     this.jobs.requireIdle(id);
+    if (onlySuite && !takesFiles(command)) throw new Error('Este comando sempre roda todos os testes do projeto.');
     const folder = reportFolder();
     const files = onlySuite ? [...new Set(this.services.store.scenarios(id).flatMap(({ tests }) => tests))] : [];
     return { command: fillCommand(command, files, folder), folder };

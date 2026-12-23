@@ -70,6 +70,12 @@ try {
   assert.equal(await page.locator('tbody tr').count(), 3);
   console.log('ok uma resposta ruim não perde nada, e pedir mais soma');
 
+  // What is being asked stays when looking at another tab.
+  await page.getByLabel('Pedir mais').fill('ainda escrevendo');
+  await page.getByRole('tab', { name: /Testes/ }).click();
+  await page.getByRole('tab', { name: /Cenários/ }).click();
+  assert.equal(await page.getByLabel('Pedir mais').inputValue(), 'ainda escrevendo');
+
   // Stopping.
   await button('Gerar').click();
   await page.getByTestId('job').getByRole('button', { name: 'Parar' }).click();
@@ -180,6 +186,8 @@ try {
   put('servidor.mjs', "import { writeFileSync } from 'node:fs';\nwriteFileSync('pid', String(process.pid));\nconsole.log('no ar');\nsetInterval(() => {}, 1000);\n");
   await page.getByRole('tab', { name: /Execuções/ }).click();
   await page.getByLabel('Comando de teste do projeto').fill('node servidor.mjs');
+  // Without a place for the files, it cannot promise to run only these.
+  assert.equal(await page.getByRole('radio', { name: 'Só os testes deste conjunto' }).isDisabled(), true);
   await reply(0);
   await button('Rodar os testes').click();
   await page.getByLabel('Saída, ao vivo').getByText('no ar').waitFor();

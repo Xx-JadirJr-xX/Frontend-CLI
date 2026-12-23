@@ -1,7 +1,7 @@
 import { closeSync, existsSync, lstatSync, mkdirSync, openSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { open, readdir, realpath } from 'node:fs/promises';
 import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
-import { isTestFile } from './names';
+import { isSecretFile, isTestFile } from './names';
 
 const MAX_FILE = 1_000_000;
 /** Folders that are never the user's own code. */
@@ -10,6 +10,7 @@ const MAX_FILES = 50_000;
 
 const isOutside = (route: string) => route === '..' || route.startsWith(`..${sep}`) || isAbsolute(route);
 const OUTSIDE = 'O arquivo está fora da pasta do projeto.';
+const SECRET = 'Este arquivo pode guardar chaves, e a ferramenta não o abre.';
 
 /** Where a file of the project really is, following links. Refuses anything that leads outside. */
 export async function insideProject(cwd: string, path: string): Promise<string> {
@@ -19,9 +20,14 @@ export async function insideProject(cwd: string, path: string): Promise<string> 
   return target;
 }
 
-/** The text of a file of the project. Fails when it is missing, too large or not text. */
+/** By the name that was asked for and by where it leads. A colon there would be another stream of a file. */
+const mayHoldKeys = (path: string, route: string) => route.includes(':') || [path, route].some((name) => isSecretFile(name.replaceAll('\\', '/')));
+
+/** The text of a file of the project. Fails when it is missing, too large, not text, or may keep keys. */
 export async function readProjectFile(cwd: string, path: string): Promise<string> {
-  const file = await open(await insideProject(cwd, path), 'r');
+  const target = await insideProject(cwd, path);
+  if (mayHoldKeys(path, relative(await realpath(cwd), target))) throw new Error(SECRET);
+  const file = await open(target, 'r');
   try {
     const stat = await file.stat();
     if (!stat.isFile()) throw new Error(`"${path}" não é um arquivo.`);
@@ -91,6 +97,7 @@ function destination(cwd: string, path: string): { target: string; route: string
 /** What is there now, or null. Fails when the tool may not write there. */
 export function currentContent(cwd: string, path: string): string | null {
   const { target, route } = destination(cwd, path);
+  if (isSecretFile(path) || isSecretFile(route)) throw new Error(SECRET);
   const stat = lstatSync(target, { throwIfNoEntry: false });
   if (!stat) return null;
   if (!stat.isFile()) throw new Error(`"${path}" já existe e não é um arquivo.`);

@@ -211,10 +211,11 @@ export class Store {
     this.run('DELETE FROM scenarios WHERE id = ?', id);
   }
 
-  /** Remembers which file has the test of each scenario. */
+  /** Remembers which file has the test of each scenario, in the whole project: suites may share a file. */
   addTests(suite: number, path: string, numbers: number[]): void {
+    const suites = this.suitesOf(this.suite(suite).project);
     this.together(() => {
-      for (const { id, number, tests } of this.scenarios(suite)) {
+      for (const { id, number, tests } of suites.flatMap((item) => this.scenarios(item.id))) {
         // A file that was written again may no longer have the test it had.
         const next = numbers.includes(number) ? [...new Set([...tests, path])] : tests.filter((test) => test !== path);
         if (next.length !== tests.length) this.run('UPDATE scenarios SET tests = ? WHERE id = ?', JSON.stringify(next), id);

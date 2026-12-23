@@ -1,5 +1,6 @@
 import type { CheckedReference, Reference } from '@tool/shared/scenario';
 import { readProjectFile } from './files';
+import { isSecretFile } from './names';
 
 const plain = (text: string) => text.replace(/\s+/g, ' ').trim();
 
@@ -29,6 +30,7 @@ export async function checkReferences(cwd: string, description: string | null, r
   return Promise.all(
     references.map(async (reference): Promise<CheckedReference> => {
       if (reference.file === null) return { ...reference, state: requirements.includes(plain(reference.quote).toLowerCase()) ? 'found' : 'no-requirement' };
+      if (isSecretFile(reference.file.replaceAll('\\', '/'))) return { ...reference, state: 'secret' };
       const lines = await linesOf(reference.file);
       return lines ? checkAgainst(lines, reference) : { ...reference, state: 'no-file' };
     }),

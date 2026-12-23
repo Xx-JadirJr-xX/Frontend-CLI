@@ -85,7 +85,7 @@ export function NewSuite({ project, environment }: { project: Project; environme
   };
 
   return (
-    <main className="new-suite" onKeyDown={onKeyDown}>
+    <main className="new-suite" inert={busy} onKeyDown={onKeyDown}>
       <h1>Novos cenários</h1>
       <fieldset className="segments">
         <legend>O que testar</legend>

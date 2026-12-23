@@ -13,7 +13,7 @@ import { isReady } from '@platform/shared/provider';
 import { codeOf, numbersIn } from '@tool/shared/scenario';
 import { missingTests, type Project, type ProposedFile, type Suite } from '@tool/shared/suite';
 import { AiPicker } from './AiPicker';
-import { change, reloadAll, showTab, useTool } from './state';
+import { change, reloadAll, showTab, useTool, wish } from './state';
 
 /** What is being changed in the proposed files, by suite and path. Stays when the user looks at another tab. */
 const useEdits = create<Record<string, string>>()(() => ({}));
@@ -36,7 +36,8 @@ function Automate({ suite, project, busy, environment }: { suite: Suite; project
   const accepted = suite.scenarios.filter(({ review }) => review === 'accepted');
   const without = accepted.filter(({ tests }) => !tests.length);
   const [all, setAll] = useState(false);
-  const [request, setRequest] = useState('');
+  const wishKey = `${suite.id}:automate`;
+  const request = useTool((state) => state.wishes[wishKey] ?? '');
   const [asking, setAsking] = useState(false);
   const chosen = all || !without.length ? accepted : without;
   const written = [...new Set(suite.scenarios.flatMap(({ tests }) => tests))];
@@ -77,7 +78,7 @@ function Automate({ suite, project, busy, environment }: { suite: Suite; project
           )}
           <div className="field">
             <label htmlFor="automate-request">Pedido para a IA (opcional)</label>
-            <textarea id="automate-request" rows={2} maxLength={4000} value={request} placeholder="Ex.: use o banco em memória" onChange={(event) => setRequest(event.target.value)} />
+            <textarea id="automate-request" rows={2} maxLength={4000} value={request} placeholder="Ex.: use o banco em memória" onChange={(event) => wish(wishKey, event.target.value)} />
           </div>
           <AiPicker environment={environment} />
           <button className="button" data-kind={suite.proposal ? undefined : 'primary'} disabled={busy || !isReady(environment.statuses[ai.provider])} onClick={() => (suite.proposal ? setAsking(true) : go())}>
@@ -174,7 +175,8 @@ function ProposedFileView({ suite, file, busy, chosen, onChoose }: { suite: numb
   const finish = async () => {
     if (edit !== content) await window.app.editProposal(suite, path, edit!);
     await reloadAll();
-    setEdit(key, null);
+    // What was typed while it was being saved goes on being edited.
+    if (useEdits.getState()[key] === edit) setEdit(key, null);
   };
   return (
     <article className="proposed" data-problem={problem ? '' : undefined}>

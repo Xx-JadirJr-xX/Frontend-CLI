@@ -137,6 +137,9 @@ export type ToolEvent =
   | { type: 'test-generator:job'; suite: number; job: Job | null; report: JobReport | null }
   | { type: 'test-generator:output'; suite: number; text: string };
 
+/** Whether it can run only some of the tests. */
+export const takesFiles = (command: string) => command.includes('{arquivos}');
+
 /** Whether each scenario that was asked for has a test in the proposal, by the code in its name. */
 export function missingTests(proposal: Proposal, numbersIn: (text: string) => number[]): number[] {
   const found = new Set(proposal.files.filter(({ problem }) => !problem).flatMap(({ content }) => numbersIn(content)));

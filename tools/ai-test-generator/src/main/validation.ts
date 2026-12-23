@@ -14,6 +14,7 @@ export const format = z.enum(FORMAT_IDS);
 export const review = z.enum(REVIEW_IDS);
 export const places = z.number().int().min(-5000).max(5000);
 export const content = z.string().max(1_000_000);
+export const flag = z.boolean();
 export const wish = z.string().max(4000);
 
 const files = z.array(path).min(1, 'Escolha pelo menos um arquivo.').max(100, 'Escolha no máximo 100 arquivos.');

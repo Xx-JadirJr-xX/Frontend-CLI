@@ -54,6 +54,8 @@ describe('o comando', () => {
     expect(fillCommand('npx vitest run {arquivos} --outputFile={relatorio}', ['a b.js', 'c&d.js'], 'C:\\t')).toBe('npx vitest run "a b.js" "c&d.js" --outputFile="C:\\t\\relatorio"');
     expect(fillCommand('npx jest --json --runTestsByPath {arquivos}', [], 'C:\\t')).toBe('npx jest --json');
     expect(fillCommand('dotnet test --results-directory {pasta}', ['x'], 'C:\\t')).toBe('dotnet test --results-directory "C:\\t"');
+    expect(fillCommand('x  "a  b" {arquivos} -y', ['c  d.js'], 'C:\\t')).toBe('x  "a  b" "c  d.js" -y');
+    expect(fillCommand('x {arquivos} -y', [], 'C:\\t')).toBe('x -y');
     expect(() => fillCommand('x {arquivos}', ['%PATH%.js'], 'C:\\t')).toThrow('não pode ir');
   });
 });
@@ -111,6 +113,16 @@ describe('rodar', () => {
     const outcome = await run(cwd, 'node solta.js', control.signal, () => control.abort());
     expect(outcome).toMatchObject({ code: null, tests: null });
     expect(await gone(cwd)).toBe(true);
+  });
+
+  it('parar antes de começar não roda nada', async () => {
+    const cwd = folderWith();
+    const control = new AbortController();
+    const waiting = run(cwd, 'node -e "require(\'fs\').writeFileSync(\'rodou\', \'\')"', control.signal);
+    // The folder of the report is still being made.
+    control.abort(new Error('parado'));
+    await expect(waiting).rejects.toThrow('parado');
+    expect(existsSync(join(cwd, 'rodou'))).toBe(false);
   });
 
   it('terminar também', async () => {

@@ -19,7 +19,7 @@ export interface Reference {
 }
 
 /** `moved` is found, in another line. The others are not. */
-export type ReferenceState = 'found' | 'moved' | 'changed' | 'no-line' | 'no-file' | 'no-requirement';
+export type ReferenceState = 'found' | 'moved' | 'changed' | 'no-line' | 'no-file' | 'secret' | 'no-requirement';
 
 export interface CheckedReference extends Reference {
   state: ReferenceState;
@@ -29,6 +29,7 @@ export const REFERENCE_PROBLEMS: Partial<Record<ReferenceState, string>> = {
   changed: 'O trecho não está mais nesta linha',
   'no-line': 'Esta linha não existe no arquivo',
   'no-file': 'Este arquivo não existe no projeto',
+  secret: 'Este arquivo pode guardar chaves, e não é aberto',
   'no-requirement': 'Este texto não está na descrição',
 };
 

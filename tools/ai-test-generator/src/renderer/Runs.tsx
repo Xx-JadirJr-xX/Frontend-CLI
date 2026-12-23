@@ -3,14 +3,15 @@ import { useEffect, useRef, useState } from 'react';
 import { attempt } from '@platform/renderer/notices';
 import { formatAgo } from '@platform/renderer/ui/format';
 import { codeOf, OUTCOMES } from '@tool/shared/scenario';
-import type { Job, Project, Run, Suite } from '@tool/shared/suite';
+import { takesFiles, type Job, type Project, type Run, type Suite } from '@tool/shared/suite';
 import { select, showTab, useTool } from './state';
 
 export function Runs({ suite, project, job }: { suite: Suite; project: Project; job: Job | undefined }) {
   const detected = project.framework?.command ?? '';
   const [command, setCommand] = useState(project.command || detected);
   const automated = suite.scenarios.some(({ tests }) => tests.length);
-  const [onlySuite, setOnlySuite] = useState(automated);
+  const canChoose = automated && takesFiles(command);
+  const [onlySuite, setOnlySuite] = useState(true);
   const [chosen, setChosen] = useState<number | null>(null);
   const live = useTool((state) => state.output[suite.id]);
   const running = job?.kind === 'run';
@@ -19,7 +20,7 @@ export function Runs({ suite, project, job }: { suite: Suite; project: Project; 
   const keep = () => window.app.setCommand(project.path, command.trim() === detected ? '' : command);
   const run = async () => {
     await keep();
-    if (await window.app.runTests(suite.id, command, onlySuite && automated)) setChosen(null);
+    if (await window.app.runTests(suite.id, command, onlySuite && canChoose)) setChosen(null);
   };
   return (
     <div className="runs">
@@ -44,11 +45,12 @@ export function Runs({ suite, project, job }: { suite: Suite; project: Project; 
         </div>
         <div className="row">
           <label>
-            <input type="radio" name="scope" checked={onlySuite && automated} disabled={!automated} onChange={() => setOnlySuite(true)} /> Só os testes deste conjunto
+            <input type="radio" name="scope" checked={onlySuite && canChoose} disabled={!canChoose} onChange={() => setOnlySuite(true)} /> Só os testes deste conjunto
           </label>
           <label>
-            <input type="radio" name="scope" checked={!onlySuite || !automated} onChange={() => setOnlySuite(false)} /> Todos os do projeto
+            <input type="radio" name="scope" checked={!onlySuite || !canChoose} onChange={() => setOnlySuite(false)} /> Todos os do projeto
           </label>
+          {automated && !canChoose && <span className="muted">Sem {'{arquivos}'}, o comando roda todos.</span>}
           <button className="button" data-kind="primary" disabled={job !== undefined || !command.trim()}>
             <Play size={14} /> Rodar os testes
           </button>
