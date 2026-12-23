@@ -1,0 +1,136 @@
+import type { ChangedFile } from '@shared/workspace';
+import { git, GitError } from './git';
+import { assertSha, requireRoot } from './history';
+import { currentBranch } from './worktrees';
+
+/** Hooks and the network can take a while. */
+const SLOW = { timeout: 5 * 60_000 };
+
+export async function assertBranchName(root: string, name: string): Promise<string> {
+  const valid = await git(root, ['check-ref-format', '--branch', name]).then(
+    (output) => output.trim() === name,
+    () => false,
+  );
+  if (!valid) throw new GitError(`"${name}" não pode ser o nome de uma branch.`);
+  return name;
+}
+
+/** Commits the chosen files as they are on disk and leaves everything else as it was. */
+export async function commitFiles(cwd: string, message: string, files: Pick<ChangedFile, 'path' | 'from'>[]): Promise<void> {
+  const root = await requireRoot(cwd);
+  const paths = [...new Set(files.flatMap(({ path, from }) => (from ? [from, path] : [path])))];
+  if (!paths.length) throw new GitError('Escolha pelo menos um arquivo para o commit.');
+  // Unlike `git add`, this accepts a file that is gone from both the disk and the index.
+  await git(root, ['update-index', '--add', '--remove', '-z', '--stdin'], { ...SLOW, input: paths.map((path) => `${path}\0`).join('') });
+  await git(root, ['commit', '--only', '--message', message, '--pathspec-from-file=-', '--pathspec-file-nul'], { ...SLOW, input: paths.join('\0') });
+}
+
+export async function createBranch(cwd: string, name: string, start: string, checkout: boolean): Promise<void> {
+  const root = await requireRoot(cwd);
+  await assertBranchName(root, name);
+  assertSha(start);
+  await git(root, checkout ? ['switch', '--no-track', '--create', name, start] : ['branch', '--no-track', name, start], SLOW);
+}
+
+/** Moves to a branch. For one that exists only on the server, creates the local branch that follows it. */
+export async function switchBranch(cwd: string, name: string, remote: boolean): Promise<void> {
+  const root = await requireRoot(cwd);
+  await assertBranchName(root, name);
+  if (!remote) {
+    await git(root, ['switch', '--no-guess', name], SLOW);
+    return;
+  }
+  const owner = (await git(root, ['remote'])).split('\n').filter((item) => item && name.startsWith(`${item}/`)).sort((a, b) => b.length - a.length)[0];
+  if (!owner) throw new GitError(`Não encontrei o servidor da branch "${name}".`);
+  const local = name.slice(owner.length + 1);
+  const exists = (await git(root, ['rev-parse', '--verify', '--quiet', `refs/heads/${local}`], { allowExit: [1] })).trim() !== '';
+  await git(root, exists ? ['switch', '--no-guess', local] : ['switch', '--create', local, '--track', name], SLOW);
+}
+
+/** Returns false, and keeps the branch, when it has commits that exist nowhere else. */
+export async function deleteBranch(cwd: string, name: string, force: boolean): Promise<boolean> {
+  const root = await requireRoot(cwd);
+  await assertBranchName(root, name);
+  try {
+    await git(root, ['branch', force ? '-D' : '-d', name]);
+    return true;
+  } catch (error) {
+    if (!force && error instanceof GitError && /not fully merged/.test(error.message)) return false;
+    throw error;
+  }
+}
+
+/** Turns the most common refusals of a server into something the user can act on. */
+function explain(error: unknown): never {
+  if (error instanceof GitError) {
+    const { message } = error;
+    if (/could not read Username|Authentication failed|Permission denied|terminal prompts disabled/i.test(message)) {
+      throw new GitError(`O servidor não aceitou o seu acesso. Confira o login do Git no terminal.\n${message}`);
+    }
+    if (/\((?:non-fast-forward|fetch first)\)/.test(message)) {
+      throw new GitError('O servidor tem commits que você ainda não baixou. Faça o pull antes de enviar.');
+    }
+    if (/Not possible to fast-forward|Need to specify how to reconcile/i.test(message)) {
+      throw new GitError('A sua branch e a do servidor seguiram caminhos diferentes, e um pull simples não resolve.');
+    }
+  }
+  throw error;
+}
+
+export async function fetchAll(cwd: string): Promise<void> {
+  await git(await requireRoot(cwd), ['fetch', '--all', '--prune', '--quiet'], SLOW).catch(explain);
+}
+
+export async function pull(cwd: string): Promise<void> {
+  await git(await requireRoot(cwd), ['pull', '--ff-only', '--quiet'], SLOW).catch(explain);
+}
+
+export async function push(cwd: string): Promise<void> {
+  const root = await requireRoot(cwd);
+  const branch = await currentBranch(root);
+  if (!branch) throw new GitError('Você não está em uma branch, por isso não há o que enviar.');
+  const read = (key: string) => git(root, ['config', '--get', key], { allowExit: [1] }).then((value) => value.trim());
+  const [remote, target] = await Promise.all([read(`branch.${branch}.remote`), read(`branch.${branch}.merge`)]);
+  if (remote && remote !== '.' && target) {
+    // Names both ends, so `push.default` cannot send the branch somewhere else.
+    await git(root, ['push', '--quiet', remote, `refs/heads/${branch}:${target}`], SLOW).catch(explain);
+    return;
+  }
+  const remotes = (await git(root, ['remote'])).split('\n').filter(Boolean);
+  const chosen = remotes.includes('origin') ? 'origin' : remotes[0];
+  if (!chosen) throw new GitError('Este repositório não tem um servidor configurado.');
+  await git(root, ['push', '--quiet', '--set-upstream', chosen, `refs/heads/${branch}:refs/heads/${branch}`], SLOW).catch(explain);
+}
+
+export async function saveStash(cwd: string, message: string): Promise<void> {
+  const root = await requireRoot(cwd);
+  const output = await git(root, ['stash', 'push', '--include-untracked', ...(message ? ['--message', message] : [])], SLOW);
+  if (/No local changes/i.test(output)) throw new GitError('Não há alterações para guardar.');
+}
+
+export async function conflictedFiles(root: string): Promise<string[]> {
+  return (await git(root, ['diff', '--name-only', '-z', '--diff-filter=U'])).split('\0').filter(Boolean);
+}
+
+/** Finds a stash by its commit: its number changes whenever another one comes or goes. */
+async function stashName(root: string, sha: string): Promise<string> {
+  const index = (await git(root, ['stash', 'list', '--format=%H'])).split('\n').indexOf(assertSha(sha));
+  if (index < 0) throw new GitError('Estas alterações guardadas não existem mais.');
+  return `stash@{${index}}`;
+}
+
+/** Puts the changes back. When they conflict, the stash is kept. */
+export async function restoreStash(cwd: string, sha: string): Promise<void> {
+  const root = await requireRoot(cwd);
+  await git(root, ['stash', 'pop', '--quiet', await stashName(root, sha)], SLOW).catch(async (error: unknown) => {
+    if ((await conflictedFiles(root)).length) {
+      throw new GitError('As alterações voltaram com conflitos. Elas continuam guardadas, para o caso de você querer recomeçar.');
+    }
+    throw error;
+  });
+}
+
+export async function dropStash(cwd: string, sha: string): Promise<void> {
+  const root = await requireRoot(cwd);
+  await git(root, ['stash', 'drop', '--quiet', await stashName(root, sha)]);
+}

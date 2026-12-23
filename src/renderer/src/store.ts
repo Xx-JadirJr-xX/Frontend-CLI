@@ -7,7 +7,7 @@ import { applyEvent, type SessionSnapshot, type UsageLimit } from '@shared/sessi
 
 type SessionMessage = Extract<AppEvent, { type: 'session' }>;
 
-export type View = { screen: 'new' } | { screen: 'environment' } | { screen: 'session'; id: string };
+export type View = { screen: 'new' } | { screen: 'git'; cwd: string } | { screen: 'environment' } | { screen: 'session'; id: string };
 
 interface AppState {
   sessions: Record<string, SessionSnapshot>;

@@ -6,23 +6,51 @@ import type { ChangedFile, ChangeKind, WorkspaceChanges } from '@shared/workspac
 
 const MAX_DIFF = 2_000_000;
 
-/** Paths are names, not patterns: `a[1].txt` is one file. Repository settings that would run other programs are switched off for the app's own reads. */
-const SAFE = ['--literal-pathspecs', '-c', 'core.fsmonitor=false', '-c', 'core.quotepath=false', '-c', 'color.ui=false'];
+/** Repository settings that would run other programs are switched off for the app's own reads. */
+const SAFE = ['-c', 'core.fsmonitor=false', '-c', 'core.quotepath=false', '-c', 'color.ui=false'];
 
 export class GitError extends Error {}
 
-export function git(cwd: string, args: string[], { allowExit = [] as number[], timeout = 30_000 } = {}): Promise<string> {
+/** The app never answers questions on the user's behalf, and has no terminal to show them. */
+const ENVIRONMENT = {
+  GIT_OPTIONAL_LOCKS: '0',
+  GIT_TERMINAL_PROMPT: '0',
+  // Accepts the message Git proposes instead of opening an editor.
+  GIT_EDITOR: ':',
+  // Some messages are recognised by their text.
+  LANGUAGE: 'en',
+};
+
+interface GitOptions {
+  /** Exit codes that mean something other than a failure. */
+  allowExit?: number[];
+  timeout?: number;
+  input?: string;
+}
+
+/**
+ * Paths are names, not patterns: `a[1].txt` is one file. Only for commands that are given
+ * paths, because others use patterns of their own: `stash` would leave new files behind.
+ */
+const takesPaths = (args: string[]) => args.includes('--') || args.includes('--pathspec-from-file=-');
+
+export function git(cwd: string, args: string[], { allowExit = [], timeout = 30_000, input }: GitOptions = {}): Promise<string> {
   return new Promise((resolve, reject) => {
-    execFile(
+    const child = execFile(
       'git',
-      [...SAFE, ...args],
-      { cwd, timeout, maxBuffer: 64 * 1024 * 1024, windowsHide: true, env: { ...process.env, GIT_OPTIONAL_LOCKS: '0', GIT_TERMINAL_PROMPT: '0' } },
+      [...(takesPaths(args) ? ['--literal-pathspecs'] : []), ...SAFE, ...args],
+      { cwd, timeout, maxBuffer: 64 * 1024 * 1024, windowsHide: true, env: { ...process.env, ...ENVIRONMENT } },
       (error, stdout, stderr) => {
         if (!error || (typeof error.code === 'number' && allowExit.includes(error.code))) resolve(stdout);
         else if ((error as NodeJS.ErrnoException).code === 'ENOENT') reject(new GitError('O Git não foi encontrado nesta máquina.'));
-        else reject(new GitError(stderr.trim() || error.message));
+        else if (error.killed) reject(new GitError('O Git demorou demais e foi interrompido.'));
+        // A failed merge explains itself on the standard output.
+        else reject(new GitError(stderr.trim() || stdout.trim() || `O comando "git ${args[0]}" falhou sem explicar o motivo (código ${error.code}).`));
       },
     );
+    // Git may leave without reading everything; its exit code tells what happened.
+    child.stdin!.on('error', () => {});
+    child.stdin!.end(input);
   });
 }
 
@@ -35,7 +63,7 @@ export async function repositoryRoot(cwd: string): Promise<string | null> {
   }
 }
 
-const KINDS: Record<string, ChangeKind> = { A: 'add', D: 'delete', R: 'rename', C: 'add' };
+export const KINDS: Record<string, ChangeKind> = { A: 'add', D: 'delete', R: 'rename', C: 'add' };
 
 /** Reads `git status --porcelain=v2 -z --branch`. */
 export function parseStatus(output: string): { branch: string | null; files: Omit<ChangedFile, 'added' | 'removed'>[] } {
@@ -81,7 +109,7 @@ async function baseline(root: string): Promise<string> {
 }
 
 /** Git knows this object in every repository, even when it was never written. */
-const EMPTY_TREE = '4b825dc642cb6eb9a060e54bf8d69288fbee4904';
+export const EMPTY_TREE = '4b825dc642cb6eb9a060e54bf8d69288fbee4904';
 
 export async function changes(cwd: string): Promise<WorkspaceChanges> {
   const root = await repositoryRoot(cwd);

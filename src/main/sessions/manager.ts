@@ -226,6 +226,8 @@ export class SessionManager {
     }
     this.options.broadcast(id, seq, event);
     const after = sessionStatus(entry.snapshot);
-    if (after !== before) this.options.onStatus?.(entry.snapshot, before, after);
+    // Without an error the user ended it, and needs no telling.
+    const onPurpose = event.type === 'closed' && event.error === null;
+    if (after !== before && !onPurpose) this.options.onStatus?.(entry.snapshot, before, after);
   }
 }

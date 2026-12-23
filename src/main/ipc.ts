@@ -5,6 +5,7 @@ import { CHANNELS, type DuetoApi } from '@shared/ipc';
 import { PROVIDER_IDS, type ProviderId } from '@shared/provider';
 import type { ModelOption, UsageLimit } from '@shared/session';
 import type { Project, Worktree } from '@shared/workspace';
+import { assertNobodyWorking, gitApi } from './git-api';
 import type { AgentProvider } from './providers/types';
 import type { SessionManager } from './sessions/manager';
 import type { Store } from './store';
@@ -72,6 +73,7 @@ export function registerIpc(context: IpcContext): void {
   const models = new Map<ProviderId, Promise<ModelOption[]>>();
 
   const api: DuetoApi = {
+    ...gitApi(trusted, sessions),
     checkEnvironment: async (provider) => providers[valid.provider.parse(provider)].checkEnvironment(),
     async listModels(value) {
       const provider = valid.provider.parse(value);
@@ -149,9 +151,16 @@ export function registerIpc(context: IpcContext): void {
     },
     usageByProject: async () => store.usageByProject(),
     canIsolate: async (cwd) => canIsolate(valid.path.parse(cwd)),
-    commitChanges: async (cwd, message) => commitAll(trusted(cwd), valid.message.parse(message)),
+    async commitChanges(cwd, message) {
+      await assertNobodyWorking(sessions, trusted(cwd));
+      await commitAll(cwd, valid.message.parse(message));
+    },
     countPendingCommits: async (id) => countPendingCommits(worktreeOf(id)),
-    mergeWorktree: async (id) => mergeWorktree(worktreeOf(id)),
+    async mergeWorktree(id) {
+      const worktree = worktreeOf(id);
+      await assertNobodyWorking(sessions, worktree.project);
+      await mergeWorktree(worktree);
+    },
     listIgnored: async (id) => listIgnored(worktreeOf(id)),
     async removeWorktree(id) {
       const worktree = worktreeOf(id);

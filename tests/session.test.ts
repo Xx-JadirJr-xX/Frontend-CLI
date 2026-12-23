@@ -157,6 +157,16 @@ describe('SessionManager', () => {
     expect(notice({ provider: 'claude', title: 'Frete' }, 'idle', 'running')).toBeNull();
   });
 
+  it('só avisa que uma conversa parou quando não foi o usuário que a encerrou', async () => {
+    const { create, onStatus, emit } = setup();
+    await create();
+    emit({ type: 'closed', error: null });
+    expect(onStatus).not.toHaveBeenCalled();
+    emit({ type: 'turn-started' });
+    emit({ type: 'closed', error: 'caiu' });
+    expect(onStatus.mock.calls.at(-1)!.slice(1)).toEqual(['running', 'closed']);
+  });
+
   it('retoma depois que o processo caiu', async () => {
     const { create, manager, provider, emit } = setup();
     const { id } = await create();

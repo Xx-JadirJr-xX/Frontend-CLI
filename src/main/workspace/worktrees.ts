@@ -63,7 +63,7 @@ async function addWorktree(project: string, title: string, home: string): Promis
 
 const exists = (path: string) => lstat(path).then(() => true, () => false);
 
-const currentBranch = async (cwd: string) =>
+export const currentBranch = async (cwd: string) =>
   (await git(cwd, ['symbolic-ref', '--quiet', '--short', 'HEAD'], { allowExit: [1] })).trim() || null;
 
 const isClean = async (cwd: string, ...options: string[]) => (await git(cwd, ['status', '--porcelain', ...options])).trim() === '';

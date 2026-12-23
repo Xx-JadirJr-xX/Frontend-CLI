@@ -16,6 +16,7 @@ export function workMarker({ items, running }: SessionSnapshot): string {
 
 export function ChangesTab({ session }: { session: SessionSnapshot }) {
   const { cwd, id } = session;
+  const show = useApp((state) => state.show);
   const [changes, setChanges] = useState<WorkspaceChanges | null>(null);
   const [version, setVersion] = useState(0);
   const [error, setError] = useState<string | null>(null);
@@ -67,6 +68,9 @@ export function ChangesTab({ session }: { session: SessionSnapshot }) {
       <div className="panel-bar">
         <code>{changes.branch ?? 'sem branch'}</code>
         <Stat {...total} />
+        <button className="link" onClick={() => show({ screen: 'git', cwd })}>
+          Abrir no Git
+        </button>
         <button className="icon-button" aria-label="Atualizar alterações" onClick={() => void refresh()}>
           <RefreshCw size={14} />
         </button>
