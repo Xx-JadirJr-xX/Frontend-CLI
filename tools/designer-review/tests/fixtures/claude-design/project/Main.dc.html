@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Pedidos</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700&family=Figtree:wght@400;500;600&display=swap">
+<style>
+body{margin:0}
+body{background:#F1F5F3}
+a{color:#0F5B3E}a:hover{color:#0A3F2B}
+.pedidos tbody tr:last-child td,.pedidos tbody tr:last-child th{border-bottom:0 !important}
+</style>
+</helmet>
+<div style="font-family: Figtree, 'Segoe UI', sans-serif; color: #14231D; min-height: 100%; background: #F1F5F3">
+<dc-import name="Topo" unidade="Loja da Praça" hint-size="100%,72px"></dc-import>
+<main style="box-sizing: border-box; max-width: 1184px; margin: 0 auto; padding: 40px 32px 56px; display: flex; flex-direction: column; gap: 24px">
+<div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px">
+<div style="display: flex; flex-direction: column; gap: 4px">
+<h1 style="font-family: 'Bricolage Grotesque', Figtree, sans-serif; margin: 0; font-size: 36px; line-height: 44px; font-weight: 700">Pedidos de hoje</h1>
+<p style="margin: 0; font-size: 16px; line-height: 24px; color: #4A5C54">Quarta-feira, 23 de dezembro</p>
+</div>
+<button style="height: 48px; padding: 0 24px; border: 0; border-radius: 10px; background: #0F5B3E; color: #FFFFFF; font: 600 16px Figtree, 'Segoe UI', sans-serif; cursor: pointer">Novo pedido</button>
+</div>
+<div role="group" aria-label="Situação" style="display: flex; flex-wrap: wrap; gap: 8px">
+<sc-for list="{{ filtros }}" as="filtro" hint-placeholder-count="4">
+<button onClick="{{ filtro.escolher }}" aria-pressed="{{ filtro.ativo }}" style="height: 44px; padding: 0 18px; border-radius: 22px; font: 500 16px Figtree, 'Segoe UI', sans-serif; cursor: pointer; {{ filtro.estilo }}">{{ filtro.nome }}</button>
+</sc-for>
+</div>
+<div style="overflow-x: auto">
+<table class="pedidos" style="width: 100%; min-width: 880px; background: #FFFFFF; border: 1px solid #D5DFDA; border-radius: 14px; border-collapse: separate; border-spacing: 0; overflow: clip">
+<thead><tr>
+<th scope="col" style="width: 10%; padding: 14px 20px; text-align: left; font-size: 14px; font-weight: 600; color: #4A5C54; border-bottom: 1px solid #D5DFDA">Pedido</th>
+<th scope="col" style="width: 20%; padding: 14px 20px; text-align: left; font-size: 14px; font-weight: 600; color: #4A5C54; border-bottom: 1px solid #D5DFDA">Cliente</th>
+<th scope="col" style="width: 12%; padding: 14px 20px; text-align: left; font-size: 14px; font-weight: 600; color: #4A5C54; border-bottom: 1px solid #D5DFDA">Retirada</th>
+<th scope="col" style="width: 30%; padding: 14px 20px; text-align: left; font-size: 14px; font-weight: 600; color: #4A5C54; border-bottom: 1px solid #D5DFDA">Itens</th>
+<th scope="col" style="width: 12%; padding: 14px 20px; text-align: right; font-size: 14px; font-weight: 600; color: #4A5C54; border-bottom: 1px solid #D5DFDA">Total</th>
+<th scope="col" style="width: 16%; padding: 14px 20px; text-align: left; font-size: 14px; font-weight: 600; color: #4A5C54; border-bottom: 1px solid #D5DFDA">Situação</th>
+</tr></thead>
+<tbody>
+<sc-for list="{{ pedidos }}" as="pedido" hint-placeholder-count="5">
+<tr>
+<th scope="row" style="padding: 0 20px; height: {{ altura }}; font-size: 16px; border-bottom: 1px solid #E6ECE9; text-align: left; font-weight: 600"><a href="Pedido.dc.html" style="display: inline-block; padding: 12px 0">{{ pedido.numero }}</a></th>
+<td style="padding: 0 20px; height: {{ altura }}; font-size: 16px; border-bottom: 1px solid #E6ECE9">{{ pedido.cliente }}</td>
+<td style="padding: 0 20px; height: {{ altura }}; font-size: 16px; border-bottom: 1px solid #E6ECE9">{{ pedido.hora }}</td>
+<td style="padding: 0 20px; height: {{ altura }}; font-size: 16px; border-bottom: 1px solid #E6ECE9; color: #4A5C54">{{ pedido.itens }}</td>
+<td style="padding: 0 20px; height: {{ altura }}; font-size: 16px; border-bottom: 1px solid #E6ECE9; text-align: right; font-weight: 600">{{ pedido.total }}</td>
+<td style="padding: 0 20px; height: {{ altura }}; font-size: 16px; border-bottom: 1px solid #E6ECE9"><span style="display: inline-block; padding: 4px 12px; border-radius: 14px; font-size: 14px; line-height: 20px; font-weight: 600; {{ pedido.selo }}">{{ pedido.situacao }}</span></td>
+</tr>
+</sc-for>
+</tbody>
+</table>
+</div>
+<p style="margin: 0; font-size: 16px; line-height: 24px; color: #4A5C54">{{ resumo }}</p>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"compacta": {"editor": "boolean", "default": false}, "$preview": {"width": 1280, "height": 760}}'>
+const SELOS = { Novo: 'background: #DCE8F7; color: #1D4373', 'Em preparo': 'background: #FCEBC2; color: #6B4700', Pronto: 'background: #D5EEDF; color: #0F5B3E' };
+const PEDIDOS = [
+{ numero: '1042', cliente: 'Helena Prado', hora: '09:30', itens: '2 pães da casa, 1 focaccia', valor: 78, situacao: 'Pronto' },
+{ numero: '1043', cliente: 'Café do Largo', hora: '10:00', itens: '20 croissants, 8 sonhos', valor: 210, situacao: 'Em preparo' },
+{ numero: '1044', cliente: 'Caio Menezes', hora: '11:15', itens: '1 panetone de chocolate', valor: 64, situacao: 'Em preparo' },
+{ numero: '1045', cliente: 'Ivone Tavares', hora: '14:00', itens: '4 baguetes', valor: 36, situacao: 'Pronto' },
+{ numero: '1046', cliente: 'Rui Sampaio', hora: '16:30', itens: '6 brioches', valor: 42, situacao: 'Novo' },
+];
+const reais = (valor) => 'R$ ' + valor.toFixed(2).replace('.', ',');
+class Component extends DCLogic {
+state = { filtro: 'Todos' };
+renderVals() {
+const { filtro } = this.state;
+const vistos = PEDIDOS.filter((pedido) => filtro === 'Todos' || pedido.situacao === filtro);
+const soma = vistos.reduce((total, pedido) => total + pedido.valor, 0);
+return {
+altura: (this.props.compacta ?? false) ? '48px' : '64px',
+filtros: ['Todos', 'Novo', 'Em preparo', 'Pronto'].map((nome) => ({ nome, ativo: nome === filtro, escolher: () => this.setState({ filtro: nome }), estilo: nome === filtro ? 'background: #14231D; color: #FFFFFF; border: 1px solid #14231D' : 'background: #FFFFFF; color: #14231D; border: 1px solid #B9C8C1' })),
+pedidos: vistos.map((pedido) => ({ ...pedido, total: reais(pedido.valor), selo: SELOS[pedido.situacao] })),
+resumo: vistos.length + (vistos.length === 1 ? ' pedido, ' : ' pedidos, ') + reais(soma) + ' no total',
+};
+}
+}
+</script>
+</body>
+</html>

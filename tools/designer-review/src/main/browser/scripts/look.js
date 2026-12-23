@@ -387,13 +387,30 @@
     });
   }
 
+  /** When each style that did not work was seen to have finished. */
+  const finished = new WeakMap();
+  /** A style put on the page by a script does not count for `readyState`, and its fonts are only asked for once it is there. */
+  function isComing(link) {
+    if (link.sheet || link.disabled) return false;
+    if (!performance.getEntriesByName(link.href).length) return true;
+    // Answered, and still no style: it failed, or is about to be ready.
+    if (!finished.has(link)) finished.set(link, Date.now());
+    return Date.now() - finished.get(link) < 500;
+  }
+  async function dressed(left, wait) {
+    while ([...document.querySelectorAll('link[rel~="stylesheet"][href]')].some(isComing) && left()) await wait(50);
+    // The layout is what finds out which fonts are needed.
+    void document.documentElement.offsetHeight;
+    await Promise.race([document.fonts.ready, wait(left())]);
+  }
+
   /** Resolves once nothing has changed for a moment. A page that never stops is looked at as it is. */
   async function settle(limit) {
     const end = Date.now() + limit;
     const left = () => Math.max(0, end - Date.now());
     const wait = (ms) => new Promise((resolve) => setTimeout(resolve, Math.min(ms, left())));
     while (document.readyState !== 'complete' && left()) await wait(50);
-    await Promise.race([document.fonts.ready, wait(limit)]);
+    await dressed(left, wait);
     let changed = Date.now();
     const observer = new MutationObserver(() => (changed = Date.now()));
     observer.observe(document, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['class', 'style', 'src', 'hidden', 'open'] });
@@ -401,7 +418,7 @@
     const isQuiet = Date.now() - changed >= 300;
     observer.disconnect();
     await Promise.race([Promise.all([...document.images].filter(({ complete, loading }) => !complete && loading !== 'lazy').map((image) => image.decode().catch(() => {}))), wait(limit)]);
-    await Promise.race([document.fonts.ready, wait(limit)]);
+    await dressed(left, wait);
     return isQuiet;
   }
 

@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Pedido 1043</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700&family=Figtree:wght@400;500;600&display=swap">
+<style>
+body{margin:0}
+body{background:#F1F5F3}
+a{color:#0F5B3E}a:hover{color:#0A3F2B}
+</style>
+</helmet>
+<div style="font-family: Figtree, 'Segoe UI', sans-serif; color: #14231D; min-height: 100%; background: #F1F5F3">
+<dc-import name="Topo" unidade="Loja da Praça" hint-size="100%,72px"></dc-import>
+<main style="box-sizing: border-box; max-width: 1184px; margin: 0 auto; padding: 32px 32px 56px; display: flex; flex-direction: column; gap: 24px">
+<a href="Main.dc.html" style="align-self: flex-start; padding: 10px 0; font-size: 16px; font-weight: 500">Voltar aos pedidos</a>
+<div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px">
+<div style="display: flex; flex-direction: column; gap: 4px">
+<h1 style="font-family: 'Bricolage Grotesque', Figtree, sans-serif; margin: 0; font-size: 36px; line-height: 44px; font-weight: 700">Pedido 1043</h1>
+<p style="margin: 0; font-size: 16px; line-height: 24px; color: #4A5C54">Café do Largo, retirada às 10:00</p>
+</div>
+<sc-if value="{{ preparando }}" hint-placeholder-val="{{ true }}">
+<button onClick="{{ aprontar }}" style="height: 48px; padding: 0 24px; border: 0; border-radius: 10px; background: #0F5B3E; color: #FFFFFF; font: 600 16px Figtree, 'Segoe UI', sans-serif; cursor: pointer">Marcar como pronto</button>
+</sc-if>
+<sc-if value="{{ pronto }}" hint-placeholder-val="{{ false }}">
+<strong style="padding: 12px 20px; border-radius: 10px; background: #D5EEDF; color: #0F5B3E; font-size: 16px; line-height: 24px; font-weight: 600">Pronto para retirada</strong>
+</sc-if>
+</div>
+<div style="display: flex; flex-wrap: wrap; align-items: flex-start; gap: 24px">
+<section style="box-sizing: border-box; flex: 999 1 560px; min-width: 0; padding: 24px 28px; background: #FFFFFF; border: 1px solid #D5DFDA; border-radius: 14px">
+<h2 style="font-family: 'Bricolage Grotesque', Figtree, sans-serif; margin: 0 0 8px; font-size: 22px; line-height: 28px; font-weight: 600">Itens</h2>
+<table style="width: 100%; border-collapse: separate; border-spacing: 0">
+<tbody>
+<tr><th scope="row" style="padding: 16px 0; font-size: 16px; line-height: 24px; border-bottom: 1px solid #E6ECE9; text-align: left; font-weight: 500">Croissant</th><td style="padding: 16px 0; font-size: 16px; line-height: 24px; border-bottom: 1px solid #E6ECE9; text-align: right; color: #4A5C54">20 unidades</td><td style="padding: 16px 0; font-size: 16px; line-height: 24px; border-bottom: 1px solid #E6ECE9; text-align: right; font-weight: 600">R$ 130,00</td></tr>
+<tr><th scope="row" style="padding: 16px 0; font-size: 16px; line-height: 24px; border-bottom: 1px solid #E6ECE9; text-align: left; font-weight: 500">Sonho de creme</th><td style="padding: 16px 0; font-size: 16px; line-height: 24px; border-bottom: 1px solid #E6ECE9; text-align: right; color: #4A5C54">8 unidades</td><td style="padding: 16px 0; font-size: 16px; line-height: 24px; border-bottom: 1px solid #E6ECE9; text-align: right; font-weight: 600">R$ 80,00</td></tr>
+</tbody>
+<tfoot><tr><th scope="row" style="padding: 20px 0 4px; text-align: left; font-size: 18px; line-height: 24px; font-weight: 600">Total</th><td style="padding: 20px 0 4px"><br></td><td style="padding: 20px 0 4px; text-align: right; font-size: 18px; line-height: 24px; font-weight: 600">R$ 210,00</td></tr></tfoot>
+</table>
+</section>
+<section style="box-sizing: border-box; flex: 1 1 340px; min-width: 0; padding: 24px 28px 28px; display: flex; flex-direction: column; gap: 16px; background: #FFFFFF; border: 1px solid #D5DFDA; border-radius: 14px; box-shadow: 0 6px 20px rgba(20, 35, 29, 0.08)">
+<h2 style="font-family: 'Bricolage Grotesque', Figtree, sans-serif; margin: 0; font-size: 22px; line-height: 28px; font-weight: 600">Entrega ao balcão</h2>
+<div style="display: flex; flex-direction: column; gap: 8px">
+<label for="nome" style="font-size: 16px; line-height: 24px; font-weight: 500">Quem retira</label>
+<input id="nome" type="text" placeholder="Nome de quem vem buscar" style="box-sizing: border-box; width: 100%; height: 48px; padding: 0 14px; border: 1px solid #81948B; border-radius: 10px; background: #FFFFFF; color: #14231D; font: 400 16px Figtree, 'Segoe UI', sans-serif">
+</div>
+<label style="min-height: 44px; display: flex; align-items: center; gap: 12px; font-size: 16px; line-height: 24px"><input type="checkbox" checked style="width: 20px; height: 20px; margin: 0; accent-color: #0F5B3E">Já está pago</label>
+</section>
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview": {"width": 1280, "height": 640}}'>
+class Component extends DCLogic {
+state = { pronto: false };
+renderVals() {
+return { pronto: this.state.pronto, preparando: !this.state.pronto, aprontar: () => this.setState({ pronto: true }) };
+}
+}
+</script>
+</body>
+</html>

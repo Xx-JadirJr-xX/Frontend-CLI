@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Pedidos no celular</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700&family=Figtree:wght@400;500;600&display=swap">
+<style>
+body{margin:0}
+body{background:#F1F5F3}
+a{color:#0F5B3E}a:hover{color:#0A3F2B}
+</style>
+</helmet>
+<div style="font-family: Figtree, 'Segoe UI', sans-serif; color: #14231D; box-sizing: border-box; width: 390px; height: 844px; padding: 24px 20px; display: flex; flex-direction: column; gap: 20px; background: #F1F5F3">
+<div style="display: flex; align-items: center; justify-content: space-between">
+<h1 style="font-family: 'Bricolage Grotesque', Figtree, sans-serif; margin: 0; font-size: 28px; line-height: 36px; font-weight: 700">Pedidos de hoje</h1>
+<button aria-label="Novo pedido" style="width: 48px; height: 48px; padding: 0; border: 0; border-radius: 10px; background: #0F5B3E; display: flex; align-items: center; justify-content: center; cursor: pointer"><svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><path d="M11 3v16M3 11h16" fill="none" stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round"></path></svg></button>
+</div>
+<ul style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 12px">
+<sc-for list="{{ pedidos }}" as="pedido" hint-placeholder-count="5">
+<li style="box-sizing: border-box; min-height: 104px; padding: 16px 18px; display: flex; justify-content: space-between; gap: 12px; background: #FFFFFF; border: 1px solid #D5DFDA; border-radius: 14px">
+<div style="display: flex; flex-direction: column; gap: 2px">
+<strong style="font-size: 18px; line-height: 24px; font-weight: 600">{{ pedido.cliente }}</strong>
+<span style="font-size: 16px; line-height: 22px; color: #4A5C54">{{ pedido.itens }}</span>
+<span style="font-size: 14px; line-height: 20px; font-weight: 600; color: {{ pedido.cor }}">{{ pedido.situacao }}</span>
+</div>
+<span style="font-family: 'Bricolage Grotesque', Figtree, sans-serif; font-size: 20px; line-height: 24px; font-weight: 600">{{ pedido.hora }}</span>
+</li>
+</sc-for>
+</ul>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview": {"width": 390, "height": 844}}'>
+const CORES = { Novo: '#1D4373', 'Em preparo': '#6B4700', Pronto: '#0F5B3E' };
+class Component extends DCLogic {
+renderVals() {
+return {
+pedidos: [
+['Helena Prado', '2 pães da casa, 1 focaccia', '09:30', 'Pronto'],
+['Café do Largo', '20 croissants, 8 sonhos', '10:00', 'Em preparo'],
+['Caio Menezes', '1 panetone de chocolate', '11:15', 'Em preparo'],
+['Ivone Tavares', '4 baguetes', '14:00', 'Pronto'],
+['Rui Sampaio', '6 brioches', '16:30', 'Novo'],
+].map(([cliente, itens, hora, situacao]) => ({ cliente, itens, hora, situacao, cor: CORES[situacao] })),
+};
+}
+}
+</script>
+</body>
+</html>

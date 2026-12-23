@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Topo</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700&family=Figtree:wght@400;500;600&display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<header style="font-family: Figtree, 'Segoe UI', sans-serif; color: #14231D; box-sizing: border-box; width: 100%; min-height: 72px; padding: 12px 32px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px 32px; background: #FFFFFF; border-bottom: 1px solid #D5DFDA">
+<div style="display: flex; align-items: center; gap: 12px">
+<img src="/_blob/6b65d3088a79abf539e5d3121f525e78" alt="" style="width: 40px; height: 40px">
+<span style="font-family: 'Bricolage Grotesque', Figtree, sans-serif; font-size: 22px; font-weight: 700">Fornada</span>
+</div>
+<nav aria-label="Principal" style="display: flex; gap: 24px; flex-grow: 1">
+<a href="Main.dc.html" style="padding: 12px 0; font-size: 16px; font-weight: 600; color: #0F5B3E; text-decoration: none">Pedidos</a>
+<a href="#" style="padding: 12px 0; font-size: 16px; font-weight: 500; color: #4A5C54; text-decoration: none">Produtos</a>
+<a href="#" style="padding: 12px 0; font-size: 16px; font-weight: 500; color: #4A5C54; text-decoration: none">Clientes</a>
+</nav>
+<span style="font-size: 16px; color: #4A5C54">{{ unidade }}</span>
+</header>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"unidade": {"editor": null, "default": "Loja da Praça"}, "$preview": {"width": 1280, "height": 72}}'>
+class Component extends DCLogic {
+renderVals() {
+return { unidade: this.props.unidade ?? 'Loja da Praça' };
+}
+}
+</script>
+</body>
+</html>

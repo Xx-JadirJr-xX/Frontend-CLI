@@ -41,7 +41,8 @@ Compara a aplicação de verdade com o protótipo e aponta o que ficou diferente
 
 ## Limites conhecidos
 
-- **O ZIP exportado pelo Claude Design ainda não foi testado com um arquivo de verdade.** O conteúdo dele não é documentado. A leitura foi feita pelo formato publicado do canvas.
+- A leitura foi testada com os arquivos de um design feito no Claude Design. **O ZIP que ele exporta ainda não**: o que mais vem dentro dele não é documentado. No Claude Design, ele fica em **Share**, **Export**, **Entire project**.
+- Imagens enviadas ao canvas ficam fora dos arquivos dele. Se não vierem no ZIP, aparecem em branco e isso é avisado.
 - Quando o protótipo vem sem o `support.js`, as telas são montadas por uma versão nossa. Componentes de um sistema de design (`x-import`) não são montados, e isso é avisado.
 - PDF não é lido. Exporte em PNG.
 - Só sites. Aplicativos do Windows ficam para a segunda versão.

@@ -9,6 +9,11 @@ import { copyOf, open } from './helpers.mjs';
 /** Many times longer than what Chromium can draw, and with thousands of elements. */
 const long = (color) => `<!doctype html><title>Longa</title><style>body { margin: 0; font: 14px 'Segoe UI' } li { height: 40px } ol { margin: 0; list-style: none; padding: 0 }</style>
   <ol>${Array.from({ length: 1500 }, (_, index) => `<li><a href="/#${index}">Linha ${index}</a> <button${index === 390 ? ` style="background: ${color}"` : ''}>Editar</button></li>`).join('')}</ol>`;
+/** The style comes long after the page, and the font long after the style. Without the style, the text has another size. */
+const words = (head) => `<!doctype html><title>Fontes</title><style>body { font: 32px Consolas } h1 { font-weight: 400 }</style>${head}<h1>Pedidos de hoje</h1><p>Quarta-feira</p>`;
+const slowStyle = words(`<script>addEventListener('load', () => { const link = document.createElement('link'); link.rel = 'stylesheet'; link.href = '/lento.css'; document.head.append(link); })</script>`);
+const slowFont = readFileSync(join(process.env.WINDIR, 'Fonts', 'georgia.ttf'));
+const later = (ms, answer) => setTimeout(answer, ms);
 let color = '#ffd400';
 /** Gets stuck as soon as the capture begins, which it knows from the style that is put on the page. */
 const busy = `<!doctype html><title>Ocupada</title><style>html { scroll-behavior: smooth }</style><h1>Ocupada</h1><script>
@@ -24,9 +29,11 @@ const stuck = Promise.withResolvers();
 const hanging = new Set();
 const server = createServer((request, response) => {
   if (request.url === '/presa') return hanging.add(response);
+  if (request.url === '/lento.css') return later(1200, () => response.writeHead(200, { 'content-type': 'text/css' }).end(`@font-face { font-family: Georgia; src: url(/lenta.ttf); font-display: swap } body { font-family: Georgia, Consolas }`));
+  if (request.url === '/lenta.ttf') return later(900, () => response.writeHead(200, { 'content-type': 'font/ttf' }).end(slowFont));
   if (request.url === '/travou') stuck.resolve();
   response.setHeader('content-type', 'text/html; charset=utf-8');
-  response.end(request.url === '/ocupada' ? busy : request.url.startsWith('/prot') ? long('#ffd400') : request.url === '/sessao' ? '<h1>Visitas</h1><p id="n"></p><script>n.textContent = localStorage.n = Number(localStorage.n || 0) + 1</script>' : long(color));
+  response.end(request.url === '/ocupada' ? busy : request.url === '/fontes' ? slowStyle : request.url === '/prontas' ? words('<style>body { font-family: Georgia }</style>') : request.url.startsWith('/prot') ? long('#ffd400') : request.url === '/sessao' ? '<h1>Visitas</h1><p id="n"></p><script>n.textContent = localStorage.n = Number(localStorage.n || 0) + 1</script>' : long(color));
 });
 server.listen(0, '127.0.0.1');
 await once(server, 'listening');
@@ -47,6 +54,12 @@ try {
   assert.equal((await call('addAddress', project.id, `${address}/prototipo/2`)).screens.length, 2);
   await assert.rejects(call('addAddress', project.id, `${address}/prototipo/2`), /já está na lista/);
   console.log('ok página muito longa, com um site como protótipo');
+
+  // What is compared is the page with its fonts, however long they take.
+  const fonts = await call('createProject', { name: 'Fontes', reference: { url: `${address}/prontas` }, target: `${address}/fontes` });
+  const [written] = (await call('run', fonts.id, [fonts.screens[0].id], { links: false })).screens;
+  assert.deepEqual([written.error, written.findings.map(({ subject, text }) => `${subject}: ${text}`), written.difference], [null, [], 0]);
+  console.log('ok espera o estilo e as fontes que demoram');
 
   // Stopping waits neither for the server nor for a page that is stuck.
   for (const [path, ready] of [['/presa', async () => { while (!hanging.size) await page.waitForTimeout(20); }], ['/ocupada', () => stuck.promise]]) {

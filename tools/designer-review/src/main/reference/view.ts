@@ -64,7 +64,7 @@ export class ReferenceView {
     const { blocked, missing } = this.served;
     return [
       ...(this.ownSupport ? ['O support.js que veio no protótipo não montou as telas. Foi usado o desta ferramenta.'] : []),
-      ...(blocked.size ? [`O protótipo tentou usar a internet (${some(blocked)}) e não pôde. Se isso fizer falta, libere em Referência.`] : []),
+      ...(blocked.size ? [`O protótipo tentou usar a internet (${some(blocked)}) e não pôde. Se isso fizer falta, libere em Protótipo e aplicação.`] : []),
       ...(missing.size ? [`Arquivos que o protótipo pede e não vieram: ${some(missing)}.`] : []),
     ];
   }
