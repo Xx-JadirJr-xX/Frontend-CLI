@@ -1,0 +1,107 @@
+// Both agents on the same repository at once, then a review that goes from one to the other.
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fakeProfile } from './fake-clis.mjs';
+import { launchApp, shots } from './launch.mjs';
+
+const project = mkdtempSync(join(tmpdir(), 'loja-'));
+const git = (...args) => execFileSync('git', args, { cwd: project, stdio: 'pipe' }).toString().trim();
+git('init', '-q', '-b', 'main');
+git('config', 'user.name', 't');
+git('config', 'user.email', 't@t');
+writeFileSync(join(project, 'a.txt'), 'original\n');
+git('add', '-A');
+git('commit', '-qm', 'início');
+
+const script = (name) => readFileSync(new URL(name, import.meta.url), 'utf8');
+const profile = fakeProfile({ claude: script('./fake-claude.cjs'), codex: script('./fake-codex.cjs') });
+const gitDir = execFileSync('where', ['git']).toString().split(/\r?\n/)[0].replace(/\\git\.exe$/i, '');
+profile.env.PATH += `;${gitDir}`;
+const { app, page, errors, close } = await launchApp(profile);
+page.setDefaultTimeout(60_000);
+
+const start = async (provider, task) => {
+  await page.getByRole('button', { name: 'Nova conversa' }).click();
+  await page.locator('.provider-choice label', { hasText: provider }).click();
+  await page.getByLabel('Tarefa').fill(task);
+  await page.getByRole('button', { name: 'Iniciar', exact: true }).click();
+};
+const status = (text) => page.locator('.session-status', { hasText: text }).waitFor();
+const allow = () => page.getByTestId('request').getByRole('button', { name: 'Permitir', exact: true }).click();
+
+try {
+  await app.evaluate(({ dialog, Notification }, folder) => {
+    dialog.showOpenDialog = async () => ({ filePaths: [folder] });
+    dialog.showMessageBox = async () => ({ response: 0 });
+    globalThis.shown = [];
+    Notification.prototype.show = function () {
+      globalThis.shown.push(this.title);
+    };
+  }, project);
+  await page.getByRole('radio', { name: 'Codex' }).and(page.locator(':enabled')).waitFor();
+  await page.getByRole('button', { name: 'Escolher pasta' }).click();
+  await page.getByLabel('Trabalhar em uma cópia').check();
+  await page.screenshot({ path: join(shots, 'isolate.png') });
+
+  // Claude waits for an answer in its copy while Codex works in another.
+  await start('Claude', 'Escreva um arquivo');
+  await status('Aguardando você');
+  await start('Codex', 'Oi');
+  await page.getByText('Você disse: Oi').waitFor();
+  assert.equal(git('worktree', 'list').split('\n').length, 3);
+  assert.equal(await page.locator('.project').count(), 1, 'as cópias pertencem ao mesmo projeto');
+  await page.locator('.session-link', { hasText: 'Escreva um arquivo' }).click();
+  await allow();
+  await page.getByText('Escrevi claude.txt.').waitFor();
+  assert.ok(!existsSync(join(project, 'claude.txt')), 'o projeto não pode mudar antes de integrar');
+  console.log('ok duas IAs em paralelo');
+
+  // Codex reviews, and the result returns to Claude.
+  await page.getByRole('button', { name: 'Pedir revisão ao Codex' }).click();
+  await page.getByText('Revisão de “Escreva um arquivo”.').waitFor();
+  await page.screenshot({ path: join(shots, 'review.png') });
+  await page.getByRole('button', { name: 'Levar para o Claude' }).click();
+  assert.match(await page.getByLabel('Mensagem', { exact: true }).inputValue(), /^O Codex revisou o seu trabalho:/);
+  await page.getByLabel('Mensagem', { exact: true }).press('Enter');
+  await page.getByText('Claude ouviu: O Codex revisou').waitFor();
+  console.log('ok revisão cruzada');
+
+  await page.getByLabel('Mensagem do commit').fill('Arquivo do Claude');
+  await page.screenshot({ path: join(shots, 'commit.png') });
+  await page.getByRole('button', { name: 'Fazer commit' }).click();
+  await page.getByRole('button', { name: 'Integrar 1 commit em main' }).click();
+  await page.getByText('Integrado em main.').waitFor();
+  assert.equal(readFileSync(join(project, 'claude.txt'), 'utf8').trim(), 'feito pelo Claude');
+  console.log('ok commit e integração');
+
+  // The copy is still used by the review, so it can only go afterwards.
+  const remove = async () => {
+    await page.getByRole('button', { name: 'Remover cópia…' }).click();
+    await page.getByRole('button', { name: 'Remover cópia', exact: true }).click();
+  };
+  await remove();
+  await page.getByText(/usa a mesma cópia/).waitFor();
+  await page.getByRole('button', { name: /^Fechar Revisão/ }).click({ force: true });
+  await page.getByRole('button', { name: 'Remover cópia', exact: true }).click();
+  await page.locator('.new-session').waitFor();
+  assert.equal(git('worktree', 'list').split('\n').length, 2);
+  console.log('ok remoção da cópia');
+
+  // Away from the window, the user hears about it.
+  await app.evaluate(({ BrowserWindow }) => (BrowserWindow.getAllWindows()[0].isFocused = () => false));
+  await start('Claude', 'Escreva outro');
+  await status('Aguardando você');
+  await allow();
+  await page.getByText('Escrevi claude.txt.').waitFor();
+  assert.deepEqual(await app.evaluate(() => globalThis.shown), ['Claude precisa de você', 'Claude terminou']);
+  console.log('ok notificações');
+  assert.deepEqual(errors, []);
+} catch (error) {
+  await page.screenshot({ path: join(shots, 'parallel-failure.png') });
+  throw error;
+} finally {
+  await close();
+}

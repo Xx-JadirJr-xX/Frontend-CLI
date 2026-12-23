@@ -26,7 +26,7 @@ export function App() {
     <div className="shell">
       <Sidebar statuses={environment.statuses} />
       {session ? (
-        <SessionScreen key={session.id} session={session} />
+        <SessionScreen key={session.id} session={session} statuses={environment.statuses} />
       ) : view.screen === 'environment' ? (
         <EnvironmentScreen {...environment} />
       ) : (

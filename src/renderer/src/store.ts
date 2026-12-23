@@ -20,7 +20,11 @@ interface AppState {
   /** Resolves to false when the user declined to trust the folder. */
   createSession: (session: NewSession) => Promise<boolean>;
   closeSession: (id: string) => Promise<void>;
-  openHistory: (cwd: string, entry: HistoryEntry) => Promise<void>;
+  /** Closes the conversation and removes its copy of the project. */
+  removeWorktree: (id: string) => Promise<void>;
+  /** Something the user should know after the screen it happened on is gone. */
+  message: string | null;
+  openHistory: (entry: HistoryEntry) => Promise<void>;
   loadProjects: () => Promise<void>;
   removeProject: (path: string) => Promise<void>;
   setDraft: (id: string, change: string | ((current: string) => string)) => void;
@@ -43,7 +47,7 @@ export const useApp = create<AppState>()((set, get) => ({
   projects: [],
   drafts: {},
   view: { screen: 'new' },
-  show: (view) => set({ view }),
+  show: (view) => set({ view, message: null }),
   async createSession(session) {
     const snapshot = await window.dueto.createSession(session);
     if (!snapshot) return false;
@@ -61,8 +65,17 @@ export const useApp = create<AppState>()((set, get) => ({
     await window.dueto.closeSession(id);
     await get().loadProjects();
   },
-  async openHistory(cwd, entry) {
-    const snapshot = await window.dueto.openHistory(cwd, entry);
+  message: null,
+  async removeWorktree(id) {
+    const session = get().sessions[id];
+    // A terminal open in the folder would keep it locked.
+    closeTerminal(id);
+    const { branchKept } = await window.dueto.removeWorktree(id);
+    await get().closeSession(id);
+    if (branchKept) set({ message: `A cópia foi removida. A branch ${session?.worktree?.branch} foi mantida porque tem commits não integrados.` });
+  },
+  async openHistory(entry) {
+    const snapshot = await window.dueto.openHistory(entry);
     if (!snapshot) return;
     // It may already be open here, with events the snapshot does not have yet.
     const current = get().sessions[snapshot.id] ?? catchUp(snapshot);
@@ -90,6 +103,9 @@ function receive(message: AppEvent): void {
     const others = (limits[message.provider] ?? []).filter(({ label }) => label !== message.limit.label);
     useApp.setState({ limits: { ...limits, [message.provider]: [...others, message.limit] } });
     return;
+  }
+  if (message.type === 'show-session' && sessions[message.sessionId]) {
+    useApp.getState().show({ screen: 'session', id: message.sessionId });
   }
   if (message.type !== 'session') return;
   const { sessionId, seq, event } = message;

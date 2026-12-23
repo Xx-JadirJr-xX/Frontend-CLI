@@ -27,6 +27,7 @@ export async function listCodexHistory(rpc: CodexRpc, cwd: string): Promise<Hist
     nativeId: id,
     title: name || preview.trim().split('\n')[0] || 'Sem título',
     updatedAt: updatedAt * 1000,
+    cwd,
   }));
 }
 

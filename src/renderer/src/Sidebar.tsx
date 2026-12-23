@@ -1,4 +1,4 @@
-import { Folder, Plus, SlidersHorizontal, X } from 'lucide-react';
+import { Folder, GitBranch, Plus, SlidersHorizontal, X } from 'lucide-react';
 import { useState } from 'react';
 import { PROVIDER_IDS, PROVIDERS, isReady, type EnvStatus, type ProviderId } from '@shared/provider';
 import { sessionStatus, type SessionSnapshot, type SessionStatus } from '@shared/session';
@@ -19,8 +19,8 @@ const SHORT_LIST = 5;
 export function groupByProject(projects: Project[], sessions: SessionSnapshot[]) {
   const groups = projects.map((project) => ({ ...project, open: [] as SessionSnapshot[] }));
   for (const session of sessions) {
-    let group = groups.find(({ path }) => samePath(path, session.cwd));
-    if (!group) groups.unshift((group = { path: session.cwd, history: [], failed: [], open: [] }));
+    let group = groups.find(({ path }) => samePath(path, session.project));
+    if (!group) groups.unshift((group = { path: session.project, history: [], failed: [], open: [] }));
     group.open.unshift(session);
   }
   for (const group of groups) {
@@ -31,7 +31,7 @@ export function groupByProject(projects: Project[], sessions: SessionSnapshot[])
 }
 
 export function Sidebar({ statuses }: { statuses: Partial<Record<ProviderId, EnvStatus>> }) {
-  const { sessions, projects, view, show } = useApp();
+  const { sessions, projects, view, show, message } = useApp();
   const [error, setError] = useState<string | null>(null);
   const pending = PROVIDER_IDS.filter((id) => statuses[id] && !isReady(statuses[id])).length;
   const attempt = (action: Promise<void>) => {
@@ -46,6 +46,11 @@ export function Sidebar({ statuses }: { statuses: Partial<Record<ProviderId, Env
       {error && (
         <p className="error" role="alert">
           {error}
+        </p>
+      )}
+      {message && (
+        <p className="hint" role="status">
+          {message}
         </p>
       )}
       <div className="session-list">
@@ -83,7 +88,7 @@ function ProjectGroup({ group, attempt }: { group: ReturnType<typeof groupByProj
           <OpenSession key={session.id} session={session} attempt={attempt} />
         ))}
         {visible.map((entry) => (
-          <PastSession key={`${entry.provider}-${entry.nativeId}`} entry={entry} onOpen={() => attempt(openHistory(path, entry))} />
+          <PastSession key={`${entry.provider}-${entry.nativeId}`} entry={entry} onOpen={() => attempt(openHistory(entry))} />
         ))}
       </ul>
       {history.length > SHORT_LIST && (
@@ -105,6 +110,7 @@ function OpenSession({ session, attempt }: { session: SessionSnapshot; attempt: 
       <button className="session-link" aria-current={active} onClick={() => show({ screen: 'session', id: session.id })}>
         <span className="status-dot" data-status={status} role="img" aria-label={STATUS_LABEL[status]} />
         <span className="session-name">{session.title}</span>
+        {session.worktree && <GitBranch size={13} aria-label="Em uma cópia" />}
         <b data-provider={session.provider}>{PROVIDERS[session.provider].name}</b>
       </button>
       <button className="icon-button" aria-label={`Fechar ${session.title}`} onClick={() => attempt(closeSession(session.id))}>

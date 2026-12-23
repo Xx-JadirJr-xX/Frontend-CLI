@@ -7,6 +7,8 @@ export interface HistoryEntry {
   title: string;
   /** Milliseconds. */
   updatedAt: number;
+  /** Where it ran: the project, or a copy made for that conversation. */
+  cwd: string;
 }
 
 export interface Project {
@@ -53,4 +55,16 @@ export interface UsageRow {
   cached: number;
   output: number;
   costUsd: number | null;
+}
+
+/** A copy of the project that belongs to one conversation. */
+export interface Worktree {
+  path: string;
+  /** The folder inside the copy that matches the one the user chose. */
+  cwd: string;
+  branch: string;
+  /** The branch it came from. null when the project was not on one. */
+  base: string | null;
+  /** The folder the user chose. */
+  project: string;
 }

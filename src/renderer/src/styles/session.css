@@ -433,6 +433,16 @@ div.tool {
   padding-block: 8px 12px;
 }
 
+.handoff {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 14px;
+  margin-bottom: 8px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
 .composer {
   display: grid;
   gap: 8px;

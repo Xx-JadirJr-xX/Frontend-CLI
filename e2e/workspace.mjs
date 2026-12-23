@@ -45,13 +45,13 @@ try {
   assert.equal(await page.getByLabel('Comentário').inputValue(), 'use uma constante');
   await page.getByLabel('Comentário').focus();
   await page.keyboard.press('Enter');
-  assert.equal(await page.getByLabel('Mensagem').inputValue(), 'Em frete.ts, linha 2 (`return peso * 3;`): use uma constante');
+  assert.equal(await page.getByLabel('Mensagem', { exact: true }).inputValue(), 'Em frete.ts, linha 2 (`return peso * 3;`): use uma constante');
   await page.screenshot({ path: join(shots, 'panel-changes.png') });
   console.log('ok comentário no diff');
 
   // A change made outside the app shows up after the next action of the agent.
   writeFileSync(join(project, 'novo.ts'), 'export {};\n');
-  await page.getByLabel('Mensagem').press('Enter');
+  await page.getByLabel('Mensagem', { exact: true }).press('Enter');
   await page.getByRole('button', { name: /novo\.ts/ }).waitFor();
   console.log('ok alterações atualizadas');
 
@@ -80,7 +80,7 @@ try {
   await page.getByRole('button', { name: 'Mostrar mais 2' }).click();
   await page.getByRole('button', { name: /Conversa feita no terminal/ }).click();
   await page.getByText('Resposta antiga.').waitFor();
-  await page.getByLabel('Mensagem').fill('Continue');
+  await page.getByLabel('Mensagem', { exact: true }).fill('Continue');
   await page.keyboard.press('Enter');
   await page.getByText('Você disse: Continue').waitFor();
   assert.equal(await page.getByRole('button', { name: /^(Aguardando|Trabalhando|Concluída).*Conversa feita/ }).count(), 1);

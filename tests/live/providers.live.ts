@@ -1,15 +1,17 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { isReady, type ProviderId } from '@shared/provider';
 import type { PermissionLevel } from '@shared/session';
+import { createWorktree } from '../../src/main/workspace/worktrees';
 import { CHEAP, cleanup, finish, manager, project, providers, snapshot, usage } from './harness';
 
 const dirs: string[] = [];
 const start = async (provider: ProviderId, permission: PermissionLevel, prompt: string) => {
   const cwd = project();
   dirs.push(cwd);
-  const { id } = await manager.create({ provider, cwd, prompt, settings: { ...CHEAP[provider], permission } });
+  const { id } = await manager.create({ provider, cwd, project: cwd, worktree: null, origin: null, prompt, settings: { ...CHEAP[provider], permission } });
   return { id, cwd };
 };
 const transcript = (id: string) => JSON.stringify(snapshot(id).items, null, 1);
@@ -85,13 +87,33 @@ describe.concurrent.each(['claude', 'codex'] as const)('%s', (provider) => {
     await manager.close(id);
     const entry = (await providers[provider].listHistory(cwd)).find((item) => item.nativeId === nativeId);
     expect(entry, 'conversa ausente do histórico').toBeDefined();
-    const reopened = await manager.openHistory({ provider, cwd, settings, title: entry!.title, nativeId: nativeId! });
+    const reopened = await manager.openHistory({ provider, cwd, project: cwd, worktree: null, settings, title: entry!.title, nativeId: nativeId! });
     expect(reopened.items.map(({ kind }) => kind)).toEqual(expect.arrayContaining(['user', 'assistant']));
     await manager.send(reopened.id, 'Qual palavra eu pedi para guardar? Responda só a palavra.');
     await finish(reopened.id);
     expect(snapshot(reopened.id).items.at(-1)).toMatchObject({ kind: 'assistant', text: expect.stringMatching(/abacaxi/i) });
     // Totals keep growing, so storing the latest report never loses the earlier part.
     expect(snapshot(reopened.id).usage!.input).toBeGreaterThan(before!.input);
+  });
+
+  it('duas conversas editam o mesmo arquivo, cada uma em sua cópia', async (context) => {
+    if (!ready[provider]) context.skip('CLI sem login');
+    const cwd = project();
+    dirs.push(cwd, `${cwd}-copias`);
+    writeFileSync(join(cwd, 'cor.txt'), 'vazio\n');
+    const git = (...args: string[]) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...args], { cwd });
+    git('add', '-A');
+    git('commit', '-qm', 'x');
+    const run = async (color: string) => {
+      const worktree = await createWorktree(cwd, color, `${cwd}-copias`);
+      const settings = { ...CHEAP[provider], permission: 'edits' as const };
+      const prompt = `Troque o conteúdo de cor.txt pela palavra ${color}. Responda só: pronto.`;
+      const { id } = await manager.create({ provider, cwd: worktree.cwd, project: cwd, worktree, origin: null, settings, prompt });
+      await finish(id);
+      return readFileSync(join(worktree.cwd, 'cor.txt'), 'utf8').trim();
+    };
+    expect(await Promise.all([run('azul'), run('verde')])).toEqual(['azul', 'verde']);
+    expect(readFileSync(join(cwd, 'cor.txt'), 'utf8')).toBe('vazio\n');
   });
 
   it('interrompe e aceita uma nova mensagem', async (context) => {

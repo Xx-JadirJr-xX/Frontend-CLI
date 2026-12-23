@@ -2,25 +2,27 @@ import { randomUUID } from 'node:crypto';
 import type { ProviderId } from '@shared/provider';
 import {
   applyEvent,
+  sessionStatus,
+  type Origin,
   type RequestAnswer,
   type SessionEvent,
   type SessionSettings,
   type SessionSnapshot,
+  type SessionStatus,
 } from '@shared/session';
 import type { AgentProvider, AgentSession } from '../providers/types';
 import type { UsageRecord } from '../store';
 
-export interface CreateSession {
-  provider: ProviderId;
-  cwd: string;
-  settings: SessionSettings;
+type Place = Pick<SessionSnapshot, 'provider' | 'settings' | 'cwd' | 'project' | 'worktree'>;
+
+export interface CreateSession extends Place {
   prompt: string;
+  /** Taken from the prompt when absent. */
+  title?: string;
+  origin: Origin | null;
 }
 
-export interface OpenHistory {
-  provider: ProviderId;
-  cwd: string;
-  settings: SessionSettings;
+export interface OpenHistory extends Place {
   title: string;
   nativeId: string;
 }
@@ -29,6 +31,7 @@ export interface ManagerOptions {
   providers: Record<ProviderId, AgentProvider>;
   broadcast: (sessionId: string, seq: number, event: SessionEvent) => void;
   recordUsage: (record: UsageRecord) => void;
+  onStatus?: (session: SessionSnapshot, before: SessionStatus, after: SessionStatus) => void;
 }
 
 interface Entry {
@@ -65,8 +68,12 @@ export class SessionManager {
     });
   }
 
-  async create({ provider, cwd, settings, prompt }: CreateSession): Promise<SessionSnapshot> {
-    const entry = this.add({ provider, cwd, settings, title: titleFrom(prompt), nativeId: null });
+  get(id: string): SessionSnapshot {
+    return this.find(id).snapshot;
+  }
+
+  async create({ prompt, title = titleFrom(prompt), ...details }: CreateSession): Promise<SessionSnapshot> {
+    const entry = this.add({ ...details, title, nativeId: null });
     const { id } = entry.snapshot;
     try {
       await this.connect(entry);
@@ -80,13 +87,14 @@ export class SessionManager {
   }
 
   /** Shows a past conversation. Its CLI starts only if the user writes something. */
-  async openHistory({ provider, cwd, settings, title, nativeId }: OpenHistory): Promise<SessionSnapshot> {
+  async openHistory(details: OpenHistory): Promise<SessionSnapshot> {
+    const { provider, cwd, nativeId } = details;
     const find = () => [...this.entries.values()].find(({ snapshot }) => snapshot.provider === provider && snapshot.nativeId === nativeId);
     const open = find();
     if (open) return open.snapshot;
     const events = await this.options.providers[provider].readHistory(cwd, nativeId);
     // A second click may have opened it while the first was reading.
-    const entry = find() ?? this.add({ provider, cwd, settings, title, nativeId });
+    const entry = find() ?? this.add({ ...details, origin: null });
     if (entry.snapshot.seq === 0) entry.snapshot = { ...events.reduce(applyEvent, entry.snapshot), seq: 0 };
     return entry.snapshot;
   }
@@ -112,6 +120,14 @@ export class SessionManager {
     else this.emit(entry, { type: 'settings', settings: changes });
   }
 
+  /** Ends the CLI but keeps the conversation, which resumes if the user writes again. */
+  async release(id: string): Promise<void> {
+    const entry = this.find(id);
+    const { agent } = entry;
+    entry.agent = null;
+    await agent?.close();
+  }
+
   async close(id: string): Promise<void> {
     const entry = this.entries.get(id);
     if (!entry) return;
@@ -133,7 +149,7 @@ export class SessionManager {
     return entry;
   }
 
-  private add(details: Pick<SessionSnapshot, 'provider' | 'cwd' | 'settings' | 'title' | 'nativeId'>): Entry {
+  private add(details: Place & Pick<SessionSnapshot, 'title' | 'nativeId' | 'origin'>): Entry {
     const entry: Entry = {
       snapshot: { ...details, id: randomUUID(), running: false, closed: false, items: [], requests: [], plan: [], usage: null, seq: 0 },
       agent: null,
@@ -201,12 +217,15 @@ export class SessionManager {
   }
 
   private apply(entry: Entry, event: SessionEvent): void {
+    const before = sessionStatus(entry.snapshot);
     entry.snapshot = applyEvent(entry.snapshot, event);
     if (event.type === 'closed') entry.agent = null;
-    const { id, provider, cwd, nativeId, settings, seq } = entry.snapshot;
+    const { id, provider, project, nativeId, settings, seq } = entry.snapshot;
     if (event.type === 'usage' && nativeId) {
-      this.options.recordUsage({ provider, nativeId, cwd, model: settings.model, usage: event.usage });
+      this.options.recordUsage({ provider, nativeId, cwd: project, model: settings.model, usage: event.usage });
     }
     this.options.broadcast(id, seq, event);
+    const after = sessionStatus(entry.snapshot);
+    if (after !== before) this.options.onStatus?.(entry.snapshot, before, after);
   }
 }

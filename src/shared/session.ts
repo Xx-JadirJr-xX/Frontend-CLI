@@ -1,4 +1,5 @@
 import type { ProviderId } from './provider';
+import type { Worktree } from './workspace';
 
 /**
  * What the agent may do without asking. Modes that skip every approval exist in
@@ -127,10 +128,20 @@ export type SessionEvent =
   | { type: 'turn-ended' }
   | { type: 'closed'; error: string | null };
 
+export interface Origin {
+  sessionId: string;
+  kind: 'review' | 'continue';
+}
+
 export interface SessionSnapshot {
   id: string;
   provider: ProviderId;
   cwd: string;
+  /** The folder the user chose. Differs from `cwd` when the conversation has its own copy. */
+  project: string;
+  worktree: Worktree | null;
+  /** The conversation this one took over from or is reviewing. */
+  origin: Origin | null;
   title: string;
   /** The conversation's id inside the CLI. */
   nativeId: string | null;

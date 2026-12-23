@@ -63,6 +63,31 @@ p.panel-note:not(.error) {
   color: var(--muted);
 }
 
+.git-actions {
+  display: grid;
+  gap: 8px;
+  padding: 4px 12px 12px;
+  border-bottom: 1px solid var(--line);
+}
+
+.git-actions form,
+.git-worktree {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.git-actions .field {
+  flex: 1;
+  width: auto;
+  min-width: 160px;
+}
+
+.git-worktree p {
+  flex-basis: 100%;
+}
+
 .change-list {
   margin: 0;
   padding: 0;

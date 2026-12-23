@@ -28,7 +28,9 @@ async function turn(threadId, prompt) {
   };
   event('turn/started', { turn: { id: turnId } });
 
-  if (/arquivo/i.test(prompt)) {
+  if (/^Revise o trabalho/.test(prompt)) {
+    await say('- **claude.txt:1**: falta uma linha final.');
+  } else if (/arquivo/i.test(prompt)) {
     const change = { path: 'C:\\projeto\\ola.txt', kind: { type: 'add' }, diff: 'oi\n' };
     const item = { type: 'fileChange', id: `file-${turnId}`, changes: [change], status: 'inProgress' };
     event('item/started', { item });
