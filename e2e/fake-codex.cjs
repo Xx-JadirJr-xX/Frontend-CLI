@@ -28,7 +28,14 @@ async function turn(threadId, prompt) {
   };
   event('turn/started', { turn: { id: turnId } });
 
-  if (/^Revise o trabalho/.test(prompt)) {
+  if (/Resolva os conflitos/.test(prompt)) {
+    const fs = require('node:fs');
+    for (const [, name] of prompt.matchAll(/^- (.+)$/gm)) {
+      const file = require('node:path').join(folder, name);
+      fs.writeFileSync(file, fs.readFileSync(file, 'utf8').replace(/^(<{7}|={7}|>{7}).*\n/gm, ''));
+    }
+    await say('Mantive os dois lados.');
+  } else if (/^Revise o trabalho/.test(prompt)) {
     await say('- **claude.txt:1**: falta uma linha final.');
   } else if (/arquivo/i.test(prompt)) {
     const change = { path: 'C:\\projeto\\ola.txt', kind: { type: 'add' }, diff: 'oi\n' };
@@ -65,7 +72,7 @@ const methods = {
   'model/list': () => ({
     data: [{ id: 'modelo-a', displayName: 'Modelo A', description: '', hidden: false, isDefault: true, supportedReasoningEfforts: [{ reasoningEffort: 'low' }, { reasoningEffort: 'high' }] }],
   }),
-  'thread/start': () => ({ thread: { id: `thread-${++threads}` }, model: 'modelo-a' }),
+  'thread/start': ({ cwd }) => ((folder = cwd), { thread: { id: `thread-${++threads}` }, model: 'modelo-a' }),
   'thread/list': () => ({
     data: ['Conversa feita no terminal', 'B', 'C', 'D', 'E', 'F', 'G'].map((name, index) => ({ id: `old-${index}`, name, preview: '', updatedAt: 1797000000 - index })),
   }),
@@ -104,6 +111,7 @@ const methods = {
 };
 
 let current;
+let folder;
 let buffer = '';
 process.stdin.on('data', (chunk) => {
   buffer += chunk;

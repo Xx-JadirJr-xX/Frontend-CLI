@@ -5,6 +5,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { isReady, type ProviderId } from '@shared/provider';
 import type { PermissionLevel } from '@shared/session';
 import { createWorktree } from '../../src/main/workspace/worktrees';
+import { conflictPrompt } from '../../src/renderer/src/git/conflictPrompt';
 import { CHEAP, cleanup, finish, manager, project, providers, snapshot, usage } from './harness';
 
 const dirs: string[] = [];
@@ -114,6 +115,36 @@ describe.concurrent.each(['claude', 'codex'] as const)('%s', (provider) => {
     };
     expect(await Promise.all([run('azul'), run('verde')])).toEqual(['azul', 'verde']);
     expect(readFileSync(join(cwd, 'cor.txt'), 'utf8')).toBe('vazio\n');
+  });
+
+  it('resolve um conflito do Git sem concluir a operação', async (context) => {
+    if (!ready[provider]) context.skip('CLI sem login');
+    const cwd = project();
+    dirs.push(cwd);
+    const git = (...args: string[]) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...args], { cwd, stdio: 'pipe' }).toString().trim();
+    const save = (message: string, list: string) => {
+      writeFileSync(join(cwd, 'cores.js'), `export const cores = [${list}];\n`);
+      git('add', '-A');
+      git('commit', '-qm', message);
+    };
+    save('início', "'azul'");
+    git('switch', '-qc', 'tema');
+    save('Adiciona verde', "'azul', 'verde'");
+    git('switch', '-q', '-');
+    save('Adiciona roxo', "'azul', 'roxo'");
+    const head = git('rev-parse', 'HEAD');
+    expect(() => git('merge', 'tema')).toThrow();
+    const prompt = conflictPrompt({ operation: 'merge', conflicts: [{ path: 'cores.js', ours: true, theirs: true }] });
+    const settings = { ...CHEAP[provider], permission: 'edits' as const };
+    const { id } = await manager.create({ provider, cwd, project: cwd, worktree: null, origin: null, settings, prompt });
+    await finish(id);
+    const text = readFileSync(join(cwd, 'cores.js'), 'utf8');
+    expect(text, transcript(id)).not.toMatch(/<<<<<<<|=======|>>>>>>>/);
+    expect(text).toMatch(/verde/);
+    expect(text).toMatch(/roxo/);
+    // Concluding is up to the user.
+    expect(git('rev-parse', 'HEAD')).toBe(head);
+    expect(git('ls-files', '--unmerged')).not.toBe('');
   });
 
   it('interrompe e aceita uma nova mensagem', async (context) => {

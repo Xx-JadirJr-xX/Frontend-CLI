@@ -35,9 +35,21 @@ describe('servidor', () => {
     colleague.commit('do colega');
     colleague.git('push', '-q');
     const mine = repo.commit('meu');
-    await expect(push(repo.dir)).rejects.toThrow('ainda não baixou');
-    await expect(pull(repo.dir)).rejects.toThrow('caminhos diferentes');
+    expect(await push(repo.dir)).toBe(false);
+    expect(await pull(repo.dir)).toBe(false);
     expect(repo.head()).toBe(mine);
+  });
+
+  it('publicar uma branch que já existe no servidor abre caminho para o pull', async () => {
+    const colleague = repo.publish();
+    colleague.git('switch', '-qc', 'tema');
+    colleague.commit('da colega', { 'c.txt': 'c\n' });
+    colleague.git('push', '-q', '-u', 'origin', 'tema');
+    await createBranch(repo.dir, 'tema', repo.head(), true);
+    repo.commit('meu');
+    expect(await push(repo.dir)).toBe(false);
+    expect((await overview(repo.dir))!.branches.find(({ current }) => current)).toMatchObject({ upstream: 'origin/tema', ahead: 1, behind: 1 });
+    expect(await pull(repo.dir)).toBe(false);
   });
 
   it('não confunde uma branch do servidor com outra local de mesmo nome', async () => {

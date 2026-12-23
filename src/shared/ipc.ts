@@ -1,4 +1,4 @@
-import type { CommitDetails, CommitFile, GitCommit, GitOverview } from './git';
+import type { CommitDetails, CommitFile, ConflictText, GitCommit, GitOverview, GitState, Outcome } from './git';
 import type { EnvStatus, ProviderId } from './provider';
 import type { ChangedFile, DirectoryEntry, FileContent, HistoryEntry, Project, UsageRow, WorkspaceChanges } from './workspace';
 import type { ModelOption, Origin, RequestAnswer, SessionEvent, SessionSettings, SessionSnapshot, UsageLimit } from './session';
@@ -26,9 +26,27 @@ export interface GitApi {
   gitCommitDiff(cwd: string, sha: string, file: MovedFile): Promise<string>;
   gitCommitFiles(cwd: string, message: string, files: MovedFile[]): Promise<void>;
   gitFetch(cwd: string): Promise<void>;
-  /** Only moves forward. Fails when both sides have new commits. */
-  gitPull(cwd: string): Promise<void>;
-  gitPush(cwd: string): Promise<void>;
+  /** Only moves forward. false when both sides have new commits. */
+  gitPull(cwd: string): Promise<boolean>;
+  gitPullDiverged(cwd: string, how: 'merge' | 'rebase'): Promise<Outcome>;
+  /** Never forced. false when the server has commits this copy lacks. */
+  gitPush(cwd: string): Promise<boolean>;
+  /** Replaces the branch on the server, unless that would drop commits never seen here. */
+  gitPushReplacing(cwd: string): Promise<void>;
+  gitState(cwd: string): Promise<GitState>;
+  /** Branches are given by their full name, as in `GitBranch.ref`. */
+  gitMerge(cwd: string, ref: string): Promise<Outcome>;
+  gitRebase(cwd: string, onto: string): Promise<Outcome>;
+  gitCherryPick(cwd: string, sha: string): Promise<Outcome>;
+  gitRevert(cwd: string, sha: string): Promise<Outcome>;
+  gitContinue(cwd: string): Promise<Outcome>;
+  gitSkip(cwd: string): Promise<Outcome>;
+  gitAbort(cwd: string): Promise<void>;
+  gitUndo(cwd: string): Promise<void>;
+  /** The file with Git's marks, or null when only a whole side can be chosen. */
+  gitReadConflict(cwd: string, path: string): Promise<ConflictText | null>;
+  gitResolveConflict(cwd: string, path: string, original: string, content: string): Promise<void>;
+  gitTakeSide(cwd: string, path: string, side: 'ours' | 'theirs'): Promise<void>;
   gitCreateBranch(cwd: string, name: string, start: string, checkout: boolean): Promise<void>;
   gitSwitchBranch(cwd: string, name: string, remote: boolean): Promise<void>;
   /** false when the branch has commits found nowhere else and was kept. */
@@ -117,6 +135,20 @@ export const CHANNELS = {
   gitFetch: 'git:fetch',
   gitPull: 'git:pull',
   gitPush: 'git:push',
+  gitPullDiverged: 'git:pull-diverged',
+  gitPushReplacing: 'git:push-replacing',
+  gitState: 'git:state',
+  gitMerge: 'git:merge',
+  gitRebase: 'git:rebase',
+  gitCherryPick: 'git:cherry-pick',
+  gitRevert: 'git:revert',
+  gitContinue: 'git:continue',
+  gitSkip: 'git:skip',
+  gitAbort: 'git:abort',
+  gitUndo: 'git:undo',
+  gitReadConflict: 'git:read-conflict',
+  gitResolveConflict: 'git:resolve-conflict',
+  gitTakeSide: 'git:take-side',
   gitCreateBranch: 'git:create-branch',
   gitSwitchBranch: 'git:switch-branch',
   gitDeleteBranch: 'git:delete-branch',

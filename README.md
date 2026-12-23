@@ -10,7 +10,7 @@ O app não faz login, não lê e não guarda credenciais. Ele inicia os CLIs com
 - **Histórico** dos dois CLIs por projeto, incluindo as conversas iniciadas no terminal, que podem continuar no app.
 - **Painel do projeto** com alterações, comentários por linha, arquivos, terminal e uso de tokens.
 - **Trabalho em paralelo**: cada conversa pode ter sua própria cópia do projeto (um worktree do Git), com commit e integração pelo app.
-- **Git** com árvore de commits, branches, fetch, pull, push, commit de arquivos escolhidos e alterações guardadas (stash). O que mexe nos arquivos é recusado enquanto uma IA trabalha no repositório.
+- **Git** com árvore de commits, branches, fetch, pull, push, commit de arquivos escolhidos, stash, merge, rebase, cherry-pick e reversão. Conflitos são resolvidos na tela ou por uma IA, e a última operação pode ser desfeita. O que mexe nos arquivos é recusado enquanto uma IA trabalha no repositório.
 - **Passagem entre IAs**: uma revisa ou continua o trabalho da outra.
 
 ### Limites conhecidos

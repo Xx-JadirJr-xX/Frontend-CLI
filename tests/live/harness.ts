@@ -42,7 +42,7 @@ export async function finish(
   respond: (request: PendingRequest) => RequestAnswer = () => ({ kind: 'decision', decision: 'deny' }),
 ): Promise<PendingRequest[]> {
   const seen: PendingRequest[] = [];
-  const deadline = Date.now() + 80_000;
+  const deadline = Date.now() + 180_000;
   for (;;) {
     const session = snapshot(id);
     for (const request of session.requests) {

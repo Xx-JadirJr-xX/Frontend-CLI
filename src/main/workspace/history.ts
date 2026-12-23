@@ -36,6 +36,7 @@ export function parseBranches(output: string): GitBranch[] {
     const current = head === '*';
     return [
       {
+        ref,
         name: ref.replace(/^refs\/(heads|remotes)\//, ''),
         remote,
         current,
@@ -127,7 +128,7 @@ export function parseNameStatus(output: string): Pick<CommitFile, 'path' | 'from
 
 const COMPARE = ['--no-ext-diff', '--no-textconv', '-M'];
 
-async function parentOf(root: string, sha: string): Promise<string> {
+export async function parentOf(root: string, sha: string): Promise<string> {
   const [, parent] = (await git(root, ['rev-list', '--parents', '--max-count=1', assertSha(sha)])).trim().split(' ');
   return parent ?? emptyTree(root);
 }

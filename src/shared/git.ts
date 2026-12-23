@@ -4,6 +4,8 @@ import type { ChangeKind } from './workspace';
 export const MAX_COMMITS = 20_000;
 
 export interface GitBranch {
+  /** The full name. The short one can also be a tag's. */
+  ref: string;
   /** As the user knows it: `main`, `origin/main`. */
   name: string;
   remote: boolean;
@@ -70,6 +72,58 @@ export interface CommitDetails {
   parents: string[];
   /** Compared with the first parent. */
   files: CommitFile[];
+}
+
+export type GitOperation = 'merge' | 'rebase' | 'cherry-pick' | 'revert';
+
+/** `conflict` stops halfway for the user. `nothing` means it was already up to date. */
+export type Outcome = 'done' | 'conflict' | 'nothing';
+
+export interface ConflictFile {
+  path: string;
+  /** Whether each side still has the file. */
+  ours: boolean;
+  theirs: boolean;
+}
+
+export interface ConflictText {
+  text: string;
+  /** How many characters Git repeats in its marks. Projects can change it for a file. */
+  markerSize: number;
+}
+
+export interface GitProgress {
+  /** null when a restored stash left the conflicts, and there is nothing to continue. */
+  operation: GitOperation | null;
+  conflicts: ConflictFile[];
+}
+
+export interface UndoPoint {
+  /** What would be undone, in words. */
+  label: string;
+  /** The result is already on the server. */
+  published: boolean;
+}
+
+export interface GitState {
+  progress: GitProgress | null;
+  undo: UndoPoint | null;
+}
+
+/** What each side of a conflict is. While rebasing, Git swaps the usual meaning of "ours". */
+export function sideNames(operation: GitOperation | null): { ours: string; theirs: string } {
+  switch (operation) {
+    case 'rebase':
+      return { ours: 'Branch de destino', theirs: 'Seu commit' };
+    case 'cherry-pick':
+      return { ours: 'Sua branch', theirs: 'Commit trazido' };
+    case 'revert':
+      return { ours: 'Sua branch', theirs: 'Sem o commit' };
+    case 'merge':
+      return { ours: 'Sua branch', theirs: 'Branch integrada' };
+    case null:
+      return { ours: 'Versão atual', theirs: 'Versão guardada' };
+  }
 }
 
 export interface GraphEdge {

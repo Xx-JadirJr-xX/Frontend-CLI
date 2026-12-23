@@ -79,7 +79,7 @@ export function BranchList({ git, onSelect }: { git: GitTool; onSelect: (sha: st
 function BranchRow({ branch, git, onSelect, onDelete }: { branch: GitBranch; git: GitTool; onSelect: (sha: string) => void; onDelete?: () => void }) {
   const { name, current, remote, ahead, behind, gone, usedAt, sha } = branch;
   const Icon = current ? Check : remote ? Cloud : BranchIcon;
-  const busy = git.busy !== null;
+  const busy = git.busy !== null || Boolean(git.state?.progress);
   return (
     <li data-current={current || undefined}>
       <button className="branch" title={usedAt ? `${name}, em uso em ${usedAt}` : name} onClick={() => onSelect(sha)}>
