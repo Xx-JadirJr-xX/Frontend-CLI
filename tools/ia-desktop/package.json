@@ -1,0 +1,11 @@
+{
+  "name": "ia-desktop",
+  "productName": "IA Desktop",
+  "version": "0.3.0",
+  "private": true,
+  "description": "Claude Code e Codex trabalhando nos seus projetos, com editor, terminal e Git.",
+  "main": "out/main/index.js",
+  "external": [
+    "node-pty"
+  ]
+}

@@ -1,52 +1,63 @@
-import { readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { PLATFORM_CHANNELS } from '@platform/shared/ipc';
-import { TOOL_IDS, TOOLS } from '@platform/shared/tools';
-import { ATTACH_PATH_CHANNEL, IA_DESKTOP_CHANNELS } from '@tools/ia-desktop/shared/ipc';
+import { RUNTIME } from '@platform/shared/package';
+import { TOOL_IDS } from '@platform/shared/tools';
 
-const root = resolve('src');
-const sources = readdirSync(root, { recursive: true, encoding: 'utf8' }).filter((file) => /\.tsx?$/.test(file));
+const root = resolve(__dirname, '..');
+const tools = readdirSync(join(root, 'tools'));
+const zones = ['platform', 'workstation', ...tools.map((id) => join('tools', id))];
 
-/** `platform`, `app` or `tools/<name>`, and the part of it: `main`, `renderer`, `preload` or `shared`. */
+const sources = zones.flatMap((zone) => {
+  const folder = zone === 'platform' ? join(root, zone) : join(root, zone, 'src');
+  return readdirSync(folder, { recursive: true, encoding: 'utf8' })
+    .filter((file) => /\.tsx?$/.test(file) && !file.startsWith('tests') && !file.endsWith('.config.ts'))
+    .map((file) => ({ zone, file: join(folder, file) }));
+});
+
+/** The app a file belongs to, and the part of it: `main`, `renderer`, `preload` or `shared`. */
 function placeOf(file: string): { zone: string; part: string } {
-  const [first = '', ...rest] = file.split(sep);
-  return first === 'tools' ? { zone: `tools/${rest[0]}`, part: rest[1] ?? '' } : { zone: first, part: rest[0] ?? '' };
+  const path = relative(root, file);
+  const zone = zones.find((name) => path.startsWith(name + sep)) ?? 'fora';
+  const [first = '', second = ''] = path.slice(zone.length + 1).split(sep);
+  return { zone, part: first === 'src' ? second : first };
 }
 
-/** What a file brings in from this project. */
-function importsOf(file: string): string[] {
-  const text = readFileSync(join(root, file), 'utf8');
-  return [...text.matchAll(/(?:from|import)\s*\(?\s*'((?:\.|@(?:platform|tools|app)\/)[^']*)'/g)].map(([, target]) =>
-    target!.startsWith('@') ? target!.slice(1).split('/').join(sep) : relative(root, resolve(root, dirname(file), target!)),
-  );
-}
-
-const crossings = sources.flatMap((file) => importsOf(file).map((target) => ({ file, from: placeOf(file), to: placeOf(target), target })));
+/** What a file brings in from this repository. */
+const crossings = sources.flatMap(({ zone, file }) =>
+  [...readFileSync(file, 'utf8').matchAll(/(?:from|import)\s*\(?\s*'((?:\.|@platform\/|@tool\/)[^']*)'/g)].map(([, target = '']) => {
+    const path = target.startsWith('@platform/') ? join(root, 'platform', target.slice(10)) : target.startsWith('@tool/') ? join(root, zone, 'src', target.slice(6)) : resolve(dirname(file), target);
+    return { file: relative(root, file), target: relative(root, path), from: placeOf(file), to: placeOf(path) };
+  }),
+);
+const code = crossings.filter(({ target }) => !/\.(?:png|svg)\?/.test(target));
 
 describe('arquitetura', () => {
-  it('a plataforma não conhece as ferramentas nem o app', () => {
-    expect(crossings.filter(({ from, to }) => from.zone === 'platform' && to.zone !== 'platform')).toEqual([]);
+  it('a plataforma não conhece a workstation nem as ferramentas', () => {
+    expect(code.filter(({ from, to }) => from.zone === 'platform' && to.zone !== 'platform')).toEqual([]);
   });
 
-  it('uma ferramenta só usa a plataforma e a si mesma', () => {
-    expect(crossings.filter(({ from, to }) => from.zone.startsWith('tools/') && to.zone !== 'platform' && to.zone !== from.zone)).toEqual([]);
+  it('cada aplicativo só usa a plataforma e a si mesmo', () => {
+    expect(code.filter(({ from, to }) => to.zone !== 'platform' && to.zone !== from.zone)).toEqual([]);
   });
 
   it('a página e o processo principal só se encontram em shared', () => {
-    const apart = ({ from, to }: (typeof crossings)[number]) => (from.part === 'renderer' && to.part === 'main') || (from.part === 'main' && to.part === 'renderer') || (from.part === 'shared' && to.part !== 'shared');
-    expect(crossings.filter(apart)).toEqual([]);
+    const apart = ({ from, to }: (typeof code)[number]) => (from.part === 'renderer' && ['main', 'preload'].includes(to.part)) || (from.part === 'main' && to.part === 'renderer') || (from.part === 'shared' && to.part !== 'shared');
+    expect(code.filter(apart)).toEqual([]);
   });
 
-  it('nenhum canal se repete entre as ferramentas', () => {
-    const methods = [PLATFORM_CHANNELS, IA_DESKTOP_CHANNELS].flatMap((channels) => Object.keys(channels));
-    const channels = [ATTACH_PATH_CHANNEL, ...Object.values(PLATFORM_CHANNELS), ...Object.values(IA_DESKTOP_CHANNELS)];
-    expect(new Set(methods).size).toBe(methods.length);
-    expect(new Set(channels).size).toBe(channels.length);
+  it('toda ferramenta tem os próprios arquivos e está na lista', () => {
+    const known: readonly string[] = TOOL_IDS;
+    for (const id of tools) {
+      expect(known).toContain(id);
+      const missing = ['package.json', 'README.md', 'assets/icon.png', 'src/main/index.ts', 'src/preload/index.ts', 'src/renderer/index.html'].filter((file) => !existsSync(join(root, 'tools', id, file)));
+      expect({ id, missing }).toEqual({ id, missing: [] });
+      expect(readFileSync(join(root, 'tools', id, 'src', 'main', 'index.ts'), 'utf8')).toContain(`id: '${id}'`);
+    }
   });
 
-  it('toda ferramenta pronta tem uma pasta', () => {
-    const ready: string[] = TOOL_IDS.filter((id) => TOOLS[id].status === 'ready');
-    expect(ready.sort()).toEqual(readdirSync(join(root, 'tools')).sort());
+  it('o motor declarado é o do Electron usado', () => {
+    const { version } = JSON.parse(readFileSync(join(root, 'node_modules', 'electron', 'package.json'), 'utf8')) as { version: string };
+    expect(RUNTIME).toBe(Number(version.split('.')[0]));
   });
 });

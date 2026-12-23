@@ -1,22 +1,22 @@
-// Runs the app tests that use fake CLIs. Needs a build.
-import { spawn } from 'node:child_process';
+// Runs the app tests, which open the built apps with fake CLIs. Of everything, or only of what is named. Needs a build.
+import { existsSync, readdirSync } from 'node:fs';
+import { join, relative } from 'node:path';
+import { chosenApps, folderOf, pool, root, run } from './apps.mjs';
 
-// At most a few windows at a time: more than that and they compete for the screen.
-const groups = [['environment.mjs', 'background.mjs', 'unsaved.mjs'], ['shell.mjs', 'preview.mjs'], ['chat.mjs', 'workspace.mjs'], ['parallel.mjs', 'git.mjs'], ['git-advanced.mjs', 'shutdown.mjs', 'home.mjs']];
+/** Needs the package of a tool to be made first. */
+const SEPARATE = new Set(['package.mjs']);
 
-const run = (file) =>
-  new Promise((resolve) => {
-    const child = spawn(process.execPath, [`e2e/${file}`]);
-    let output = '';
-    child.stdout.on('data', (chunk) => (output += chunk));
-    child.stderr.on('data', (chunk) => (output += chunk));
-    child.on('close', (code) => {
-      console.log(`--- ${file} (${code === 0 ? 'ok' : 'FALHA'})\n${output.trim()}`);
-      resolve(code);
-    });
-  });
+const files = chosenApps().flatMap((name) => {
+  const folder = join(folderOf(name), 'e2e');
+  return existsSync(folder) ? readdirSync(folder).filter((file) => file.endsWith('.mjs') && !SEPARATE.has(file)).map((file) => join(folder, file)) : [];
+});
 
-for (const group of groups) {
-  const codes = await Promise.all(group.map(run));
-  if (codes.some((code) => code !== 0)) process.exitCode = 1;
-}
+// Few windows at a time: more than that and they compete for the screen.
+await pool(
+  files.map((file) => async () => {
+    const { code, output } = await run([file]);
+    console.log(`--- ${relative(root, file)} (${code === 0 ? 'ok' : 'FALHA'})\n${output.trim()}`);
+    if (code !== 0) process.exitCode = 1;
+  }),
+  3,
+);

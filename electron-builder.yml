@@ -2,20 +2,12 @@
 appId: br.iadesktop.app
 productName: Dev Workstation
 directories:
+  app: workstation
   output: release
 files:
   - out/**
   - package.json
-  # The app always starts the CLI the user installed, never the copy that comes with the SDK.
-  - '!node_modules/@anthropic-ai/claude-agent-sdk-*/**'
-  - '!node_modules/node-pty/{build,deps,src,third_party}/**'
-  - '!node_modules/node-pty/prebuilds/{darwin-*,linux-*,win32-arm64}/**'
-  - '!**/*.{pdb,map,d.ts,d.mts,d.cts}'
-# Native programs cannot run from inside the archive.
-asarUnpack:
-  - node_modules/node-pty/**
-# node-pty brings its own binaries.
-npmRebuild: false
+  - '!**/*.map'
 win:
   icon: build/icon.png
   target:

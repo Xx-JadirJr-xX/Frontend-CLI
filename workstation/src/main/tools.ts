@@ -1,0 +1,122 @@
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
+import { app } from 'electron';
+import { CATALOG_SWITCH } from '@platform/main/app/places';
+import { openTool } from '@platform/main/app/programs';
+import type { AppHost, RunningApp } from '@platform/main/app/run';
+import { readRunning } from '@platform/main/app/running';
+import { compareVersions } from '@platform/shared/package';
+import { TOOL_IDS, type ToolId } from '@platform/shared/tools';
+import { z } from 'zod';
+import { WORKSTATION_CHANNELS, type ToolList, type ToolState, type WorkstationApi, type WorkstationEvent } from '@tool/shared/ipc';
+import { catalogAddress, CatalogClient } from './catalog';
+import { Installer } from './installer';
+
+const known = z.enum(TOOL_IDS);
+const LOOK_EVERY = 1500;
+
+/** In development the tools built from the source code count as installed. Not when a catalogue was given, to test it. */
+export function localTool(id: string): string | null {
+  if (app.isPackaged || app.commandLine.hasSwitch(CATALOG_SWITCH)) return null;
+  const path = join(app.getAppPath(), '..', 'tools', id, 'out');
+  return existsSync(join(path, 'main', 'index.js')) ? path : null;
+}
+
+/** Lists, installs and opens the tools. */
+export function startTools({ root, broadcast, register }: AppHost): RunningApp {
+  const catalog = new CatalogClient(catalogAddress(app.commandLine.getSwitchValue(CATALOG_SWITCH)), join(root, 'tools', 'catalog.json'));
+  const installer = new Installer(root);
+  const downloads = new Map<ToolId, { progress: number; abort: AbortController }>();
+  const isRunning = (id: string) => id in readRunning(root);
+
+  const list = async (): Promise<ToolList> => {
+    const running = readRunning(root);
+    const tools = await Promise.all(
+      TOOL_IDS.map(async (id): Promise<ToolState> => {
+        const installed = localTool(id) ? 'local' : ((await installer.find(id))?.version ?? null);
+        const latest = catalog.get(id);
+        return {
+          id,
+          installed,
+          available: latest && { version: latest.version, size: latest.size },
+          progress: downloads.get(id)?.progress ?? null,
+          ...(id in running && { running: running[id]! }),
+        };
+      }),
+    );
+    return { tools, problem: catalog.problem };
+  };
+
+  let sent = '';
+  const tell = async () => {
+    const latest = await list();
+    const text = JSON.stringify(latest);
+    if (text === sent) return;
+    sent = text;
+    broadcast<WorkstationEvent>({ type: 'tools', list: latest });
+  };
+  // The tools come and go by themselves, each in its own process.
+  const looking = setInterval(() => void tell(), LOOK_EVERY);
+
+  register<WorkstationApi>(WORKSTATION_CHANNELS, {
+    listTools: list,
+    async refreshCatalog() {
+      await catalog.refresh();
+      await tell();
+    },
+    async installTool(value) {
+      const id = known.parse(value);
+      if (downloads.has(id)) return;
+      const latest = catalog.get(id);
+      if (!latest) throw new Error('Esta ferramenta ainda não está disponível.');
+      const present = await installer.find(id);
+      if (present && compareVersions(present.version, latest.version) >= 0) return;
+      const download = { progress: 0, abort: new AbortController() };
+      downloads.set(id, download);
+      await tell();
+      let told = 0;
+      try {
+        await installer.install(
+          latest,
+          (progress) => {
+            download.progress = progress;
+            // Many small pieces arrive each second.
+            if (progress - told < 0.01 && progress < 1) return;
+            told = progress;
+            void tell();
+          },
+          download.abort.signal,
+        );
+      } catch (error) {
+        if (!download.abort.signal.aborted) throw error;
+      } finally {
+        downloads.delete(id);
+        await tell();
+      }
+      void installer.tidy(isRunning);
+    },
+    async cancelInstall(value) {
+      downloads.get(known.parse(value))?.abort.abort();
+    },
+    async uninstallTool(value) {
+      const id = known.parse(value);
+      if (isRunning(id)) throw new Error('Feche a ferramenta antes de desinstalar.');
+      await installer.uninstall(id);
+      await tell();
+    },
+    async openTool(value) {
+      const id = known.parse(value);
+      if (!localTool(id) && !(await installer.find(id))) throw new Error('Esta ferramenta não está instalada.');
+      openTool(id);
+    },
+  });
+  void installer.tidy(isRunning);
+  void catalog.refresh().then(tell);
+
+  return {
+    async dispose() {
+      clearInterval(looking);
+      for (const { abort } of downloads.values()) abort.abort();
+    },
+  };
+}
