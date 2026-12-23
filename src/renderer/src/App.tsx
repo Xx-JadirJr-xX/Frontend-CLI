@@ -1,16 +1,23 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, type CSSProperties } from 'react';
 import { PROVIDER_IDS, isReady } from '@shared/provider';
 import { EnvironmentScreen } from './EnvironmentScreen';
 import { GitScreen } from './git/GitScreen';
 import { NewSessionScreen } from './NewSessionScreen';
 import { Sidebar } from './Sidebar';
 import { SettingsScreen } from './settings/SettingsScreen';
+import { useLayout } from './shell/layout';
+import { Splitter } from './shell/Splitter';
 import { TitleBar } from './shell/TitleBar';
+import { useStored } from './shell/useStored';
 import { SessionScreen } from './session/SessionScreen';
 import { useApp } from './store';
 import { useEnvironment } from './useEnvironment';
 
+const SIDEBAR_WIDTH = 264;
+
 export function App() {
+  const sidebar = useLayout((state) => state.sidebar);
+  const [width, setWidth] = useStored('sidebar', SIDEBAR_WIDTH);
   const environment = useEnvironment();
   const view = useApp((state) => state.view);
   const show = useApp((state) => state.show);
@@ -37,8 +44,13 @@ export function App() {
   return (
     <div className="app">
       <TitleBar />
-      <div className="shell">
-        <Sidebar statuses={environment.statuses} />
+      <div className="shell" style={{ '--sidebar': sidebar ? `${width}px` : '0px' } as CSSProperties} data-sidebar={sidebar || undefined}>
+        {sidebar && (
+          <>
+            <Sidebar statuses={environment.statuses} />
+            <Splitter label="Largura da barra lateral" side="left" keep={520} min={200} max={480} value={width} onChange={setWidth} onReset={() => setWidth(SIDEBAR_WIDTH)} />
+          </>
+        )}
         {session ? (
           <SessionScreen key={session.id} session={session} statuses={environment.statuses} />
         ) : view.screen === 'git' ? (

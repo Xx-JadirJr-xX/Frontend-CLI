@@ -4,7 +4,7 @@
 }
 
 .workspace[data-panel] {
-  grid-template-columns: minmax(400px, 1fr) minmax(320px, 42%);
+  grid-template-columns: minmax(360px, 1fr) 0 minmax(0, var(--panel));
 }
 
 .session {

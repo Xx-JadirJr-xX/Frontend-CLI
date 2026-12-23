@@ -1,8 +1,11 @@
 import { Check, Circle, LoaderCircle, PanelRight } from 'lucide-react';
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useLayoutEffect, useRef, type CSSProperties } from 'react';
 import { Panel } from '../panel/Panel';
 import { PROVIDERS, isReady, type EnvStatus, type ProviderId } from '@shared/provider';
 import { sessionStatus, type PlanStep, type SessionSnapshot, type TokenUsage } from '@shared/session';
+import { useLayout } from '../shell/layout';
+import { Splitter } from '../shell/Splitter';
+import { useStored } from '../shell/useStored';
 import { STATUS_LABEL } from '../Sidebar';
 import { useApp } from '../store';
 import { folderName, formatCost, formatTime, formatTokens } from '../ui/format';
@@ -11,7 +14,7 @@ import { HandoffMenu, ReviewReturn } from './HandoffMenu';
 import { RequestCard } from './RequestCard';
 import { Timeline } from './Timeline';
 
-const PANEL_KEY = 'ia-desktop.panel';
+const PANEL_WIDTH = 480;
 
 interface Props {
   session: SessionSnapshot;
@@ -23,11 +26,9 @@ export function SessionScreen({ session, statuses }: Props) {
   const status = sessionStatus(session);
   const scroller = useRef<HTMLDivElement>(null);
   const following = useRef(true);
-  const [panel, setPanel] = useState(() => localStorage.getItem(PANEL_KEY) !== 'closed');
-  const togglePanel = () => {
-    localStorage.setItem(PANEL_KEY, panel ? 'closed' : 'open');
-    setPanel(!panel);
-  };
+  const panel = useLayout((state) => state.panel);
+  const toggle = useLayout((state) => state.toggle);
+  const [width, setWidth] = useStored('panel', PANEL_WIDTH);
 
   // Follows the conversation unless the user scrolled up to read.
   useLayoutEffect(() => {
@@ -36,11 +37,11 @@ export function SessionScreen({ session, statuses }: Props) {
   }, [items, requests, plan]);
 
   return (
-    <main className="workspace" data-panel={panel || undefined}>
+    <main className="workspace" data-panel={panel || undefined} style={{ '--panel': `${width}px` } as CSSProperties}>
       <div className="session">
         <header className="session-head">
           <h1 title={session.title}>{session.title}</h1>
-          <button className="icon-button" aria-label="Painel do projeto" aria-pressed={panel} onClick={togglePanel}>
+          <button className="icon-button" aria-label="Painel do projeto" aria-pressed={panel} onClick={() => toggle('panel')}>
             <PanelRight size={16} />
           </button>
           <p>
@@ -80,7 +81,12 @@ export function SessionScreen({ session, statuses }: Props) {
           <UsageLine session={session} usage={usage} />
         </div>
       </div>
-      {panel && <Panel session={session} />}
+      {panel && (
+        <>
+          <Splitter label="Largura do painel" side="right" keep={360} min={300} max={1100} value={width} onChange={setWidth} onReset={() => setWidth(PANEL_WIDTH)} />
+          <Panel session={session} />
+        </>
+      )}
     </main>
   );
 }

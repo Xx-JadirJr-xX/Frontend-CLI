@@ -27,8 +27,26 @@ try {
   await page.screenshot({ path: join(shots, 'settings.png') });
   await page.getByRole('button', { name: 'Nova conversa' }).click();
   assert.equal(await page.getByLabel('Esforço').inputValue(), 'high');
-  assert.deepEqual(first.errors, []);
   console.log('ok configurações');
+
+  // By keyboard and by pointer. Double-click brings the usual width back.
+  const width = () => page.locator('.sidebar').evaluate((element) => Math.round(element.getBoundingClientRect().width));
+  const line = page.getByRole('separator', { name: 'Largura da barra lateral' });
+  await line.focus();
+  await page.keyboard.press('ArrowRight');
+  assert.equal(await width(), 288);
+  const box = await line.boundingBox();
+  await page.mouse.move(box.x + 5, 400);
+  await page.mouse.down();
+  await page.mouse.move(box.x + 65, 400, { steps: 4 });
+  await page.mouse.up();
+  assert.equal(await width(), 348);
+  await page.getByRole('button', { name: 'Barra lateral' }).click();
+  assert.equal(await page.locator('.sidebar').count(), 0);
+  await page.getByRole('button', { name: 'Barra lateral' }).click();
+  assert.equal(await width(), 348);
+  assert.deepEqual(first.errors, []);
+  console.log('ok painéis ajustáveis');
 } catch (error) {
   await first.page.screenshot({ path: join(shots, 'shell-failure.png') });
   throw error;
@@ -41,7 +59,10 @@ try {
   second.page.setDefaultTimeout(60_000);
   assert.equal(await colorScheme(second.page), true);
   await second.page.waitForFunction(() => getComputedStyle(document.body).fontSize === '15px');
-  console.log('ok configurações depois de reabrir');
+  assert.equal(await second.page.locator('.sidebar').evaluate((element) => Math.round(element.getBoundingClientRect().width)), 348);
+  await second.page.getByRole('separator', { name: 'Largura da barra lateral' }).dblclick();
+  assert.equal(await second.page.locator('.sidebar').evaluate((element) => Math.round(element.getBoundingClientRect().width)), 264);
+  console.log('ok configurações e larguras depois de reabrir');
 } finally {
   await second.close();
 }

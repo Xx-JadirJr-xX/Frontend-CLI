@@ -36,10 +36,40 @@
 
 .shell {
   display: grid;
-  grid-template-columns: 264px minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
   min-height: 0;
   border-top: 1px solid var(--line);
   background: var(--bg);
+}
+
+.shell[data-sidebar] {
+  /* Never takes so much that the conversation is left without room. */
+  grid-template-columns: min(var(--sidebar), 40vw) 0 minmax(0, 1fr);
+}
+
+/* Has no width of its own: it lies over the border between the two areas. */
+.splitter {
+  position: relative;
+  z-index: 2;
+  width: 9px;
+  margin-left: -5px;
+  cursor: col-resize;
+  touch-action: none;
+}
+
+.splitter::after {
+  position: absolute;
+  inset: 0 4px;
+  background: transparent;
+  content: '';
+}
+
+.splitter:is(:hover, :active, :focus-visible)::after {
+  background: var(--accent);
+}
+
+.splitter:focus-visible {
+  outline: 0;
 }
 
 .shell > main {
@@ -298,14 +328,14 @@ b[data-provider] {
 .new-session {
   display: grid;
   align-content: center;
-  justify-content: center;
+  justify-items: center;
   padding: 32px;
 }
 
 .new-session form {
   display: grid;
   gap: 14px;
-  width: min(680px, calc(100vw - 328px));
+  width: min(680px, 100%);
 }
 
 .new-session h1 {
