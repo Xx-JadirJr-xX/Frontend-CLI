@@ -203,7 +203,7 @@ function InstructionList({ cwd }: { cwd: string | null }) {
 }
 
 function InstructionFile({ file }: { file: OpenInstructions }) {
-  const { provider, scope, path, text, draft, disk, readOnly } = file;
+  const { provider, scope, path, text, draft, disk, readOnly, problem } = file;
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const changed = isDirty(file);
@@ -226,11 +226,16 @@ function InstructionFile({ file }: { file: OpenInstructions }) {
       <summary>
         <h3 data-provider={provider}>{PROVIDERS[provider].name}</h3>
         <span>{scope === 'user' ? 'Em todos os projetos' : 'Só neste projeto'}</span>
-        <span className="muted">{text === null ? 'ainda não existe' : text.split('\n').length === 1 ? '1 linha' : `${text.split('\n').length} linhas`}</span>
+        <span className="muted">{problem ? 'não pôde ser aberto' : text === null ? 'ainda não existe' : text.split('\n').length === 1 ? '1 linha' : `${text.split('\n').length} linhas`}</span>
         {changed && <span className="unsaved" role="img" aria-label="Não salvo" />}
       </summary>
       <code className="muted">{path}</code>
-      {readOnly && <p className="hint">Só leitura: o arquivo está em outra codificação, e salvar aqui estragaria os acentos.</p>}
+      {problem && (
+        <p className="error" role="alert">
+          {problem}
+        </p>
+      )}
+      {readOnly && !problem && <p className="hint">Só leitura: o arquivo está em outra codificação, e salvar aqui estragaria os acentos.</p>}
       {disk && (
         <div className="git-notice" data-tone="warn" role="alert">
           <span>Este arquivo mudou no disco enquanto você o editava.</span>
@@ -242,15 +247,20 @@ function InstructionFile({ file }: { file: OpenInstructions }) {
           </button>
         </div>
       )}
-      <textarea className="field mono" aria-label={label} rows={12} spellCheck={false} readOnly={readOnly} value={draft} onChange={(event) => write(path, event.target.value)} />
+      {/* What was written before the problem came up stays in sight. */}
+      {(!problem || changed) && (
+        <textarea className="field mono" aria-label={label} rows={12} spellCheck={false} readOnly={readOnly} value={draft} onChange={(event) => write(path, event.target.value)} />
+      )}
       {error && (
         <p className="error" role="alert">
           {error}
         </p>
       )}
-      <button className="button" data-kind="primary" disabled={!changed || saving || readOnly || disk !== null} onClick={() => void run(saveInstructions(path))}>
-        {text === null ? 'Criar arquivo' : 'Salvar'}
-      </button>
+      {(!problem || changed) && (
+        <button className="button" data-kind="primary" disabled={!changed || saving || readOnly || disk !== null || problem !== null} onClick={() => void run(saveInstructions(path))}>
+          {text === null ? 'Criar arquivo' : 'Salvar'}
+        </button>
+      )}
     </details>
   );
 }

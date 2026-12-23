@@ -25,7 +25,7 @@ describe('mensagens não enviadas', () => {
 });
 
 describe('instruções abertas', () => {
-  const read = (text: string | null) => ({ provider: 'claude' as const, scope: 'project' as const, path: 'p', text, readOnly: false });
+  const read = (text: string | null) => ({ provider: 'claude' as const, scope: 'project' as const, path: 'p', text, readOnly: false, problem: null });
   it('não perdem de vista de onde o usuário partiu', () => {
     const open = refresh(undefined, read('um\r\n'), 'c');
     expect(open.draft).toBe('um\n');
@@ -34,6 +34,8 @@ describe('instruções abertas', () => {
     // Changed on both sides: the next save is still compared with the first one.
     expect(refresh({ ...open, draft: 'meu' }, read('dois'), 'c')).toMatchObject({ text: 'um\r\n', draft: 'meu', disk: { text: 'dois' } });
     expect(refresh({ ...open, draft: 'meu' }, read('um\r\n'), 'c')).toMatchObject({ draft: 'meu', disk: null });
+    // It became impossible to read: what was written stays.
+    expect(refresh({ ...open, draft: 'meu' }, { ...read(null), problem: 'link' }, 'c')).toMatchObject({ text: 'um\r\n', draft: 'meu', problem: 'link' });
   });
 });
 

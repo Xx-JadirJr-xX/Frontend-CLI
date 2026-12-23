@@ -1,6 +1,6 @@
 // What the user wrote and did not send or save is never lost without a word.
 import assert from 'node:assert/strict';
-import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fakeProfile } from './fake-clis.mjs';
@@ -122,6 +122,14 @@ try {
   assert.ok(await text.isVisible());
   // With the line endings the file had.
   assert.equal(readFileSync(file, 'utf8'), 'minha\r\nlinha dois\r\n');
+  // A link that leads out of the project is refused, and the others are still there.
+  symlinkSync(tmpdir(), join(projects[1], 'CLAUDE.md'), 'junction');
+  await page.getByLabel('Projeto', { exact: true }).selectOption({ value: projects[1] });
+  const refused = page.locator('details', { hasText: 'não pôde ser aberto' });
+  await refused.locator('summary').click();
+  await refused.getByText('é um link para fora da pasta do projeto').waitFor();
+  assert.equal(await page.locator('details:has(textarea)').count(), 3);
+  await page.screenshot({ path: join(shots, 'instructions-link.png') });
   assert.deepEqual(first.errors, []);
   console.log('ok instruções');
   await page.waitForTimeout(500);

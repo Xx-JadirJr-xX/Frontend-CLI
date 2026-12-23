@@ -17,6 +17,7 @@ export const isDirty = ({ draft, text }: Pick<OpenInstructions, 'draft' | 'text'
 export function refresh(open: OpenInstructions | undefined, read: Instructions, cwd: string | null): OpenInstructions {
   const fresh = { ...read, cwd, draft: plain(read.text), disk: null };
   if (!open || !isDirty(open) || open.draft === fresh.draft) return fresh;
+  if (read.problem) return { ...open, problem: read.problem };
   // `text` stays what the user started from: it is what the next save is compared with.
-  return { ...open, disk: open.text === read.text ? null : { text: read.text } };
+  return { ...open, problem: null, disk: open.text === read.text ? null : { text: read.text } };
 }

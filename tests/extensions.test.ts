@@ -36,6 +36,12 @@ describe('servidores MCP', () => {
     expect(hidden('node a.js "Server=x;Password=abc;Port=1"')).toBe('node a.js "Server=x;Password=•••;Port=1"');
     // Some services put the key in the address itself.
     expect(hidden('https://a.com/mcp/Zx9kQ2mV7bN4tR8wY1cD/sse')).toBe('https://a.com/mcp/•••/sse');
+    // An option of one letter does not say whether it is a key.
+    expect(hidden('npx -y servidor -k abc -p 8080 fim')).toBe('npx -y servidor -k ••• -p 8080 fim');
+    expect(hidden('node a.js -kabc123 -k "abc" -v')).toBe('node a.js -k••• -k ••• -v');
+    const docker = 'docker run -i --rm -v C:\\dados:/d ghcr.io/github/servidor';
+    expect(hidden(docker)).toBe(docker);
+    expect(hidden('python -m servidor -c ./config.json')).toBe('python -m servidor -c ./config.json');
     // What identifies the server stays.
     const plain = 'cmd /c npx -y @modelcontextprotocol/server-filesystem@2025.1.14 C:\\Meus\\projetos --porta=8080 http://auth.a.com:3000/mcp';
     expect(hidden(plain)).toBe(plain);
@@ -80,7 +86,13 @@ describe('instruções', () => {
     const outside = mkdtempSync(join(tmpdir(), 'ia-desktop-fora-'));
     // A junction, which unlike a link to a file needs no special right on Windows.
     symlinkSync(outside, join(dir, 'AGENTS.md'), 'junction');
-    expect(() => readInstructions(dir)).toThrow('link para fora');
+    // Only that one shows the problem.
+    expect(readInstructions(dir).map(({ provider, scope, problem }) => [provider, scope, problem])).toEqual([
+      ['claude', 'user', null],
+      ['claude', 'project', null],
+      ['codex', 'user', null],
+      ['codex', 'project', 'AGENTS.md é um link para fora da pasta do projeto.'],
+    ]);
     rmSync(outside, { recursive: true, force: true });
     expect(() => writeInstructions('codex', dir, null, 'novo')).toThrow('link para fora');
   });
