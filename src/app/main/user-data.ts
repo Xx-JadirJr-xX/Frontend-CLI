@@ -11,7 +11,9 @@ const FORMER_NAME = 'IA Desktop';
  */
 export function dataFolder(appData: string, current: string, exists: (path: string) => boolean = existsSync): string {
   const former = join(appData, FORMER_NAME);
-  return exists(join(former, 'ia-desktop.db')) ? former : current;
+  const used = (folder: string) => exists(join(folder, 'ia-desktop.db'));
+  // Opening the old version once more must not hide what was done in this one.
+  return !used(current) && used(former) ? former : current;
 }
 
 /** Has to come before anything asks for the folder. One given on the command line is respected. */

@@ -14,7 +14,7 @@ export function TerminalTab({ sessionId, cwd }: { sessionId: string; cwd: string
     if (!terminal.element) terminal.open(element);
     const observer = new ResizeObserver(() => fit.fit());
     observer.observe(container.current!);
-    if (focusAsked()) terminal.focus();
+    if (focusAsked('terminal')) terminal.focus();
     return () => {
       observer.disconnect();
       element.remove();

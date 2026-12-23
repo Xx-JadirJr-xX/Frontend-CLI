@@ -16,7 +16,7 @@ export function SearchTab({ session }: { session: SessionSnapshot }) {
   const marker = workMarker(session);
   const field = useRef<HTMLInputElement>(null);
   useEffect(() => {
-    if (focusAsked()) field.current?.focus();
+    if (focusAsked('search')) field.current?.focus();
   }, []);
   const [options, setOptions] = useState({ ...remembered });
   const [found, setFound] = useState<{ for: string; result: TextSearchResult } | null>(null);

@@ -41,7 +41,7 @@ export const useLayout = create<Layout>()((set, get) => ({
   },
   openTab(tab) {
     const showing = get().panel && get().tab === tab;
-    if (!showing) askFocus();
+    if (!showing) askFocus(tab);
     set({ tab });
     if (showing || !get().panel) get().toggle('panel');
   },

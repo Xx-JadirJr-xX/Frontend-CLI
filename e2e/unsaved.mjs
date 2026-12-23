@@ -59,7 +59,18 @@ try {
     await page.waitForTimeout(300);
     assert.ok(await focused(field(page)), 'a busca não tira o foco da mensagem');
   }
-  console.log('ok foco na mensagem');
+  // Along the tabs with the arrows, the caret stays on them.
+  await page.getByRole('tab', { name: 'Uso' }).click();
+  await page.keyboard.press('ArrowLeft');
+  await page.keyboard.press('ArrowLeft');
+  await page.locator('.xterm').waitFor();
+  await page.keyboard.press('ArrowLeft');
+  assert.equal(await page.evaluate(() => document.activeElement?.id), 'tab-search');
+  await page.getByRole('tab', { name: 'Buscar' }).click();
+  await page.getByRole('tab', { name: 'Terminal' }).click();
+  await page.waitForFunction(() => document.activeElement?.closest('.xterm'));
+  await page.getByRole('tab', { name: 'Arquivos' }).click();
+  console.log('ok foco na mensagem e no painel');
 
   // Two sides, closing one from another screen.
   await page.locator('.project li', { hasText: 'Tarefa 1' }).hover();

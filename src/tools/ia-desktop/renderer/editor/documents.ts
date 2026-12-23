@@ -107,7 +107,7 @@ function dispatch(key: string, spec: TransactionSpec): void {
 export function mount(key: string, parent: HTMLElement): () => void {
   const view = new EditorView({ state: documents.get(key)!.state, parent });
   mounted = { key, view };
-  if (focusAsked()) view.focus();
+  if (focusAsked('files')) view.focus();
   return () => {
     view.destroy();
     if (mounted?.view === view) mounted = null;
@@ -149,7 +149,7 @@ export async function openFile(cwd: string, path: string, line?: number): Promis
 }
 
 export function show(cwd: string, key: string | null): void {
-  askFocus();
+  askFocus('files');
   useEditor.setState(({ active }) => ({ active: { ...active, [cwd.toLowerCase()]: key } }));
 }
 

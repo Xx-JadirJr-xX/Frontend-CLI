@@ -1,7 +1,7 @@
 import type { KeyboardEvent } from 'react';
 import type { SessionSnapshot } from '@platform/shared/session';
 import { PANEL_TABS, useLayout, type PanelTab } from '../shell/layout';
-import { askFocus } from '../shell/focusRequest';
+import { askFocus, forgetFocus } from '../shell/focusRequest';
 import { ChangesTab } from './ChangesTab';
 import { FilesTab } from './FilesTab';
 import { PreviewTab } from './PreviewTab';
@@ -18,6 +18,8 @@ export function Panel({ session }: { session: SessionSnapshot }) {
     const step = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0;
     if (!step) return;
     const next = ORDER[(ORDER.indexOf(tab) + step + ORDER.length) % ORDER.length]!;
+    // The arrows go along the tabs, and the caret stays on them.
+    forgetFocus();
     setTab(next);
     document.getElementById(`tab-${next}`)?.focus();
   };
@@ -33,7 +35,7 @@ export function Panel({ session }: { session: SessionSnapshot }) {
             aria-controls="panel-body"
             tabIndex={tab === id ? 0 : -1}
             onClick={() => {
-              askFocus();
+              askFocus(id);
               setTab(id);
             }}
           >
