@@ -1,6 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { crc32, deflateSync } from 'node:zlib';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { isReady, type ProviderId } from '@platform/shared/provider';
 import type { PermissionLevel, SessionSnapshot, TimelineItem } from '@platform/shared/session';
@@ -18,6 +19,23 @@ const start = async (provider: ProviderId, permission: PermissionLevel, prompt: 
   return { id, cwd };
 };
 const transcript = (id: string) => JSON.stringify(snapshot(id).items, null, 1);
+
+/** A picture of a single colour, 64 pixels wide. */
+function square(...colour: [number, number, number]): Buffer {
+  const chunk = (type: string, data: Buffer) => {
+    const body = Buffer.concat([Buffer.from(type, 'latin1'), data]);
+    const [length, sum] = [Buffer.alloc(4), Buffer.alloc(4)];
+    length.writeUInt32BE(data.length);
+    sum.writeUInt32BE(crc32(body));
+    return Buffer.concat([length, body, sum]);
+  };
+  const header = Buffer.alloc(13);
+  header.writeUInt32BE(64, 0);
+  header.writeUInt32BE(64, 4);
+  header.set([8, 2], 8);
+  const row = Buffer.from([0, ...Array.from({ length: 64 }, () => colour).flat()]);
+  return Buffer.concat([Buffer.from('89504e470d0a1a0a', 'hex'), chunk('IHDR', header), chunk('IDAT', deflateSync(Buffer.concat(Array.from({ length: 64 }, () => row)))), chunk('IEND', Buffer.alloc(0))]);
+}
 
 const ready: Partial<Record<ProviderId, boolean>> = {};
 beforeAll(async () => {
@@ -55,8 +73,8 @@ describe.concurrent.each(['claude', 'codex'] as const)('%s', (provider) => {
     if (!ready[provider]) context.skip('CLI sem login');
     const cwd = project();
     dirs.push(cwd);
-    const image = await new Attachments(join(cwd, 'anexos')).addFile(join(process.cwd(), 'build', 'icon.png'));
-    const prompt = 'Que cor tem o colchete do lado esquerdo desta imagem? Responda só a cor, sem usar ferramentas.';
+    const image = await new Attachments(join(cwd, 'anexos')).addImage('cor.png', square(255, 140, 0));
+    const prompt = 'Que cor tem esta imagem? Responda só a cor, sem usar ferramentas.';
     const settings = { ...CHEAP[provider], permission: 'plan' as const };
     const { id } = await manager.create({ provider, cwd, project: cwd, worktree: null, origin: null, attachments: [image], settings, prompt });
     await finish(id);
