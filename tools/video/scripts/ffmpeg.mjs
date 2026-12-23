@@ -91,7 +91,12 @@ async function extract(file, target) {
  * the folder is: Vite puts this file inside its configuration, and it no longer knows its own place.
  */
 export async function ensureFfmpeg(folder = HERE) {
-  if (hasFfmpeg(folder)) return;
+  if (hasFfmpeg(folder)) {
+    // The programs are the same, but what is said about them may have changed since.
+    const notice = join(folder, 'LEIA-ME.txt');
+    if (!existsSync(notice) || readFileSync(notice, 'utf8') !== NOTICE) await writeFile(notice, NOTICE);
+    return;
+  }
   console.log(`Baixando o FFmpeg ${SOURCE.version} (${Math.round(SOURCE.size / 1_000_000)} MB)...`);
   const partial = `${folder}.parcial-${randomBytes(4).toString('hex')}`;
   try {
