@@ -42,6 +42,8 @@ export interface AnswerFacts extends Participant {
   /** Milliseconds, and those until the first word. */
   took: number | null;
   firstWord: number | null;
+  /** Only while it is running, to count the time on the screen. Not kept. */
+  startedAt?: number;
 }
 
 export interface Answer extends AnswerFacts {
@@ -135,7 +137,8 @@ export function titleOf(prompt: string): string {
 
 export const STATUS_NAMES: Record<AnswerStatus, string> = { running: 'Respondendo', done: 'Concluída', failed: 'Falhou', stopped: 'Parada' };
 
-export const isJudgeable = ({ answers }: { answers: AnswerFacts[] }): boolean => answers.filter(({ status }) => status === 'done').length >= 2;
+/** Only once nobody is still answering: whoever finished later would have lost without being read. */
+export const isJudgeable = ({ answers }: { answers: AnswerFacts[] }): boolean => answers.every(({ status }) => status !== 'running') && answers.filter(({ status }) => status === 'done').length >= 2;
 
 /** How many questions go to each account, before any is made. */
 export function questionsByAccount(participants: Participant[]): { provider: ProviderId; count: number }[] {

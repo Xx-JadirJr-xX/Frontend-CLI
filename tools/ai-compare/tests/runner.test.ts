@@ -141,6 +141,12 @@ describe('o voto', () => {
     expect(() => runner.setVerdict(id, { winner: 'de fora', note: '' })).toThrow('completa');
     runner.setVerdict(id, { winner: answers[2]!.id, note: 'Mais direta' });
     expect(store.get(id).verdict).toEqual({ winner: answers[2]!.id, note: 'Mais direta' });
+    const early = await start([quick, slow, claude]);
+    await expect.poll(() => runner.get(early.id).answers.map(({ status }) => status)).toEqual(['done', 'running', 'done']);
+    // Whoever is still answering would lose without being read.
+    expect(() => runner.setVerdict(early.id, { winner: early.answers[0]!.id, note: '' })).toThrow('todos precisam ter terminado');
+    runner.stop(null);
+    await free();
     const alone = await start([quick, broken]);
     await free();
     expect(() => runner.setVerdict(alone.id, { winner: 'tie', note: '' })).toThrow('duas respostas');

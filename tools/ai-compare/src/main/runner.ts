@@ -138,7 +138,7 @@ export class Runner {
   setVerdict(id: string, verdict: Verdict): void {
     const { answers } = this.get(id);
     if (verdict.winner !== null) {
-      if (!isJudgeable({ answers })) throw new Error('São precisas pelo menos duas respostas completas para escolher.');
+      if (!isJudgeable({ answers })) throw new Error('Para escolher, todos precisam ter terminado, com pelo menos duas respostas completas.');
       if (verdict.winner !== TIE && !answers.some((answer) => answer.id === verdict.winner && answer.status === 'done')) throw new Error('Só uma resposta completa pode ser a melhor.');
     }
     this.services.store.setVerdict(id, verdict);
@@ -191,6 +191,7 @@ export class Runner {
 
   private async askAll(comparison: Comparison, answers: Answer[], places: { cwd: string; files: Attachment[] }[]): Promise<void> {
     await Promise.all(answers.map((answer, index) => this.askOne(comparison, answer, places[index]!)));
+    if (this.closed) return;
     const done = answers.filter(({ status }) => status === 'done').length;
     this.services.onFinished?.(comparison.id, done === 1 ? '1 resposta completa' : `${done} respostas completas`);
   }
@@ -200,6 +201,7 @@ export class Runner {
     const control = new AbortController();
     this.work!.stops.set(answer.id, control);
     const started = Date.now();
+    answer.startedAt = started;
     broadcast({ type: 'answer', comparison, answer: { ...answer } });
     let shown = '';
     let timer: NodeJS.Timeout | null = null;
@@ -236,10 +238,10 @@ export class Runner {
     };
     const asking = stoppable(control.signal, ask(providers[answer.provider], { cwd, prompt, attachments: files, settings: settingsOf(answer), onText, signal: control.signal }));
     try {
-      const { text, usage, took, error } = await asking.answer;
+      const { text, usage, error } = await asking.answer;
       if (error) finish({ status: 'failed', text, error });
       else if (!text) finish({ status: 'failed', error: 'A IA terminou sem responder nada.' });
-      else finish({ status: 'done', text, spent: spentOf(usage), took });
+      else finish({ status: 'done', text, spent: spentOf(usage) });
     } catch (error) {
       finish(control.signal.aborted ? { status: 'stopped' } : { status: 'failed', error: messageOf(error) });
     }
