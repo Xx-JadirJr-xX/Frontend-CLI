@@ -1,7 +1,7 @@
 {
   "name": "dev-workstation",
   "productName": "Dev Workstation",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "description": "A estação de trabalho do desenvolvedor: várias ferramentas em um programa, começando pelo Claude Code e o Codex",
   "main": "out/main/index.js",
