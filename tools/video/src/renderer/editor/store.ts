@@ -46,6 +46,8 @@ export const useEditor = create<State>()(() => CLOSED);
 const { getState: get, setState: set } = useEditor;
 
 let lastChange = { what: '', at: 0 };
+/** How many times in a row the project could not be written. */
+let failures = 0;
 let timer: ReturnType<typeof setTimeout> | undefined;
 
 function later(wait: number): void {
@@ -53,24 +55,33 @@ function later(wait: number): void {
   timer = setTimeout(() => void flush(), wait);
 }
 
-/** Writes what is not written yet. Resolves to whether everything is safe. */
-export async function flush(): Promise<boolean> {
+/**
+ * Writes what is not written yet. Resolves to whether everything is safe. What was not written stays
+ * here and is tried again. `asked` when the user waits for it, and has to know at once if it fails.
+ */
+export async function flush(asked = false): Promise<boolean> {
   clearTimeout(timer);
   const { project, saving } = get();
   if (!project || saving === 'saved') return true;
   try {
     await window.app.saveProject(project);
   } catch (error) {
-    if (get().saving !== 'failed') tell(`O projeto não foi salvo: ${errorText(error)} Vou continuar tentando.`, 'error');
-    set({ saving: 'failed' });
+    failures += 1;
+    // Another program may have had the file only for a moment. Twice in a row, it is not that.
+    if (asked || failures > 1) {
+      if (asked || get().saving !== 'failed') tell(`O projeto não foi salvo: ${errorText(error)} O que você fez continua aqui, e vou continuar tentando.`, 'error');
+      set({ saving: 'failed' });
+    }
     later(TRY_AGAIN);
     return false;
   }
+  failures = 0;
+  if (get().saving === 'failed') tell('O projeto foi salvo.');
   // Something else may have changed in the meantime.
   if (get().project === project) {
     set({ saving: 'saved' });
     reportUnsaved('video', 0);
-  }
+  } else set({ saving: 'pending' });
   return true;
 }
 
@@ -174,7 +185,7 @@ export async function openProject(id: string): Promise<void> {
 
 export async function findMissing(id: string): Promise<void> {
   const { project } = get();
-  if (!project || !(await flush())) return;
+  if (!project || !(await flush(true))) return;
   const found = await window.app.findMedia(project.id, id);
   if (!found || get().project?.id !== project.id) return;
   // Only where the files are. The cuts on the screen can be newer than the ones that were written.
@@ -186,7 +197,7 @@ export async function closeProject(): Promise<boolean> {
   if (!get().project) return true;
   set({ playing: false });
   // Again if something changed while it was being written.
-  while (get().saving !== 'saved') if (!(await flush())) return false;
+  while (get().saving !== 'saved') if (!(await flush(true))) return false;
   void window.app.releasePreviews().catch(console.warn);
   set(CLOSED);
   return true;

@@ -6,6 +6,7 @@ import { mkdir, rename, rm, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { Readable, Transform } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
+import { setTimeout as sleep } from 'node:timers/promises';
 import { pathToFileURL } from 'node:url';
 
 const VERSION = '9.1';
@@ -108,13 +109,22 @@ export async function ensureFfmpeg(folder = HERE) {
     await writeFile(join(partial, STAMP), JSON.stringify(SOURCE, null, 2));
     // Another run may have finished first, and its programs may already be in use.
     if (hasFfmpeg(folder)) return;
-    await rm(folder, { recursive: true, force: true });
-    await rename(partial, folder);
+    await rm(folder, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+    // An antivirus looks at new programs, and holds them while it does.
+    for (let left = 20; ; left -= 1) {
+      try {
+        await rename(partial, folder);
+        break;
+      } catch (error) {
+        if (!left || !['EPERM', 'EACCES', 'EBUSY'].includes(error.code)) throw error;
+        await sleep(250);
+      }
+    }
   } catch (error) {
     if (hasFfmpeg(folder)) return;
     throw new Error(`Não foi possível preparar o FFmpeg: ${error.message}. Sem ele a ferramenta Vídeo não funciona e não pode ser empacotada. Tente de novo com: node tools/video/scripts/ffmpeg.mjs`, { cause: error });
   } finally {
-    await rm(partial, { recursive: true, force: true });
+    await rm(partial, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
   }
 }
 

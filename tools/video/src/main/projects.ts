@@ -1,11 +1,12 @@
 import { existsSync } from 'node:fs';
-import { mkdir, readdir, readFile, rename, stat, writeFile } from 'node:fs/promises';
+import { mkdir, readdir, readFile, rename, stat } from 'node:fs/promises';
 import { basename, dirname, join } from 'node:path';
 import { z } from 'zod';
 import { durationOf, mediaOf } from '@tool/shared/edit';
 import type { MediaInfo } from '@tool/shared/media';
 import type { OpenProject, Project, ProjectSummary } from '@tool/shared/project';
 import { probe } from './ffmpeg/probe';
+import { patiently, writeWhole } from './files';
 import type { Ffmpeg } from './ffmpeg/run';
 import type { Known, Library } from './media/library';
 import * as valid from './validation';
@@ -22,6 +23,8 @@ export class Projects {
     private readonly folder: string,
     private readonly library: Library,
     private readonly ffmpeg: Ffmpeg,
+    /** Only the tests give another. */
+    private readonly move: typeof rename = rename,
   ) {}
 
   async list(): Promise<ProjectSummary[]> {
@@ -98,7 +101,7 @@ export class Projects {
   }
 
   private async read(path: string): Promise<ProjectFile> {
-    return file.parse(JSON.parse(await readFile(path, 'utf8')));
+    return file.parse(JSON.parse(await patiently(() => readFile(path, 'utf8'))));
   }
 
   /** One change of the files after the other. */
@@ -111,8 +114,7 @@ export class Projects {
   private async put(content: ProjectFile): Promise<void> {
     const path = this.pathOf(content.project.id);
     await mkdir(this.folder, { recursive: true });
-    await writeFile(`${path}.tmp`, JSON.stringify(content));
-    await rename(`${path}.tmp`, path);
+    await writeWhole(path, JSON.stringify(content), this.move);
   }
 }
 

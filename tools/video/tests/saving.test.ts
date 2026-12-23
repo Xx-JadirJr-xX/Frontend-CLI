@@ -10,6 +10,7 @@ const app = {
   saveProject: (project: Project) => new Promise<void>((done, fail) => saves.push({ project, done, fail })),
 };
 vi.stubGlobal('window', { app });
+const { useNotice } = await import('@platform/renderer/notices');
 const { change, closeProject, flush, newProject, redo, setSoundtrack, undo, useEditor } = await import('@tool/renderer/editor/store');
 
 const rename = (name: string) => change((project) => ({ ...project, name }));
@@ -20,6 +21,7 @@ describe('salvamento do projeto', () => {
   beforeEach(async () => {
     saves.length = 0;
     useEditor.setState({ project: null, saving: 'saved' });
+    useNotice.setState({ notice: null });
     newProject();
     await turn();
   });
@@ -50,6 +52,40 @@ describe('salvamento do projeto', () => {
     saves[1]!.done();
     expect(await again).toBe(true);
     expect(app.setUnsavedFiles).toHaveBeenLastCalledWith(0);
+  });
+
+  it('uma falha passageira não incomoda, e a mudança é gravada depois', async () => {
+    rename('um');
+    const first = flush();
+    saves[0]!.fail(new Error('preso'));
+    expect(await first).toBe(false);
+    expect(state()).toMatchObject({ saving: 'pending', project: { name: 'um' } });
+    expect(useNotice.getState().notice).toBeNull();
+    // Closing the window now still asks.
+    expect(app.setUnsavedFiles).toHaveBeenLastCalledWith(1);
+    const second = flush();
+    saves[1]!.done();
+    expect(await second).toBe(true);
+    expect(saves[1]!.project.name).toBe('um');
+    expect(state().saving).toBe('saved');
+    expect(useNotice.getState().notice).toBeNull();
+  });
+
+  it('avisa quando continua sem conseguir, uma vez, e de novo quando consegue', async () => {
+    rename('um');
+    for (const index of [0, 1, 2]) {
+      const trying = flush();
+      saves[index]!.fail(new Error('preso'));
+      await trying;
+      expect(useNotice.getState().notice?.tone ?? null).toBe(index === 1 ? 'error' : null);
+      useNotice.setState({ notice: null });
+    }
+    expect(state()).toMatchObject({ saving: 'failed', project: { name: 'um' } });
+    const last = flush();
+    saves[3]!.done();
+    await last;
+    expect(state().saving).toBe('saved');
+    expect(useNotice.getState().notice?.text).toBe('O projeto foi salvo.');
   });
 
   it('uma trilha nova começa do começo dela, com o volume que já estava', () => {

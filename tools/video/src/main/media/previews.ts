@@ -7,6 +7,7 @@ import { mediaUrl, playsAsItIs, type Strip } from '@tool/shared/media';
 import { encodeArgs, processor, type Encoder, type Encoders } from '../ffmpeg/encoders';
 import { number, TO_SDR } from '../ffmpeg/filters';
 import type { Ffmpeg } from '../ffmpeg/run';
+import { patiently } from '../files';
 import { checkRoom } from '../jobs/disk';
 import type { Known, Library } from './library';
 
@@ -99,7 +100,7 @@ export class Previews {
         try {
           await mkdir(this.folder, { recursive: true });
           await make(partial);
-          await rename(partial, target);
+          await patiently(() => rename(partial, target));
           void this.tidy(false).catch(console.error);
           return target;
         } finally {

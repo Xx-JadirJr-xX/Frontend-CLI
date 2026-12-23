@@ -1,9 +1,9 @@
 import { randomBytes } from 'node:crypto';
-import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { link, mkdir, open, rename, rm, stat, unlink } from 'node:fs/promises';
-import { basename, join } from 'node:path';
-import { setTimeout as sleep } from 'node:timers/promises';
+import { basename, dirname, join } from 'node:path';
 import { z } from 'zod';
+import { patiently, writeWhole } from '../files';
 
 const NAME = /\.parcial-[0-9a-f]{8}$/;
 
@@ -14,7 +14,11 @@ const NAME = /\.parcial-[0-9a-f]{8}$/;
 export class Partials {
   private readonly open = new Set<string>();
 
-  constructor(private readonly file: string) {}
+  constructor(
+    private readonly file: string,
+    /** Only the tests give another. */
+    private readonly move: typeof rename = rename,
+  ) {}
 
   /** What an earlier run left. Only folders with the name that this class gives are removed. */
   async removeLeftovers(): Promise<void> {
@@ -25,14 +29,14 @@ export class Partials {
       // There was none.
     }
     for (const folder of left) if (NAME.test(basename(folder))) await this.remove(folder);
-    this.write();
+    await this.write();
   }
 
   async create(place: string, name: string): Promise<string> {
     const folder = join(place, `${name.slice(0, 40).trim()}.parcial-${randomBytes(4).toString('hex')}`);
     // First on the list, then on the disk.
     this.open.add(folder);
-    this.write();
+    await this.write();
     await mkdir(folder);
     return folder;
   }
@@ -45,13 +49,17 @@ export class Partials {
     );
     if (gone) this.open.delete(folder);
     else this.open.add(folder);
-    this.write();
+    await this.write();
   }
 
-  private write(): void {
-    mkdirSync(join(this.file, '..'), { recursive: true });
-    writeFileSync(`${this.file}.tmp`, JSON.stringify([...this.open]));
-    renameSync(`${this.file}.tmp`, this.file);
+  /** The list only matters after a crash, so a video is not lost for it. */
+  private async write(): Promise<void> {
+    try {
+      await mkdir(dirname(this.file), { recursive: true });
+      await writeWhole(this.file, JSON.stringify([...this.open]), this.move);
+    } catch (error) {
+      console.error('The list of partial folders was not written.', error);
+    }
   }
 }
 
@@ -70,23 +78,18 @@ export async function publish(file: string, folder: string, name: string, extens
     }
     try {
       // There, the name is taken first by an empty file, for the instant until the finished one replaces it.
-      await (await open(target, 'wx')).close();
+      await patiently(async () => (await open(target, 'wx')).close());
     } catch (error) {
       if ((error as NodeJS.ErrnoException).code === 'EEXIST') continue;
       throw error;
     }
-    for (let left = 10; ; left -= 1) {
-      try {
-        await rename(file, target);
-        return target;
-      } catch (error) {
-        if (!left) {
-          // Still the empty one from above.
-          if ((await stat(target)).size === 0) await rm(target, { force: true });
-          throw error;
-        }
-        await sleep(100);
-      }
+    try {
+      await patiently(() => rename(file, target));
+      return target;
+    } catch (error) {
+      // Still the empty one from above.
+      if ((await stat(target)).size === 0) await rm(target, { force: true });
+      throw error;
     }
   }
 }

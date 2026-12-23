@@ -42,7 +42,7 @@ export function videoApi({ window, library, previews, queue, projects, preferenc
     outputFolder: async () => preferences.outputFolder,
     async chooseOutputFolder() {
       const [folder] = await ask({ title: 'Onde salvar os vídeos prontos', properties: ['openDirectory', 'createDirectory'] });
-      if (folder) preferences.setOutputFolder(folder);
+      if (folder) await preferences.setOutputFolder(folder);
       return preferences.outputFolder;
     },
     clearOutputFolder: async () => preferences.setOutputFolder(null),

@@ -1,5 +1,6 @@
-import { readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { z } from 'zod';
+import { writeWhole } from './files';
 
 const shape = z.object({ outputFolder: z.string().nullable().default(null) });
 
@@ -20,9 +21,8 @@ export class Preferences {
     return this.value.outputFolder;
   }
 
-  setOutputFolder(outputFolder: string | null): void {
+  async setOutputFolder(outputFolder: string | null): Promise<void> {
     this.value = { ...this.value, outputFolder };
-    writeFileSync(`${this.file}.tmp`, JSON.stringify(this.value));
-    renameSync(`${this.file}.tmp`, this.file);
+    await writeWhole(this.file, JSON.stringify(this.value));
   }
 }
