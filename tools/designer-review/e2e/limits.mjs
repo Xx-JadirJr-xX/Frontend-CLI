@@ -1,10 +1,11 @@
 // What only shows up with big pages, slow servers and changes of mind.
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
-import { readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { join } from 'node:path';
-import { copyOf, open } from './helpers.mjs';
+import { setTimeout as sleep } from 'node:timers/promises';
+import { copyOf, newFolder, open } from './helpers.mjs';
 
 /** Many times longer than what Chromium can draw, and with thousands of elements. */
 const long = (color) => `<!doctype html><title>Longa</title><style>body { margin: 0; font: 14px 'Segoe UI' } li { height: 40px } ol { margin: 0; list-style: none; padding: 0 }</style>
@@ -113,10 +114,34 @@ try {
   await call('updateProject', project.id, { screens: [{ ...screen, url: `${address}/presa` }] });
   hanging.clear();
   void call('run', project.id, [screen.id], { links: false }).catch(() => {});
-  while (!hanging.size) await new Promise((done) => setTimeout(done, 50));
-  const left = app.waitForEvent('close', { timeout: 10_000 });
-  await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find((window) => window.isVisible()).close());
-  await left;
+  while (!hanging.size) await sleep(50);
+  const isShown = () => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().some((window) => window.isVisible()));
+  while (!(await isShown())) await sleep(50);
+  // The program writes down when it quit, because by then nobody can ask it anything.
+  const quitAt = join(newFolder(), 'quit.txt');
+  const pid = await app.evaluate(({ app: electron }, path) => {
+    electron.once('quit', () => process.getBuiltinModule('node:fs').writeFileSync(path, String(Date.now())));
+    return process.pid;
+  }, quitAt);
+  const asked = await app.evaluate(({ BrowserWindow }) => {
+    // After the answer, which would otherwise be lost with the program.
+    setTimeout(() => BrowserWindow.getAllWindows().find((window) => window.isVisible()).close(), 50);
+    return Date.now();
+  });
+  // What the tool answers for: no window is left, so Electron quits. A window left behind would hold it.
+  while (!existsSync(quitAt) && Date.now() - asked < 5000) await sleep(50);
+  assert.ok(existsSync(quitAt), 'O programa continuou aberto 5 s depois de fechar a janela.');
+  // From there on it is Windows that unloads the process, which takes long on a busy machine. The event
+  // of Playwright is not used: it can be missing even after the process has ended.
+  const isRunning = () => {
+    try {
+      return process.kill(pid, 0);
+    } catch {
+      return false;
+    }
+  };
+  while (isRunning() && Date.now() - asked < 45_000) await sleep(100);
+  assert.ok(!isRunning(), 'O processo não terminou em 45 s.');
   console.log('ok fechar no meio encerra o programa');
 } catch (error) {
   await failed(error, 'limits');
