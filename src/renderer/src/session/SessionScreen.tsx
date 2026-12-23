@@ -1,18 +1,24 @@
 import { Check, Circle, LoaderCircle, PanelRight } from 'lucide-react';
 import { useLayoutEffect, useRef, useState } from 'react';
 import { Panel } from '../panel/Panel';
-import { PROVIDERS } from '@shared/provider';
+import { PROVIDERS, isReady, type EnvStatus, type ProviderId } from '@shared/provider';
 import { sessionStatus, type PlanStep, type SessionSnapshot, type TokenUsage } from '@shared/session';
 import { STATUS_LABEL } from '../Sidebar';
 import { useApp } from '../store';
 import { folderName, formatCost, formatTime, formatTokens } from '../ui/format';
 import { Composer } from './Composer';
+import { HandoffMenu, ReviewReturn } from './HandoffMenu';
 import { RequestCard } from './RequestCard';
 import { Timeline } from './Timeline';
 
 const PANEL_KEY = 'dueto.panel';
 
-export function SessionScreen({ session }: { session: SessionSnapshot }) {
+interface Props {
+  session: SessionSnapshot;
+  statuses: Partial<Record<ProviderId, EnvStatus>>;
+}
+
+export function SessionScreen({ session, statuses }: Props) {
   const { items, requests, provider, cwd, plan, usage } = session;
   const status = sessionStatus(session);
   const scroller = useRef<HTMLDivElement>(null);
@@ -39,7 +45,8 @@ export function SessionScreen({ session }: { session: SessionSnapshot }) {
           </button>
           <p>
             <b data-provider={provider}>{PROVIDERS[provider].name}</b>
-            <span title={cwd}>{folderName(cwd)}</span>
+            <span title={cwd}>{folderName(session.project)}</span>
+            {session.worktree && <code title={cwd}>{session.worktree.branch}</code>}
             <span className="session-status" data-status={status} role="status">
               {STATUS_LABEL[status]}
             </span>
@@ -67,6 +74,8 @@ export function SessionScreen({ session }: { session: SessionSnapshot }) {
         </div>
         <div className="session-foot">
           {plan.length > 0 && <Plan steps={plan} />}
+          <ReviewReturn session={session} />
+          <HandoffMenu session={session} ready={isReady(statuses[provider === 'claude' ? 'codex' : 'claude'])} />
           <Composer session={session} />
           <UsageLine session={session} usage={usage} />
         </div>

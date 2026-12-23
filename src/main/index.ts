@@ -1,9 +1,10 @@
 import { join } from 'node:path';
-import { app, BrowserWindow, nativeTheme, shell } from 'electron';
+import { app, BrowserWindow, nativeTheme, Notification, shell } from 'electron';
 import { EVENT_CHANNEL, type AppEvent } from '@shared/ipc';
 import type { ProviderId } from '@shared/provider';
-import type { UsageLimit } from '@shared/session';
+import type { SessionSnapshot, SessionStatus, UsageLimit } from '@shared/session';
 import { registerIpc } from './ipc';
+import { notice } from './notifications';
 import { ClaudeProvider } from './providers/claude';
 import { CodexProvider } from './providers/codex';
 import { SessionManager } from './sessions/manager';
@@ -15,6 +16,23 @@ let window: BrowserWindow | null = null;
 
 function broadcast(event: AppEvent): void {
   if (window && !window.isDestroyed()) window.webContents.send(EVENT_CHANNEL, event);
+}
+
+/** Tells the user about a conversation only when they are not looking at the app. */
+function notify(session: SessionSnapshot, before: SessionStatus, after: SessionStatus): void {
+  if (!window || window.isFocused()) return;
+  const text = notice(session, before, after);
+  if (!text) return;
+  window.flashFrame(true);
+  if (!Notification.isSupported()) return;
+  const notification = new Notification(text);
+  notification.on('click', () => {
+    if (window?.isMinimized()) window.restore();
+    window?.show();
+    window?.focus();
+    broadcast({ type: 'show-session', sessionId: session.id });
+  });
+  notification.show();
 }
 
 /** Builds the services behind the interface and returns how to shut them down. */
@@ -33,12 +51,13 @@ function startServices(): () => Promise<void> {
     providers,
     broadcast: (sessionId, seq, event) => broadcast({ type: 'session', sessionId, seq, event }),
     recordUsage: (record) => store.recordUsage(record),
+    onStatus: notify,
   });
   const terminals = new Terminals({
     data: (id, data) => broadcast({ type: 'terminal-data', id, data }),
     exit: (id) => broadcast({ type: 'terminal-exit', id }),
   });
-  registerIpc({ window: () => window, providers, sessions, store, limits, terminals });
+  registerIpc({ window: () => window, providers, sessions, store, limits, terminals, worktreeHome: join(app.getPath('userData'), 'worktrees') });
   return async () => {
     terminals.dispose();
     await sessions.dispose();
@@ -70,6 +89,7 @@ function createWindow(): void {
     return { action: 'deny' };
   });
   window.webContents.on('will-navigate', (event) => event.preventDefault());
+  window.on('focus', () => window?.flashFrame(false));
   window.once('ready-to-show', () => window?.show());
   window.on('closed', () => (window = null));
 
@@ -85,6 +105,8 @@ if (!app.requestSingleInstanceLock()) {
     if (window?.isMinimized()) window.restore();
     window?.focus();
   });
+  // Windows needs this name to show notifications.
+  app.setAppUserModelId('br.dueto.app');
   void app.whenReady().then(() => {
     const stopServices = startServices();
     createWindow();

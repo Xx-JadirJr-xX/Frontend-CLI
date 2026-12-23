@@ -11,6 +11,7 @@ export async function listClaudeHistory(cwd: string): Promise<HistoryEntry[]> {
     nativeId: sessionId,
     title: customTitle || summary || firstPrompt || 'Sem título',
     updatedAt: lastModified,
+    cwd,
   }));
 }
 

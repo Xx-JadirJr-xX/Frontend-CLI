@@ -4,13 +4,14 @@ import { dialog, ipcMain, shell, type BrowserWindow, type IpcMainInvokeEvent } f
 import { CHANNELS, type DuetoApi } from '@shared/ipc';
 import { PROVIDER_IDS, type ProviderId } from '@shared/provider';
 import type { ModelOption, UsageLimit } from '@shared/session';
-import type { Project } from '@shared/workspace';
+import type { Project, Worktree } from '@shared/workspace';
 import type { AgentProvider } from './providers/types';
 import type { SessionManager } from './sessions/manager';
 import type { Store } from './store';
 import { listDirectory, readProjectFile } from './workspace/files';
 import { changes, fileDiff } from './workspace/git';
 import type { Terminals } from './workspace/terminals';
+import { assertRemovable, canIsolate, commitAll, countPendingCommits, createWorktree, listIgnored, mergeWorktree, removeWorktree } from './workspace/worktrees';
 import * as valid from './validation';
 
 export interface IpcContext {
@@ -20,7 +21,11 @@ export interface IpcContext {
   store: Store;
   limits: Map<ProviderId, Map<string, UsageLimit>>;
   terminals: Terminals;
+  /** Where the copies of projects are kept. */
+  worktreeHome: string;
 }
+
+const isFolder = (path: string) => stat(path).then((entry) => entry.isDirectory(), () => false);
 
 /**
  * The CLIs' own trust prompt does not appear when they run without a terminal.
@@ -54,6 +59,16 @@ export function registerIpc(context: IpcContext): void {
     if (!store.isTrusted(cwd)) throw new Error('Esta pasta não foi marcada como confiável.');
     return cwd;
   };
+  const worktreeOf = (id: string): Worktree => {
+    const { worktree } = sessions.get(valid.id.parse(id));
+    if (!worktree) throw new Error('Esta conversa trabalha direto na pasta do projeto.');
+    return worktree;
+  };
+  const discard = async (worktree: Worktree) => {
+    const result = await removeWorktree(worktree);
+    store.removeWorktree(worktree.path);
+    return result;
+  };
   const models = new Map<ProviderId, Promise<ModelOption[]>>();
 
   const api: DuetoApi = {
@@ -80,12 +95,29 @@ export function registerIpc(context: IpcContext): void {
     listSessions: async () => sessions.list(),
     async createSession(value) {
       const session = valid.newSession.parse(value);
-      const isFolder = isAbsolute(session.cwd) && (await stat(session.cwd).then((entry) => entry.isDirectory(), () => false));
-      if (!isFolder) throw new Error('A pasta escolhida não existe.');
-      if (!(await confirmTrust(context, session.cwd))) return null;
-      const snapshot = await sessions.create(session);
-      store.touchProject(session.cwd);
-      return snapshot;
+      const { provider, settings, prompt, origin } = session;
+      if (origin) {
+        const { cwd, project, worktree, title } = sessions.get(origin.sessionId);
+        const prefix = origin.kind === 'review' ? 'Revisão' : 'Continuação';
+        return sessions.create({ provider, settings, prompt, origin, cwd, project, worktree, title: `${prefix}: ${title}` });
+      }
+      const project = session.cwd;
+      if (!isAbsolute(project) || !(await isFolder(project))) throw new Error('A pasta escolhida não existe.');
+      if (!(await confirmTrust(context, project))) return null;
+      const worktree = session.isolate ? await createWorktree(project, prompt, context.worktreeHome) : null;
+      if (worktree) {
+        store.addWorktree(worktree);
+        store.trust(worktree.cwd);
+      }
+      try {
+        const snapshot = await sessions.create({ provider, settings, prompt, origin, cwd: worktree?.cwd ?? project, project, worktree });
+        store.touchProject(project);
+        return snapshot;
+      } catch (error) {
+        // The copy was made for a conversation that never began.
+        if (worktree) await discard(worktree).catch(() => {});
+        throw error;
+      }
     },
     sendMessage: async (id, text) => sessions.send(valid.id.parse(id), valid.message.parse(text)),
     answerRequest: async (id, requestId, answer) =>
@@ -96,7 +128,10 @@ export function registerIpc(context: IpcContext): void {
     listProjects: () =>
       Promise.all(
         store.listProjects().map(async (path): Promise<Project> => {
-          const lists = await Promise.allSettled(PROVIDER_IDS.map((id) => providers[id].listHistory(path)));
+          const folders = [path, ...store.worktreesOf(path).map(({ cwd }) => cwd)];
+          const lists = await Promise.allSettled(
+            PROVIDER_IDS.map(async (id) => (await Promise.all(folders.map((folder) => providers[id].listHistory(folder)))).flat()),
+          );
           return {
             path,
             history: lists.flatMap((list) => (list.status === 'fulfilled' ? list.value : [])).sort((a, b) => b.updatedAt - a.updatedAt),
@@ -105,13 +140,31 @@ export function registerIpc(context: IpcContext): void {
         }),
       ),
     removeProject: async (path) => store.removeProject(valid.path.parse(path)),
-    async openHistory(value, entry) {
-      const cwd = valid.path.parse(value);
-      const { provider, nativeId, title } = valid.historyEntry.parse(entry);
+    async openHistory(entry) {
+      const { provider, nativeId, title, cwd } = valid.historyEntry.parse(entry);
       if (!(await confirmTrust(context, cwd))) return null;
-      return sessions.openHistory({ provider, nativeId, title, cwd, settings: { model: null, effort: null, permission: 'ask' } });
+      const worktree = store.worktreeAt(cwd);
+      const project = worktree?.project ?? cwd;
+      return sessions.openHistory({ provider, nativeId, title, cwd, project, worktree, settings: { model: null, effort: null, permission: 'ask' } });
     },
     usageByProject: async () => store.usageByProject(),
+    canIsolate: async (cwd) => canIsolate(valid.path.parse(cwd)),
+    commitChanges: async (cwd, message) => commitAll(trusted(cwd), valid.message.parse(message)),
+    countPendingCommits: async (id) => countPendingCommits(worktreeOf(id)),
+    mergeWorktree: async (id) => mergeWorktree(worktreeOf(id)),
+    listIgnored: async (id) => listIgnored(worktreeOf(id)),
+    async removeWorktree(id) {
+      const worktree = worktreeOf(id);
+      const others = sessions.list().filter((session) => session.id !== id && session.worktree?.path === worktree.path);
+      if (others.length) throw new Error(`A conversa "${others[0]!.title}" usa a mesma cópia. Feche-a antes de remover.`);
+      await assertRemovable(worktree);
+      // Its processes would keep the folder locked. The conversation itself is closed only once
+      // the copy is gone, so a failure here leaves the user where they were.
+      await sessions.release(id);
+      const result = await discard(worktree);
+      await sessions.close(id);
+      return result;
+    },
     getChanges: async (cwd) => changes(trusted(cwd)),
     getFileDiff: async (cwd, file) => fileDiff(trusted(cwd), valid.changedFile.parse(file)),
     listDirectory: async (cwd, path) => listDirectory(trusted(cwd), valid.path.parse(path)),

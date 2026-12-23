@@ -1,33 +1,19 @@
 import { FolderOpen } from 'lucide-react';
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { PROVIDER_IDS, PROVIDERS, isReady, type EnvStatus, type ProviderId } from '@shared/provider';
-import { PERMISSIONS, type SessionSettings } from '@shared/session';
+import { PERMISSIONS, sessionStatus } from '@shared/session';
+import { loadChoices, saveChoices, type Choices } from './choices';
 import { SettingsFields } from './session/SettingsFields';
 import { useModels } from './session/useModels';
 import { useApp } from './store';
-import { errorText, folderName } from './ui/format';
-
-interface Choices {
-  provider: ProviderId;
-  cwd: string | null;
-  settings: Record<ProviderId, SessionSettings>;
-}
-
-const STORAGE_KEY = 'dueto.last-choices';
-const initial: SessionSettings = { model: null, effort: null, permission: 'ask' };
-
-function loadChoices(): Choices {
-  const fallback: Choices = { provider: 'claude', cwd: null, settings: { claude: initial, codex: initial } };
-  try {
-    return { ...fallback, ...(JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '{}') as Partial<Choices>) };
-  } catch {
-    return fallback;
-  }
-}
+import { errorText, folderName, samePath } from './ui/format';
 
 export function NewSessionScreen({ statuses }: { statuses: Partial<Record<ProviderId, EnvStatus>> }) {
   const createSession = useApp((state) => state.createSession);
   const show = useApp((state) => state.show);
+  const sessions = useApp((state) => state.sessions);
+  /** null while the folder is being checked. */
+  const [canIsolate, setCanIsolate] = useState<boolean | null>(null);
   const [choices, setChoices] = useState(loadChoices);
   const [prompt, setPrompt] = useState('');
   const [busy, setBusy] = useState(false);
@@ -38,12 +24,28 @@ export function NewSessionScreen({ statuses }: { statuses: Partial<Record<Provid
   const provider = statuses[choices.provider] && !ready(choices.provider) ? (PROVIDER_IDS.find(ready) ?? choices.provider) : choices.provider;
   const settings = choices.settings[provider];
   const models = useModels(provider, ready(provider));
-  const canStart = ready(provider) && choices.cwd !== null && prompt.trim() !== '' && !busy;
+  // Starting before the check is over could ignore the user's wish for a separate copy.
+  const checkingFolder = choices.isolate && canIsolate === null;
+  const canStart = !checkingFolder && ready(provider) && choices.cwd !== null && prompt.trim() !== '' && !busy;
+
+  const { cwd } = choices;
+  useEffect(() => {
+    let current = true;
+    setCanIsolate(null);
+    if (cwd) void window.dueto.canIsolate(cwd).then((value) => current && setCanIsolate(value));
+    return () => {
+      current = false;
+    };
+  }, [cwd]);
+  const isolate = canIsolate === true && choices.isolate;
+  const busyHere = Object.values(sessions).find(
+    (session) => cwd !== null && samePath(session.cwd, cwd) && ['running', 'waiting'].includes(sessionStatus(session)),
+  );
 
   const update = (changes: Partial<Choices>) => {
     const next = { ...choices, ...changes };
     setChoices(next);
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+    saveChoices(next);
   };
 
   const start = async () => {
@@ -51,7 +53,7 @@ export function NewSessionScreen({ statuses }: { statuses: Partial<Record<Provid
     setBusy(true);
     setError(null);
     try {
-      await createSession({ provider, cwd: choices.cwd, settings, prompt });
+      await createSession({ provider, cwd: choices.cwd, settings, prompt, isolate, origin: null });
     } catch (reason) {
       setError(errorText(reason));
     } finally {
@@ -117,6 +119,20 @@ export function NewSessionScreen({ statuses }: { statuses: Partial<Record<Provid
           onChange={(changes) => update({ settings: { ...choices.settings, [provider]: { ...settings, ...changes } } })}
         />
         <p className="hint">{PERMISSIONS[settings.permission].description}.</p>
+        {canIsolate && (
+          <label className="isolate">
+            <input type="checkbox" checked={choices.isolate} onChange={(event) => update({ isolate: event.target.checked })} />
+            <span>
+              Trabalhar em uma cópia
+              <small>Usa um worktree e uma branch próprios, a partir do último commit. Alterações sem commit não vão junto.</small>
+            </span>
+          </label>
+        )}
+        {busyHere && !isolate && (
+          <p className="notice">
+            “{busyHere.title}” está trabalhando nesta pasta. As duas conversas podem alterar os mesmos arquivos.
+          </p>
+        )}
         {error && (
           <p className="error" role="alert">
             {error}

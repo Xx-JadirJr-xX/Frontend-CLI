@@ -1,7 +1,7 @@
 import { DatabaseSync } from 'node:sqlite';
 import type { ProviderId } from '@shared/provider';
 import type { TokenUsage } from '@shared/session';
-import type { UsageRow } from '@shared/workspace';
+import type { UsageRow, Worktree } from '@shared/workspace';
 
 /** Each entry upgrades the schema by one version. Never edit one that has shipped. */
 const MIGRATIONS = [
@@ -20,6 +20,13 @@ const MIGRATIONS = [
    );`,
   `CREATE TABLE projects (path TEXT PRIMARY KEY COLLATE NOCASE, opened_at INTEGER NOT NULL);
    INSERT OR IGNORE INTO projects SELECT cwd, MAX(updated_at) FROM usage GROUP BY cwd COLLATE NOCASE;`,
+  `CREATE TABLE worktrees (
+     path TEXT PRIMARY KEY COLLATE NOCASE,
+     cwd TEXT NOT NULL COLLATE NOCASE,
+     branch TEXT NOT NULL,
+     base TEXT,
+     project TEXT NOT NULL COLLATE NOCASE
+   );`,
 ];
 
 export interface UsageRecord {
@@ -78,6 +85,23 @@ export class Store {
   /** Takes the project off the list. Its files and conversations are not touched. */
   removeProject(path: string): void {
     this.db.prepare('DELETE FROM projects WHERE path = ?').run(path);
+  }
+
+  addWorktree({ path, cwd, branch, base, project }: Worktree): void {
+    this.db.prepare('INSERT INTO worktrees VALUES (?, ?, ?, ?, ?)').run(path, cwd, branch, base, project);
+  }
+
+  worktreesOf(project: string): Worktree[] {
+    return this.db.prepare('SELECT * FROM worktrees WHERE project = ?').all(project).map((row) => ({ ...row }) as unknown as Worktree);
+  }
+
+  worktreeAt(cwd: string): Worktree | null {
+    const row = this.db.prepare('SELECT * FROM worktrees WHERE cwd = ?').get(cwd);
+    return row ? ({ ...row } as unknown as Worktree) : null;
+  }
+
+  removeWorktree(path: string): void {
+    this.db.prepare('DELETE FROM worktrees WHERE path = ?').run(path);
   }
 
   usageByProject(): UsageRow[] {

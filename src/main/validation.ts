@@ -8,6 +8,7 @@ const option = z.string().min(1).max(200).nullable();
 export const provider = z.enum(PROVIDER_IDS as ['claude', 'codex']);
 export const id = z.string().min(1).max(200);
 export const message = text;
+export const path = z.string().max(4096);
 
 export const settings = z.object({
   model: option,
@@ -15,13 +16,14 @@ export const settings = z.object({
   permission: z.enum(['plan', 'ask', 'edits']),
 });
 
-export const newSession = z.object({ provider, cwd: z.string().min(1).max(4096), settings, prompt: text });
+export const origin = z.object({ sessionId: id, kind: z.enum(['review', 'continue']) });
 
-export const path = z.string().max(4096);
+export const newSession = z.object({ provider, cwd: z.string().min(1).max(4096), settings, prompt: text, isolate: z.boolean(), origin: origin.nullable() });
+
 export const terminalData = z.string().max(1_000_000);
 export const terminalSize = z.number().int().min(1).max(1000);
 
-export const historyEntry = z.object({ provider, nativeId: id, title: z.string().max(100_000), updatedAt: z.number() });
+export const historyEntry = z.object({ provider, nativeId: id, title: z.string().max(100_000), updatedAt: z.number(), cwd: path.min(1) });
 
 export const changedFile = z.object({ path: path.min(1), from: path.nullable(), untracked: z.boolean(), kind: z.enum(['add', 'update', 'delete', 'rename', 'conflict']) });
 

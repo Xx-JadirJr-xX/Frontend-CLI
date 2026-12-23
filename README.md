@@ -4,6 +4,20 @@ App desktop que reúne o Claude Code e o Codex em uma única interface, usando o
 
 O app não faz login, não lê e não guarda credenciais. Ele inicia os CLIs como processos locais e conversa com eles por JSON.
 
+## O que faz
+
+- **Conversas** com o Claude Code e o Codex, com respostas em tempo real, perguntas em formulário e aprovação de comandos e arquivos.
+- **Histórico** dos dois CLIs por projeto, incluindo as conversas iniciadas no terminal, que podem continuar no app.
+- **Painel do projeto** com alterações, comentários por linha, arquivos, terminal e uso de tokens.
+- **Trabalho em paralelo**: cada conversa pode ter sua própria cópia do projeto (um worktree do Git), com commit e integração pelo app.
+- **Passagem entre IAs**: uma revisa ou continua o trabalho da outra.
+
+### Limites conhecidos
+
+- No Codex, perguntas com opções só acontecem no modo Planejar.
+- O custo é uma estimativa do Claude. O Codex não informa esse valor.
+- O histórico não é compartilhado entre as IAs. Ao passar uma tarefa, o app envia os pedidos, a última resposta e a lista de arquivos.
+
 ## Desenvolvimento
 
 Requisitos: Windows 10 ou 11, Node 24 e pelo menos um dos CLIs instalado.
@@ -19,6 +33,6 @@ Requisitos: Windows 10 ou 11, Node 24 e pelo menos um dos CLIs instalado.
 ## Estrutura
 
 - `src/shared`: tipos e contrato entre a interface e o núcleo
-- `src/main`: núcleo em Node (localiza e executa os CLIs)
+- `src/main`: núcleo em Node (CLIs, sessões, Git, terminais e banco de dados)
 - `src/preload`: ponte restrita entre os dois
 - `src/renderer`: interface em React, sem acesso ao Node

@@ -1,10 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
 import { applyEvent, clipOutput, MAX_OUTPUT, sessionStatus, type PendingRequest, type SessionEvent, type SessionSnapshot, type ToolItem } from '@shared/session';
+import { notice } from '../src/main/notifications';
 import type { AgentSession, StartOptions } from '../src/main/providers/types';
 import { SessionManager, titleFrom } from '../src/main/sessions/manager';
 
 const empty: SessionSnapshot = {
-  id: 's', provider: 'codex', cwd: 'C:\\p', title: 't', nativeId: null, running: false, closed: false,
+  id: 's', provider: 'codex', cwd: 'C:\\p', project: 'C:\\p', worktree: null, origin: null, title: 't', nativeId: null, running: false, closed: false,
   settings: { model: null, effort: null, permission: 'ask' }, items: [], requests: [], plan: [], usage: null, seq: 0,
 };
 const run = (...events: SessionEvent[]) => events.reduce(applyEvent, empty);
@@ -64,9 +65,10 @@ describe('SessionManager', () => {
     };
     const broadcast = vi.fn();
     const recordUsage = vi.fn();
-    const manager = new SessionManager({ providers: { claude: provider as never, codex: provider }, broadcast, recordUsage });
-    const create = () => manager.create({ provider: 'codex', cwd: 'C:\\p', settings: empty.settings, prompt: 'Oi\nmais' });
-    return { manager, create, session, provider, broadcast, recordUsage, emit: (event: SessionEvent) => emit(event) };
+    const onStatus = vi.fn();
+    const manager = new SessionManager({ providers: { claude: provider as never, codex: provider }, broadcast, recordUsage, onStatus });
+    const create = () => manager.create({ provider: 'codex', cwd: 'C:\\copia', project: 'C:\\p', worktree: null, origin: null, settings: empty.settings, prompt: 'Oi\nmais' });
+    return { manager, create, session, provider, broadcast, recordUsage, onStatus, emit: (event: SessionEvent) => emit(event) };
   }
 
   it('junta trechos de texto em um único envio, na ordem certa', async () => {
@@ -104,7 +106,7 @@ describe('SessionManager', () => {
     expect(provider.dispose).toHaveBeenCalled();
   });
 
-  const past = { provider: 'codex' as const, cwd: 'C:\\p', settings: empty.settings, title: 'antiga', nativeId: 'n1' };
+  const past = { provider: 'codex' as const, cwd: 'C:\\p', project: 'C:\\p', worktree: null, settings: empty.settings, title: 'antiga', nativeId: 'n1' };
 
   it('abrir o histórico não inicia o CLI; escrever retoma a mesma conversa', async () => {
     const { manager, provider, session } = setup();
@@ -133,6 +135,26 @@ describe('SessionManager', () => {
     ready();
     await sending;
     expect(calls).toEqual(['permissão ask', 'mensagem']);
+  });
+
+  it('registra o uso no projeto, mesmo quando a conversa trabalha em uma cópia', async () => {
+    const { create, recordUsage, emit } = setup();
+    await create();
+    emit({ type: 'native-id', id: 'n' });
+    emit({ type: 'usage', usage: { input: 1, cached: 0, output: 1, contextUsed: null, contextWindow: null, costUsd: null } });
+    expect(recordUsage.mock.calls[0]![0]).toMatchObject({ cwd: 'C:\\p' });
+  });
+
+  it('avisa cada mudança de estado uma única vez', async () => {
+    const { create, onStatus, emit } = setup();
+    await create();
+    emit({ type: 'turn-started' });
+    emit({ type: 'turn-started' });
+    emit({ type: 'request', request: { id: 'r', kind: 'plan', plan: '', reason: null, decisions: ['allow'], grants: [] } });
+    emit({ type: 'turn-ended' });
+    expect(onStatus.mock.calls.map(([, before, after]) => `${before}>${after}`)).toEqual(['idle>running', 'running>waiting', 'waiting>idle']);
+    expect(notice({ provider: 'claude', title: 'Frete' }, 'running', 'waiting')).toEqual({ title: 'Claude precisa de você', body: 'Frete' });
+    expect(notice({ provider: 'claude', title: 'Frete' }, 'idle', 'running')).toBeNull();
   });
 
   it('retoma depois que o processo caiu', async () => {

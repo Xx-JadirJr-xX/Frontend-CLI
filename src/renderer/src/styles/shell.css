@@ -320,3 +320,19 @@ b[data-provider] {
   color: var(--muted);
   font-size: 13px;
 }
+
+.isolate {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.isolate input {
+  accent-color: var(--accent);
+}
+
+.isolate small {
+  display: block;
+  color: var(--muted);
+  font-size: 13px;
+}

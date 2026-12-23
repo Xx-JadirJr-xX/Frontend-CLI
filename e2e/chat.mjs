@@ -11,7 +11,7 @@ page.setDefaultTimeout(60_000);
 const reply = (response) => app.evaluate(({ dialog }, value) => (dialog.showMessageBox = async () => ({ response: value })), response);
 const status = (text) => page.locator('.session-status', { hasText: text }).waitFor();
 const say = async (text) => {
-  await page.getByLabel('Mensagem').fill(text);
+  await page.getByLabel('Mensagem', { exact: true }).fill(text);
   await page.keyboard.press('Enter');
 };
 const request = page.getByTestId('request');

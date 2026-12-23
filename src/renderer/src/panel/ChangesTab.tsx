@@ -4,6 +4,7 @@ import type { SessionSnapshot } from '@shared/session';
 import type { ChangedFile, WorkspaceChanges } from '@shared/workspace';
 import { useApp } from '../store';
 import { errorText } from '../ui/format';
+import { GitActions } from './GitActions';
 import { lineComment, parseDiff, type DiffLine } from './diff';
 
 const KIND = { add: 'novo', update: '', delete: 'excluído', rename: 'renomeado', conflict: 'conflito' };
@@ -71,6 +72,7 @@ export function ChangesTab({ session }: { session: SessionSnapshot }) {
         </button>
       </div>
       {changes.files.length === 0 && <p className="panel-note">Nenhuma alteração desde o último commit.</p>}
+      <GitActions session={session} dirty={changes.files.length > 0} version={version} onChanged={() => void refresh()} />
       <ul className="change-list">
         {changes.files.map((file) => (
           <li key={file.path}>
