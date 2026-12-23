@@ -5,7 +5,7 @@ Atualizado em 23/12/2026.
 ## Resumo
 
 - Uma ferramenta pronta, o IA Desktop, e seis em planejamento
-- Versão pública: [0.1.0](https://github.com/Xx-JadirJr-xX/Frontend-CLI/releases/tag/v0.1.0), só com o IA Desktop e sem as novidades da PR 8 em diante
+- Versão pública: [0.2.0](https://github.com/Xx-JadirJr-xX/Frontend-CLI/releases/tag/v0.2.0), a primeira com o nome Dev Workstation
 - As outras ferramentas ainda não começaram. A arquitetura está pronta para recebê-las, e a ordem sugerida está em [Ferramentas](ferramentas.md)
 
 ## Entregas e revisões
@@ -28,7 +28,7 @@ As decisões, uma a uma, estão nos comentários de cada PR.
 ## O que ainda não foi testado
 
 - **Claude real:** o CLI da máquina de desenvolvimento está sem login. Tudo foi testado com um CLI simulado.
-- **Instalador:** é gerado a cada build, mas ninguém o executou. O programa empacotado, sem instalar, é testado no GitHub.
+- **Instalador:** é gerado a cada build, mas ninguém o executou, nem para atualizar a 0.1.0. O programa empacotado, sem instalar, é testado no GitHub.
 - **Git com servidor que pede login:** pull e push só foram testados com um servidor local.
 - **Windows 10**, e telas com escala alta.
 
