@@ -46,7 +46,8 @@ type ApprovalRequest = Exclude<PendingRequest, { kind: 'question' }>;
 function approvalTitle(request: ApprovalRequest, name: string): string {
   switch (request.kind) {
     case 'command':
-      return `${name} quer executar um comando`;
+      if (request.input) return `${name} quer enviar texto a um programa em execução`;
+      return request.command ? `${name} quer executar um comando` : `${name} pede acesso à rede`;
     case 'files':
       return request.files.length > 1 ? `${name} quer alterar ${request.files.length} arquivos` : `${name} quer alterar um arquivo`;
     case 'plan':
@@ -72,7 +73,7 @@ function Approval({ request, name, cwd, sending, onAnswer }: {
     <>
       <h2>{approvalTitle(request, name)}</h2>
       {request.reason && <p className="muted">{request.reason}</p>}
-      {request.kind === 'command' && <pre className="request-body">{request.command}</pre>}
+      {request.kind === 'command' && request.command && <pre className="request-body">{request.command}</pre>}
       {request.kind === 'files' && request.files.map((file) => <FileDiff key={file.path} file={file} cwd={cwd} />)}
       {request.kind === 'tool' && (
         <>
@@ -81,6 +82,16 @@ function Approval({ request, name, cwd, sending, onAnswer }: {
         </>
       )}
       {request.kind === 'plan' && <Markdown text={request.plan} />}
+      {request.grants.length > 0 && (
+        <div className="grants">
+          <p>Ao permitir, você também libera:</p>
+          <ul>
+            {request.grants.map((grant) => (
+              <li key={grant}>{grant}</li>
+            ))}
+          </ul>
+        </div>
+      )}
       {refusing && (
         <input
           autoFocus
@@ -93,10 +104,12 @@ function Approval({ request, name, cwd, sending, onAnswer }: {
         />
       )}
       <div className="request-actions">
-        <button className="button" data-kind="primary" disabled={sending} onClick={() => onAnswer({ kind: 'decision', decision: 'allow' })}>
-          {request.kind === 'plan' ? 'Aprovar plano' : 'Permitir'}
-        </button>
-        {'canAllowSession' in request && request.canAllowSession && (
+        {request.decisions.includes('allow') && (
+          <button className="button" data-kind="primary" disabled={sending} onClick={() => onAnswer({ kind: 'decision', decision: 'allow' })}>
+            {request.kind === 'plan' ? 'Aprovar plano' : 'Permitir'}
+          </button>
+        )}
+        {request.decisions.includes('allow-session') && (
           <button className="button" disabled={sending} onClick={() => onAnswer({ kind: 'decision', decision: 'allow-session' })}>
             Permitir nesta conversa
           </button>

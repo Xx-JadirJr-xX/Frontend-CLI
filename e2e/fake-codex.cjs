@@ -5,6 +5,7 @@ if (args[0] === 'login') return console.error('Logged in using ChatGPT');
 
 const send = (message) => process.stdout.write(`${JSON.stringify(message)}\n`);
 const waiting = new Map();
+const interrupted = new Set();
 let nextRequest = 1;
 let threads = 0;
 let turns = 0;
@@ -41,7 +42,7 @@ async function turn(threadId, prompt) {
     await say(`Vou calcular ${answers.regra.answers.join(', ').toLowerCase()}.`);
   } else if (/demor/i.test(prompt)) {
     event('item/started', { item: { type: 'commandExecution', id: 'slow', command: 'npm test', status: 'inProgress', aggregatedOutput: null, exitCode: null } });
-    await new Promise((resolve) => waiting.set(turnId, resolve));
+    await new Promise((resolve) => (interrupted.has(turnId) ? resolve() : waiting.set(turnId, resolve)));
     event('turn/completed', { turn: { id: turnId, status: 'interrupted', error: null } });
     return;
   } else if (/queda/i.test(prompt)) {
@@ -64,13 +65,36 @@ const methods = {
   }),
   'thread/start': () => ({ thread: { id: `thread-${++threads}` }, model: 'modelo-a' }),
   'thread/unsubscribe': () => ({}),
-  'turn/start': ({ threadId, input }) => {
-    setTimeout(() => turn(threadId, input[0].text), 10);
-    return { turn: { id: `turn-${turns + 1}` } };
+  'config/read': () => ({ config: { model: null } }),
+  'turn/steer': () => {
+    throw new Error('turn/steer em um turno encerrado');
   },
-  'turn/interrupt': ({ turnId }) => (waiting.get(turnId)?.(), {}),
+  'turn/start': ({ threadId, input }) => {
+    const replyTo = current;
+    if (/instant/i.test(input[0].text)) {
+      // The reply and the end of the turn reach the app in a single read.
+      const turnId = `turn-${++turns}`;
+      const item = { type: 'agentMessage', id: `msg-${turnId}`, text: 'Resposta imediata.' };
+      const messages = [
+        { id: current, result: { turn: { id: turnId } } },
+        { method: 'item/completed', params: { threadId, turnId, item } },
+        { method: 'turn/completed', params: { threadId, turn: { id: turnId, status: 'completed', error: null } } },
+      ];
+      process.stdout.write(messages.map((message) => `${JSON.stringify(message)}\n`).join(''));
+      return undefined;
+    }
+    const turnId = `turn-${turns + 1}`;
+    // A slow start leaves time to press stop before the app knows which turn to stop.
+    setTimeout(() => {
+      send({ id: replyTo, result: { turn: { id: turnId } } });
+      turn(threadId, input[0].text);
+    }, /demor/i.test(input[0].text) ? 1500 : 10);
+    return undefined;
+  },
+  'turn/interrupt': ({ turnId }) => (interrupted.add(turnId), waiting.get(turnId)?.(), {}),
 };
 
+let current;
 let buffer = '';
 process.stdin.on('data', (chunk) => {
   buffer += chunk;
@@ -79,6 +103,10 @@ process.stdin.on('data', (chunk) => {
   for (const line of lines) {
     const { id, method, params, result } = JSON.parse(line);
     if (!method) waiting.get(id)?.(result);
-    else if (id !== undefined) send(methods[method] ? { id, result: methods[method](params) } : { id, error: { message: `sem ${method}` } });
+    else if (id !== undefined) {
+      current = id;
+      const reply = methods[method] ? methods[method](params) : null;
+      if (reply !== undefined) send(reply ? { id, result: reply } : { id, error: { message: `sem ${method}` } });
+    }
   }
 });

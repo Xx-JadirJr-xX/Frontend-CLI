@@ -1,10 +1,13 @@
 import { randomUUID } from 'node:crypto';
 import type { CanUseTool, PermissionResult } from '@anthropic-ai/claude-agent-sdk';
-import type { PendingRequest, Question, RequestAnswer } from '@shared/session';
+import type { Decision, PendingRequest, Question, RequestAnswer } from '@shared/session';
 import { claudeFileChange } from '../diff';
 import { describeTool } from './mapper';
 
 type Input = Record<string, unknown>;
+
+const ALL_DECISIONS: Decision[] = ['allow', 'allow-session', 'deny'];
+const ONE_TIME: Decision[] = ['allow', 'deny'];
 
 interface RawQuestion {
   question: string;
@@ -28,20 +31,19 @@ export function buildRequest(id: string, tool: string, input: Input, reason: str
     );
     return { id, reason, kind: 'question', questions };
   }
-  if (tool === 'ExitPlanMode') return { id, reason, kind: 'plan', plan: typeof input.plan === 'string' ? input.plan : '' };
+  const approval = { id, reason, decisions: canAllowSession ? ALL_DECISIONS : ONE_TIME, grants: [] };
+  if (tool === 'ExitPlanMode') return { ...approval, decisions: ONE_TIME, kind: 'plan', plan: typeof input.plan === 'string' ? input.plan : '' };
   if (tool === 'Bash' || tool === 'PowerShell') {
     const description = typeof input.description === 'string' ? input.description : null;
-    return { id, reason: reason ?? description, kind: 'command', command: String(input.command ?? ''), cwd: null, canAllowSession };
+    return { ...approval, reason: reason ?? description, kind: 'command', command: String(input.command ?? ''), input: false };
   }
   const change = claudeFileChange(tool, input);
-  if (change) return { id, reason, kind: 'files', files: [change], canAllowSession };
+  if (change) return { ...approval, kind: 'files', files: [change] };
   return {
-    id,
-    reason,
+    ...approval,
     kind: 'tool',
     title: `${tool}: ${describeTool(tool, input)}`,
     detail: JSON.stringify(input, null, 2),
-    canAllowSession,
   };
 }
 

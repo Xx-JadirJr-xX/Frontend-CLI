@@ -63,15 +63,25 @@ export interface Question {
   secret: boolean;
 }
 
+export type Decision = 'allow' | 'allow-session' | 'deny';
+
+interface Approval {
+  /** The answers the CLI accepts for this request. */
+  decisions: Decision[];
+  /** Everything approving would grant beyond the action itself, in words the user can judge. */
+  grants: string[];
+}
+
 export type PendingRequest = { id: string; reason: string | null } & (
   | { kind: 'question'; questions: Question[] }
-  | { kind: 'command'; command: string; cwd: string | null; canAllowSession: boolean }
-  | { kind: 'files'; files: FileChange[]; canAllowSession: boolean }
-  | { kind: 'tool'; title: string; detail: string; canAllowSession: boolean }
-  | { kind: 'plan'; plan: string }
+  | (Approval &
+      (
+        | { kind: 'command'; command: string; input: boolean }
+        | { kind: 'files'; files: FileChange[] }
+        | { kind: 'tool'; title: string; detail: string }
+        | { kind: 'plan'; plan: string }
+      ))
 );
-
-export type Decision = 'allow' | 'allow-session' | 'deny';
 
 export type RequestAnswer =
   | { kind: 'decision'; decision: Decision; message?: string }

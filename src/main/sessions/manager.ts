@@ -115,8 +115,10 @@ export class SessionManager {
     if (!entry.snapshot.closed) await entry.agent?.close();
   }
 
-  async dispose(): Promise<void> {
-    await Promise.allSettled([...this.entries.keys()].map((id) => this.close(id)));
+  /** Asks politely, but stops the processes even when a CLI no longer answers. */
+  async dispose(graceMs = 1500): Promise<void> {
+    const closing = Promise.allSettled([...this.entries.keys()].map((id) => this.close(id)));
+    await Promise.race([closing, new Promise((resolve) => setTimeout(resolve, graceMs))]);
     for (const provider of Object.values(this.options.providers)) provider.dispose();
   }
 

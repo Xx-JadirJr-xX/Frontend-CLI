@@ -34,6 +34,9 @@ export function policyFor(permission: PermissionLevel): Policy {
 
 class CodexSession implements AgentSession {
   private turnId: string | null = null;
+  private endedTurnId: string | null = null;
+  /** Set between asking for a turn and learning its id. */
+  private starting: Promise<unknown> | null = null;
   private readonly files = new Map<string, FileChange[]>();
   private readonly requests = new Map<string, { rpcId: RpcId; entry: CodexRequest }>();
   private settings: SessionSettings;
@@ -41,7 +44,7 @@ class CodexSession implements AgentSession {
   constructor(
     private readonly rpc: CodexRpc,
     readonly threadId: string,
-    /** The model Codex resolved for this thread. Plan mode has to name it. */
+    /** What "CLI default" means in this folder. Each turn has to name a model. */
     private readonly defaultModel: string,
     private readonly options: StartOptions,
     private readonly onClose: () => void,
@@ -52,6 +55,7 @@ class CodexSession implements AgentSession {
 
   async send(text: string): Promise<void> {
     const input = [{ type: 'text', text, text_elements: [] }];
+    await this.starting?.catch(() => {});
     if (this.turnId) {
       await this.rpc.request('turn/steer', { threadId: this.threadId, expectedTurnId: this.turnId, input });
       return;
@@ -60,7 +64,7 @@ class CodexSession implements AgentSession {
     const { approvalPolicy, sandboxPolicy } = policyFor(permission);
     this.options.emit({ type: 'turn-started' });
     try {
-      const { turn } = await this.rpc.request<{ turn: { id: string } }>('turn/start', {
+      const started = this.rpc.request<{ turn: { id: string } }>('turn/start', {
         threadId: this.threadId,
         input,
         approvalPolicy,
@@ -72,10 +76,15 @@ class CodexSession implements AgentSession {
           settings: { model: model ?? this.defaultModel, reasoning_effort: effort, developer_instructions: null },
         },
       });
-      this.turnId = turn.id;
+      this.starting = started;
+      const { turn } = await started;
+      // A short turn can end before this reply is handled.
+      if (this.endedTurnId !== turn.id) this.turnId = turn.id;
     } catch (error) {
       this.options.emit({ type: 'turn-ended' });
       throw error;
+    } finally {
+      this.starting = null;
     }
   }
 
@@ -88,6 +97,8 @@ class CodexSession implements AgentSession {
   }
 
   async interrupt(): Promise<void> {
+    // Stopping right after sending must work too.
+    await this.starting?.catch(() => {});
     if (this.turnId) await this.rpc.request('turn/interrupt', { threadId: this.threadId, turnId: this.turnId });
   }
 
@@ -125,7 +136,8 @@ class CodexSession implements AgentSession {
         emit({ type: 'turn-started' });
         break;
       case 'turn/completed': {
-        const { error, status } = params.turn as { error: { message: string } | null; status: string };
+        const { id, error, status } = params.turn as { id: string; error: { message: string } | null; status: string };
+        this.endedTurnId = id;
         this.turnId = null;
         this.requests.clear();
         if (status === 'failed') this.notice(`turn-${Date.now()}`, 'error', error?.message ?? 'A resposta terminou com erro.');
@@ -221,17 +233,30 @@ export class CodexProvider implements AgentProvider {
       sandbox,
       ...(options.settings.model && { model: options.settings.model }),
     };
-    const { thread, model } = await rpc.request<{ thread: { id: string }; model: string }>(
-      options.resume ? 'thread/resume' : 'thread/start',
-      options.resume ? { ...params, threadId: options.resume, excludeTurns: true } : params,
-    );
-    const session = new CodexSession(rpc, thread.id, model, options, () => this.sessions.delete(thread.id));
+    const [{ thread, model }, defaultModel] = await Promise.all([
+      rpc.request<{ thread: { id: string }; model: string }>(
+        options.resume ? 'thread/resume' : 'thread/start',
+        options.resume ? { ...params, threadId: options.resume, excludeTurns: true } : params,
+      ),
+      this.defaultModel(rpc, options.cwd),
+    ]);
+    const session = new CodexSession(rpc, thread.id, defaultModel ?? model, options, () => this.sessions.delete(thread.id));
     this.sessions.set(thread.id, session);
     return session;
   }
 
   dispose(): void {
     this.rpc?.stop();
+  }
+
+  /** The model in the user's configuration for this folder or, without one, the account's default. */
+  private async defaultModel(rpc: CodexRpc, cwd: string): Promise<string | null> {
+    try {
+      const { config } = await rpc.request<{ config: { model: string | null } }>('config/read', { cwd });
+      return config.model ?? (await this.listModels()).find(({ isDefault }) => isDefault)?.id ?? null;
+    } catch {
+      return null;
+    }
   }
 
   private connect(): Promise<CodexRpc> {

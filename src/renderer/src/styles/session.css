@@ -335,6 +335,18 @@ div.tool {
   overflow-wrap: anywhere;
 }
 
+.grants {
+  padding: 8px 12px;
+  border-radius: 6px;
+  background: var(--warn-soft);
+  overflow-wrap: anywhere;
+}
+
+.grants ul {
+  margin: 2px 0 0;
+  padding-left: 20px;
+}
+
 .request form {
   display: grid;
   gap: 16px;

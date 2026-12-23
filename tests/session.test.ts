@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { applyEvent, clipOutput, MAX_OUTPUT, sessionStatus, type SessionEvent, type SessionSnapshot, type ToolItem } from '@shared/session';
+import { applyEvent, clipOutput, MAX_OUTPUT, sessionStatus, type PendingRequest, type SessionEvent, type SessionSnapshot, type ToolItem } from '@shared/session';
 import type { AgentSession, StartOptions } from '../src/main/providers/types';
 import { SessionManager, titleFrom } from '../src/main/sessions/manager';
 
@@ -31,14 +31,14 @@ describe('applyEvent', () => {
     const ended = run(
       { type: 'turn-started' },
       { type: 'item', item: { ...tool } },
-      { type: 'request', request: { id: 'r', kind: 'command', command: 'ls', cwd: null, reason: null, canAllowSession: true } },
+      { type: 'request', request: { id: 'r', kind: 'command', command: 'ls', input: false, reason: null, decisions: ['allow', 'deny'], grants: [] } },
       { type: 'turn-ended' },
     );
     expect(ended).toMatchObject({ running: false, requests: [], items: [{ status: 'stopped' }] });
   });
 
   it('esperar o usuário tem prioridade sobre estar trabalhando', () => {
-    const request = { id: 'r', kind: 'plan', plan: '', reason: null } as const;
+    const request: PendingRequest = { id: 'r', kind: 'plan', plan: '', reason: null, decisions: ['allow', 'deny'], grants: [] };
     expect(sessionStatus({ running: true, closed: false, requests: [request] })).toBe('waiting');
     expect(sessionStatus({ running: true, closed: true, requests: [request] })).toBe('closed');
   });
@@ -65,7 +65,7 @@ describe('SessionManager', () => {
     const recordUsage = vi.fn();
     const manager = new SessionManager({ providers: { claude: provider as never, codex: provider }, broadcast, recordUsage });
     const create = () => manager.create({ provider: 'codex', cwd: 'C:\\p', settings: empty.settings, prompt: 'Oi\nmais' });
-    return { manager, create, session, broadcast, recordUsage, emit: (event: SessionEvent) => emit(event) };
+    return { manager, create, session, provider, broadcast, recordUsage, emit: (event: SessionEvent) => emit(event) };
   }
 
   it('junta trechos de texto em um único envio, na ordem certa', async () => {
@@ -94,6 +94,13 @@ describe('SessionManager', () => {
     emit({ type: 'usage', usage: { input: 1, cached: 0, output: 1, contextUsed: null, contextWindow: null, costUsd: null } });
     expect(recordUsage).not.toHaveBeenCalled();
     await expect(manager.send(id, 'x')).rejects.toThrow('não está mais aberta');
+  });
+
+  it('encerra os processos mesmo quando um CLI não responde', async () => {
+    const { create, manager, provider } = setup({ close: () => new Promise(() => {}) });
+    await create();
+    await manager.dispose(20);
+    expect(provider.dispose).toHaveBeenCalled();
   });
 
   it('usa a primeira linha do pedido como título', () => {

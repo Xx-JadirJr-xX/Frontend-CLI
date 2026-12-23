@@ -46,6 +46,20 @@ describe('pedidos do Codex', () => {
     ]);
   });
 
+  it('mostra tudo o que a aprovação libera', () => {
+    const { request: shown } = request('item/commandExecution/requestApproval', {
+      networkApprovalContext: { host: 'registry.npmjs.org', protocol: 'https' },
+      additionalPermissions: { network: null, fileSystem: { read: null, write: ['C:\\fora'] } },
+    })!;
+    expect(shown).toMatchObject({ command: '', grants: ['Conexão https com registry.npmjs.org', 'Escrita em C:\\fora'] });
+  });
+
+  it('oferece só as decisões que o Codex aceita', () => {
+    const { request: shown, respond } = request('item/commandExecution/requestApproval', { command: 'ls', availableDecisions: ['accept', 'cancel'] })!;
+    expect(shown).toMatchObject({ decisions: ['allow', 'deny'] });
+    expect(respond({ kind: 'decision', decision: 'deny' })).toEqual({ decision: 'cancel' });
+  });
+
   it('recusar uma permissão adicional não concede nada', () => {
     const { respond } = request('item/permissions/requestApproval', { permissions: { network: { enabled: true }, fileSystem: null } })!;
     expect(respond({ kind: 'decision', decision: 'deny' })).toEqual({ permissions: {}, scope: 'turn' });

@@ -1,3 +1,4 @@
+import { execFile } from 'node:child_process';
 import { mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -8,32 +9,35 @@ import { _electron } from 'playwright-core';
 export const root = resolve(fileURLToPath(new URL('..', import.meta.url)));
 export const shots = fileURLToPath(new URL('../test-results/', import.meta.url));
 
-/** Starts the built app as a user would, without variables from an enclosing Claude session. */
+/** The current environment with `env` on top, without variables from an enclosing Claude session. */
+export function cleanEnv(env = {}) {
+  const replaced = new Set(Object.keys(env).map((key) => key.toUpperCase()));
+  const kept = Object.entries(process.env).filter(
+    ([key]) => !replaced.has(key.toUpperCase()) && !/^(CLAUDE|ANTHROPIC_BASE_URL|CODEX_COMPANION|ELECTRON_)/.test(key),
+  );
+  return { ...Object.fromEntries(kept), ...env };
+}
+
+/** Starts the built app under Playwright. */
 export async function launchApp({ userData, env = {} } = {}) {
   mkdirSync(shots, { recursive: true });
-  const replaced = new Set(Object.keys(env).map((key) => key.toUpperCase()));
-  const clean = Object.fromEntries(
-    Object.entries(process.env).filter(
-      ([key]) =>
-        !replaced.has(key.toUpperCase()) && !/^(CLAUDE|ANTHROPIC_BASE_URL|CODEX_COMPANION|ELECTRON_)/.test(key),
-    ),
-  );
   const app = await _electron.launch({
     executablePath: electronPath,
     args: [root, ...(userData ? [`--user-data-dir=${userData}`] : [])],
-    env: { ...clean, ...env },
+    env: cleanEnv(env),
   });
   const page = await app.firstWindow();
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
   page.on('console', (message) => message.type() === 'error' && errors.push(message.text()));
-  const close = () =>
-    Promise.race([
-      app.close(),
-      new Promise((_, reject) => setTimeout(() => reject(new Error('O app não encerrou em 8 s.')), 8000).unref()),
-    ]).catch((error) => {
-      app.process().kill();
-      throw error;
-    });
+  // On Windows Playwright starts Electron through cmd.exe with a debugger attached, and either can
+  // outlive the app. Quitting is checked in shutdown.mjs, which starts the app the way a user does.
+  const close = async () => {
+    const child = app.process();
+    const closed = app.close().then(() => true, () => true);
+    if (!(await Promise.race([closed, new Promise((done) => setTimeout(done, 3000))]))) {
+      await new Promise((done) => execFile('taskkill', ['/PID', String(child.pid), '/T', '/F'], done));
+    }
+  };
   return { app, page, errors, close };
 }

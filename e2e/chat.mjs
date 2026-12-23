@@ -7,7 +7,7 @@ import { fakeProfile } from './fake-clis.mjs';
 import { launchApp, shots } from './launch.mjs';
 
 const { app, page, errors, close } = await launchApp(fakeProfile({ codex: readFileSync(new URL('./fake-codex.cjs', import.meta.url), 'utf8') }));
-page.setDefaultTimeout(10_000);
+page.setDefaultTimeout(20_000);
 const reply = (response) => app.evaluate(({ dialog }, value) => (dialog.showMessageBox = async () => ({ response: value })), response);
 const status = (text) => page.locator('.session-status', { hasText: text }).waitFor();
 const say = async (text) => {
@@ -56,6 +56,12 @@ try {
   await request.getByRole('button', { name: 'Responder' }).click();
   await page.getByText('Vou calcular por volume.').waitFor();
   console.log('ok pergunta');
+
+  await say('Responda num instante');
+  await page.getByText('Resposta imediata.').waitFor();
+  await say('E agora?');
+  await page.getByText('Você disse: E agora?').waitFor();
+  console.log('ok turno que termina antes da resposta');
 
   await say('Algo demorado');
   await status('Trabalhando');

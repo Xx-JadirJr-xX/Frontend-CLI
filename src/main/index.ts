@@ -86,11 +86,16 @@ if (!app.requestSingleInstanceLock()) {
       if (!window) createWindow();
     });
     // Leaves no CLI running behind. Never waits long enough to look like a hang.
-    app.on('will-quit', (event) => {
+    let stopping: Promise<unknown> | null = null;
+    let stopped = false;
+    app.on('before-quit', (event) => {
+      if (stopped) return;
       event.preventDefault();
-      const timeout = new Promise((resolve) => setTimeout(resolve, 3000));
-      // Not `quit()`: Electron ignores it while this very event is being handled.
-      void Promise.race([stopServices(), timeout]).finally(() => app.exit());
+      stopping ??= Promise.race([stopServices(), new Promise((resolve) => setTimeout(resolve, 3000))]).finally(() => {
+        stopped = true;
+        // Electron ignores a request to quit made while it is still handling this one.
+        setTimeout(() => app.quit(), 0);
+      });
     });
   });
   app.on('window-all-closed', () => {

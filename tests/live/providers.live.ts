@@ -80,7 +80,7 @@ describe.concurrent.each(['claude', 'codex'] as const)('%s', (provider) => {
   it('interrompe e aceita uma nova mensagem', async (context) => {
     if (!ready[provider]) context.skip('CLI sem login');
     const { id } = await start(provider, 'plan', 'Escreva os números de 1 a 2000 por extenso, um por linha, sem usar ferramentas.');
-    await expect.poll(() => snapshot(id).items.some((item) => item.kind === 'assistant' && item.text.length > 40), { timeout: 60_000 }).toBe(true);
+    await context.expect.poll(() => snapshot(id).items.some((item) => item.kind === 'assistant' && item.text.length > 40), { timeout: 60_000 }).toBe(true);
     await manager.interrupt(id);
     await finish(id);
     await manager.send(id, 'Responda só: certo');
