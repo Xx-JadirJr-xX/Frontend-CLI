@@ -1,14 +1,14 @@
 import { contextBridge, ipcRenderer, type IpcRendererEvent } from 'electron';
-import { CHANNELS, EVENT_CHANNEL, type AppEvent, type DuetoApi, type DuetoBridge } from '@shared/ipc';
+import { CHANNELS, EVENT_CHANNEL, type AppEvent, type AppApi, type AppBridge } from '@shared/ipc';
 
 const api = Object.fromEntries(
   Object.entries(CHANNELS).map(([method, channel]) => [
     method,
     (...args: unknown[]) => ipcRenderer.invoke(channel, ...args),
   ]),
-) as unknown as DuetoApi;
+) as unknown as AppApi;
 
-const bridge: DuetoBridge = {
+const bridge: AppBridge = {
   ...api,
   onEvent(listener) {
     const handler = (_: IpcRendererEvent, event: AppEvent) => listener(event);
@@ -17,4 +17,4 @@ const bridge: DuetoBridge = {
   },
 };
 
-contextBridge.exposeInMainWorld('dueto', bridge);
+contextBridge.exposeInMainWorld('app', bridge);

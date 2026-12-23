@@ -1,7 +1,7 @@
 import { stat } from 'node:fs/promises';
 import { isAbsolute } from 'node:path';
 import { dialog, ipcMain, shell, type BrowserWindow, type IpcMainInvokeEvent } from 'electron';
-import { CHANNELS, type DuetoApi } from '@shared/ipc';
+import { CHANNELS, type AppApi } from '@shared/ipc';
 import { PROVIDER_IDS, type ProviderId } from '@shared/provider';
 import type { ModelOption, UsageLimit } from '@shared/session';
 import type { Project, Worktree } from '@shared/workspace';
@@ -75,7 +75,7 @@ export function registerIpc(context: IpcContext): void {
   };
   const models = new Map<ProviderId, Promise<ModelOption[]>>();
 
-  const api: DuetoApi = {
+  const api: AppApi = {
     ...gitApi(trusted, alone),
     checkEnvironment: async (provider) => providers[valid.provider.parse(provider)].checkEnvironment(),
     async listModels(value) {
@@ -193,7 +193,7 @@ export function registerIpc(context: IpcContext): void {
 
   const isTrusted = (event: IpcMainInvokeEvent) => event.senderFrame === context.window()?.webContents.mainFrame;
   for (const [method, channel] of Object.entries(CHANNELS)) {
-    const handler = api[method as keyof DuetoApi] as (...args: unknown[]) => Promise<unknown>;
+    const handler = api[method as keyof AppApi] as (...args: unknown[]) => Promise<unknown>;
     ipcMain.handle(channel, (event, ...args: unknown[]) => {
       if (!isTrusted(event)) throw new Error('Origem não autorizada.');
       return handler(...args);

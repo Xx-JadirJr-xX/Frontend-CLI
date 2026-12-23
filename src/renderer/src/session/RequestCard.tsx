@@ -19,7 +19,7 @@ export function RequestCard({ request, sessionId, provider, cwd }: Props) {
     setSending(true);
     setError(null);
     try {
-      await window.dueto.answerRequest(sessionId, request.id, value);
+      await window.app.answerRequest(sessionId, request.id, value);
     } catch (reason) {
       setError(errorText(reason));
       setSending(false);

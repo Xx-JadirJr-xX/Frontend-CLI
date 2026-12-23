@@ -21,7 +21,7 @@ function Directory({ cwd, path, onOpen }: { cwd: string; path: string; onOpen: (
   const [error, setError] = useState<string | null>(null);
   useEffect(() => {
     let current = true;
-    window.dueto.listDirectory(cwd, path).then(
+    window.app.listDirectory(cwd, path).then(
       (list) => current && setEntries(list),
       (reason: unknown) => current && setError(errorText(reason)),
     );
@@ -64,7 +64,7 @@ function Viewer({ cwd, path, onBack }: { cwd: string; path: string; onBack: () =
   const [content, setContent] = useState<FileContent | null>(null);
   const [error, setError] = useState<string | null>(null);
   useEffect(() => {
-    window.dueto.readFile(cwd, path).then(setContent, (reason: unknown) => setError(errorText(reason)));
+    window.app.readFile(cwd, path).then(setContent, (reason: unknown) => setError(errorText(reason)));
   }, [cwd, path]);
   return (
     <>

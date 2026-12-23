@@ -1,7 +1,7 @@
-import type { DuetoBridge } from '@shared/ipc';
+import type { AppBridge } from '@shared/ipc';
 
 declare global {
   interface Window {
-    dueto: DuetoBridge;
+    app: AppBridge;
   }
 }

@@ -57,7 +57,7 @@ export interface GitApi {
 }
 
 /** Everything the interface can ask the main process to do. */
-export interface DuetoApi extends GitApi {
+export interface AppApi extends GitApi {
   checkEnvironment(provider: ProviderId): Promise<EnvStatus>;
   listModels(provider: ProviderId): Promise<ModelOption[]>;
   openExternal(url: string): Promise<void>;
@@ -159,7 +159,7 @@ export const CHANNELS = {
   writeTerminal: 'terminal:write',
   resizeTerminal: 'terminal:resize',
   stopTerminal: 'terminal:stop',
-} as const satisfies Record<keyof DuetoApi, string>;
+} as const satisfies Record<keyof AppApi, string>;
 
 export type AppEvent =
   | { type: 'session'; sessionId: string; seq: number; event: SessionEvent }
@@ -171,7 +171,7 @@ export type AppEvent =
 
 export const EVENT_CHANNEL = 'app:event';
 
-export interface DuetoBridge extends DuetoApi {
+export interface AppBridge extends AppApi {
   /** Returns a function that stops listening. */
   onEvent(listener: (event: AppEvent) => void): () => void;
 }

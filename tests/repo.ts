@@ -10,7 +10,7 @@ const templates = new Map<string, string>();
 function template(name: string, build: (repo: TestRepo) => void): string {
   let dir = templates.get(name);
   if (!dir) {
-    dir = mkdtempSync(join(tmpdir(), 'dueto-git-modelo-'));
+    dir = mkdtempSync(join(tmpdir(), 'ia-desktop-git-modelo-'));
     templates.set(name, dir);
     build(new TestRepo(join(dir, 'repo')));
     process.on('exit', () => rmSync(dir!, { recursive: true, force: true }));
@@ -36,7 +36,7 @@ export class TestRepo {
 
   /** Prepares a repository once and hands out copies of it. */
   static copy(name: string, build: (repo: TestRepo) => void): TestRepo {
-    const dir = mkdtempSync(join(tmpdir(), 'dueto-git-'));
+    const dir = mkdtempSync(join(tmpdir(), 'ia-desktop-git-'));
     cpSync(template(name, build), dir, { recursive: true });
     return new TestRepo(join(dir, 'repo'));
   }

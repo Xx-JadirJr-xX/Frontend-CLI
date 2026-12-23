@@ -73,7 +73,7 @@ function LocalFile({ cwd, file, version, included, onToggle }: {
   onToggle: () => void;
 }) {
   // `version` marks a new reading of the folder, even when this file's counts did not change.
-  const load = useCallback(() => (void version, window.dueto.getFileDiff(cwd, file)), [cwd, file, version]);
+  const load = useCallback(() => (void version, window.app.getFileDiff(cwd, file)), [cwd, file, version]);
   return (
     <FileRow file={file} load={load}>
       <input type="checkbox" checked={included} aria-label={`Incluir ${file.path}`} onChange={onToggle} />

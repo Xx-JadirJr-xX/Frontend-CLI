@@ -8,7 +8,7 @@ export interface Choices {
   settings: Record<ProviderId, SessionSettings>;
 }
 
-const STORAGE_KEY = 'dueto.last-choices';
+const STORAGE_KEY = 'ia-desktop.last-choices';
 const initial: SessionSettings = { model: null, effort: null, permission: 'ask' };
 
 /** What the user picked last time, so starting a conversation takes one step. */

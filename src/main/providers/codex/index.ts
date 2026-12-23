@@ -122,7 +122,7 @@ class CodexSession implements AgentSession {
     if (!entry) {
       if (method === 'mcpServer/elicitation/request') this.rpc.respond(rpcId, { action: 'decline', content: null, _meta: null });
       else this.rpc.reject(rpcId, `Método não suportado: ${method}`);
-      this.notice(`unsupported-${rpcId}`, 'info', 'O Codex pediu uma confirmação que o Dueto ainda não exibe. O pedido foi recusado.');
+      this.notice(`unsupported-${rpcId}`, 'info', 'O Codex pediu uma confirmação que o IA Desktop ainda não exibe. O pedido foi recusado.');
       return;
     }
     this.requests.set(id, { rpcId, entry });
@@ -296,7 +296,7 @@ export class CodexProvider implements AgentProvider {
     });
     this.rpc = rpc;
     await rpc.request('initialize', {
-      clientInfo: { name: 'dueto', title: 'Dueto', version: this.appVersion },
+      clientInfo: { name: 'ia-desktop', title: 'IA Desktop', version: this.appVersion },
       // Plan mode, which is what lets Codex ask questions, is behind this flag.
       capabilities: { experimentalApi: true, requestAttestation: false },
     });

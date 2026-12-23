@@ -32,7 +32,7 @@ export function NewSessionScreen({ statuses }: { statuses: Partial<Record<Provid
   useEffect(() => {
     let current = true;
     setCanIsolate(null);
-    if (cwd) void window.dueto.canIsolate(cwd).then((value) => current && setCanIsolate(value));
+    if (cwd) void window.app.canIsolate(cwd).then((value) => current && setCanIsolate(value));
     return () => {
       current = false;
     };
@@ -104,7 +104,7 @@ export function NewSessionScreen({ statuses }: { statuses: Partial<Record<Provid
               type="button"
               className="button"
               title={choices.cwd ?? undefined}
-              onClick={() => void window.dueto.pickFolder().then((cwd) => cwd && update({ cwd }))}
+              onClick={() => void window.app.pickFolder().then((cwd) => cwd && update({ cwd }))}
             >
               <FolderOpen size={15} aria-hidden /> {choices.cwd ? folderName(choices.cwd) : 'Escolher pasta'}
             </button>

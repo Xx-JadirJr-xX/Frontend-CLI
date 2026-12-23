@@ -25,7 +25,7 @@ export async function commitFiles(cwd: string, message: string, files: Pick<Chan
   // New files have to enter the index first. If a hook then refuses the commit, what the user
   // had prepared there comes back.
   const index = resolve(root, (await git(root, ['rev-parse', '--git-path', 'index'])).trim());
-  const backup = `${index}.dueto`;
+  const backup = `${index}.ia-desktop`;
   const hadIndex = await copyFile(index, backup).then(() => true, () => false);
   try {
     // Unlike `git add`, this accepts a file that is gone from both the disk and the index.

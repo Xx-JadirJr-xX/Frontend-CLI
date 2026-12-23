@@ -38,7 +38,7 @@ function notify(session: SessionSnapshot, before: SessionStatus, after: SessionS
 
 /** Builds the services behind the interface and returns how to shut them down. */
 function startServices(): () => Promise<void> {
-  const store = new Store(join(app.getPath('userData'), 'dueto.db'));
+  const store = new Store(join(app.getPath('userData'), 'ia-desktop.db'));
   const limits = new Map<ProviderId, Map<string, UsageLimit>>();
   const onLimit = (provider: ProviderId) => (limit: UsageLimit) => {
     limits.set(provider, (limits.get(provider) ?? new Map()).set(limit.label, limit));
@@ -76,7 +76,7 @@ function createWindow(): void {
     minHeight: 600,
     show: false,
     autoHideMenuBar: true,
-    title: 'Dueto',
+    title: 'IA Desktop',
     backgroundColor: nativeTheme.shouldUseDarkColors ? '#14161b' : '#f3f4f7',
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),
@@ -109,7 +109,7 @@ if (!app.requestSingleInstanceLock()) {
     window?.focus();
   });
   // Windows needs this name to show notifications.
-  app.setAppUserModelId('br.dueto.app');
+  app.setAppUserModelId('br.iadesktop.app');
   void app.whenReady().then(() => {
     const stopServices = startServices();
     createWindow();

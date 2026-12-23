@@ -10,7 +10,7 @@ export function UsageTab({ session }: { session: SessionSnapshot }) {
   const limits = useApp((state) => state.limits[provider]);
   const [rows, setRows] = useState<UsageRow[]>([]);
   useEffect(() => {
-    void window.dueto.usageByProject().then(setRows);
+    void window.app.usageByProject().then(setRows);
   }, [usage]);
   return (
     <div className="usage-tab">
@@ -62,7 +62,7 @@ export function UsageTab({ session }: { session: SessionSnapshot }) {
       )}
       {rows.length > 0 && (
         <section>
-          <h2>Por projeto, no Dueto</h2>
+          <h2>Por projeto, no IA Desktop</h2>
           <table>
             <thead>
               <tr>

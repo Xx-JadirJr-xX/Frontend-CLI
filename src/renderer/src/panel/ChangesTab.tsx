@@ -26,7 +26,7 @@ export function ChangesTab({ session }: { session: SessionSnapshot }) {
   const refresh = useCallback(async () => {
     const request = ++latest.current;
     try {
-      const result = await window.dueto.getChanges(cwd);
+      const result = await window.app.getChanges(cwd);
       if (request !== latest.current) return;
       setChanges(result);
       setVersion(request);
@@ -115,7 +115,7 @@ function FileChanges({ cwd, file, version, sessionId }: { cwd: string; file: Cha
 
   useEffect(() => {
     let current = true;
-    window.dueto.getFileDiff(cwd, file).then(
+    window.app.getFileDiff(cwd, file).then(
       (diff) => current && setLines(parseDiff(diff)),
       (reason: unknown) => current && setError(errorText(reason)),
     );

@@ -30,9 +30,9 @@ export function Composer({ session }: { session: SessionSnapshot }) {
     if (!message || lost) return;
     setDraft(id, '');
     // A message that was not delivered goes back to where the user can retry it.
-    if (!(await attempt(() => window.dueto.sendMessage(id, message)))) setDraft(id, (current) => current || message);
+    if (!(await attempt(() => window.app.sendMessage(id, message)))) setDraft(id, (current) => current || message);
   };
-  const stop = () => void attempt(() => window.dueto.interruptSession(id));
+  const stop = () => void attempt(() => window.app.interruptSession(id));
 
   return (
     <div className="composer">
@@ -63,7 +63,7 @@ export function Composer({ session }: { session: SessionSnapshot }) {
             settings={session.settings}
             models={models}
             disabled={lost}
-            onChange={(changes) => void attempt(() => window.dueto.updateSettings(id, changes))}
+            onChange={(changes) => void attempt(() => window.app.updateSettings(id, changes))}
           />
           <div className="composer-actions">
             {running && (

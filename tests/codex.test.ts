@@ -87,7 +87,7 @@ describe('pedidos do Codex', () => {
 
 describe('Store', () => {
   let dir: string;
-  beforeEach(() => (dir = mkdtempSync(join(tmpdir(), 'dueto-db-'))));
+  beforeEach(() => (dir = mkdtempSync(join(tmpdir(), 'ia-desktop-db-'))));
   afterEach(() => rmSync(dir, { recursive: true, force: true }));
 
   it('lembra as pastas confiáveis depois de reabrir', () => {
