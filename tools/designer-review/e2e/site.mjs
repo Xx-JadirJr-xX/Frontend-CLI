@@ -2,7 +2,7 @@
 // the way a real one would be, with other elements and classes. `broken` has defects planted in it.
 import { createServer } from 'node:http';
 
-const css = (broken) => `
+const css = ({ broken, hover }) => `
   * { box-sizing: border-box; } body { margin: 0; background: #f5f6fa; color: #1c2029; font-family: 'Segoe UI', sans-serif; }
   h1, p, ul, dl { margin: 0; } ul { padding: 0; list-style: none; }
   .topo { display: flex; align-items: center; height: 65px; padding: 0 32px; background: #fff; border-bottom: 1px solid #d9dce4; }
@@ -16,6 +16,7 @@ const css = (broken) => `
   .total { text-align: right; font-weight: 600; } a { color: #4f46e5; } .resumo { margin-top: 24px; color: #596073; font-size: 14px; }
   .pedido { padding: 48px; } .pedido h1 { margin-bottom: 16px; } .selo { display: inline-block; padding: 6px 14px; border-radius: 20px; background: #dff3e5; color: #23713f; font: 600 14px 'Segoe UI'; }
   .pedido label { display: block; margin-top: 24px; font-size: 14px; } .pedido input { display: block; width: 320px; height: 40px; margin-top: 8px; padding: 0 12px; border: 1px solid #d9dce4; border-radius: 6px; font: inherit; } .pedido .tamanho { margin-top: 16px; font-size: 14px; }
+  ${hover ? '.lista a:hover { color: #312e81; }' : ''}
   .entrada { padding: 48px; } .entrada input { display: block; margin: 8px 0 16px; }
 `;
 const icon = `<svg role="img" aria-label="Loja" width="28" height="28" viewBox="0 0 28 28"><rect width="28" height="28" rx="8" fill="#4f46e5"/><path d="M8 14l4 4 8-8" fill="none" stroke="#fff" stroke-width="3"/></svg>`;
@@ -44,19 +45,23 @@ const pages = (broken) => ({
 });
 
 export async function startSite() {
-  const state = { broken: false, visits: 0 };
+  const state = { broken: false, hover: false, visits: 0 };
   const server = createServer((request, response) => {
     const { pathname } = new URL(request.url, 'http://local');
     const known = pages(state.broken);
     const page = known[pathname] ?? (pathname.startsWith('/pedidos/') ? known['/pedidos/104'] : null);
     if (page) state.visits += 1;
     response.writeHead(page ? 200 : 404, { 'content-type': 'text/html; charset=utf-8' });
-    response.end(`<!doctype html><html lang="pt-BR"><title>Minha loja</title><style>${css(state.broken)}</style><body>${page ?? 'Nada aqui'}</body></html>`);
+    response.end(`<!doctype html><html lang="pt-BR"><title>Minha loja</title><style>${css(state)}</style><body>${page ?? 'Nada aqui'}</body></html>`);
   });
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
   return {
     address: `http://127.0.0.1:${server.address().port}`,
     visits: () => state.visits,
+    /** Whether a link changes under the mouse, as in the prototype. */
+    set hover(value) {
+      state.hover = value;
+    },
     set broken(value) {
       state.broken = value;
     },

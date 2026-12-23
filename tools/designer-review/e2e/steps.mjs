@@ -14,19 +14,37 @@ const siteWindow = async (action) => {
   await action();
   return opened;
 };
+/**
+ * A click where someone sees the element. The window is made smaller to fit the screen, and Playwright
+ * does not take that into account.
+ */
+const press = async (locator) => {
+  const { x, y, width, height } = await locator.boundingBox();
+  await app.evaluate(async ({ BrowserWindow }, at) => {
+    const window = BrowserWindow.getAllWindows().find(({ webContents }) => webContents.getURL().startsWith('http'));
+    const [inside, room] = [await window.webContents.executeJavaScript('[innerWidth, innerHeight]'), window.getContentSize()];
+    const scale = Math.min(1, room[0] / inside[0], room[1] / inside[1]);
+    for (const type of ['mouseDown', 'mouseUp']) window.webContents.sendInputEvent({ type, x: Math.round(at.x * scale), y: Math.round(at.y * scale), button: 'left', clickCount: 1 });
+  }, { x: x + width / 2, y: y + height / 2 });
+};
 try {
+  // A small screen, whatever the one of this machine: the window of the application does not fit in it.
+  await app.evaluate(({ screen }) => {
+    screen.getPrimaryDisplay = () => ({ workAreaSize: { width: 1024, height: 720 } });
+  });
   const project = await create(fixture('canvas'), `${site.address}/`);
   await page.reload();
   await page.getByRole('button', { name: /^Loja/ }).click();
   await page.getByRole('tab', { name: 'Passos' }).click();
   const outside = await siteWindow(() => page.getByRole('button', { name: 'Gravar navegando' }).click());
   await page.getByRole('heading', { name: 'Gravando' }).waitFor();
-  await outside.getByLabel('Nome').click();
+  await press(outside.getByLabel('Nome'));
   await outside.keyboard.type('Maria', { delay: 10 });
-  await outside.getByLabel('Senha').click();
+  await press(outside.getByLabel('Senha'));
   await outside.keyboard.type(SECRET);
-  await outside.getByRole('button', { name: 'Continuar' }).click();
-  await outside.getByRole('button', { name: 'Conta' }).click();
+  await press(outside.getByRole('button', { name: 'Continuar' }));
+  await outside.waitForURL(/pedidos$/);
+  await press(outside.getByRole('button', { name: 'Conta' }));
   await page.locator('.steps li').nth(3).waitFor();
   const steps = ['Digitar “Maria” em “Nome”', 'Você digita em “Senha”', 'Clicar em “Continuar”', 'Clicar em “Conta”'];
   assert.deepEqual(await page.locator('.steps li > span:first-child').allInnerTexts(), steps);
@@ -47,14 +65,32 @@ try {
   await page.getByText('Digite em “Senha” na janela da aplicação e continue.').waitFor();
   assert.equal(await again.getByLabel('Nome').inputValue(), 'Maria');
   await again.keyboard.type('outra-senha');
+  assert.equal(await again.getByLabel('Senha').inputValue(), 'outra-senha');
   await page.getByRole('button', { name: 'Continuar', exact: true }).click();
   await page.locator('.finding', { hasText: 'Meu perfil' }).first().waitFor();
   console.log('ok passos repetidos, com a senha pedida de novo');
+
+  // The mouse goes to the right place too, and is still there when the window takes its real size for the picture.
+  const under = { do: 'hover', id: 'h', risky: false, on: { role: 'link', name: 'Abrir 104', text: 'Abrir 104', path: '', x: 0, y: 0 } };
+  site.hover = true;
+  await call('updateProject', project.id, { screens: [{ ...project.screens[0], referenceSteps: [under], steps: [...recorded.slice(0, 3), under] }] });
+  const hovering = await siteWindow(() => page.getByRole('button', { name: 'Comparar', exact: true }).click());
+  await page.getByText('Digite em “Senha” na janela da aplicação e continue.').waitFor();
+  await hovering.keyboard.type('outra-senha');
+  await page.getByRole('button', { name: 'Continuar', exact: true }).click();
+  await page.locator('.work-bar').waitFor({ state: 'detached' });
+  const { runs: [latest] } = await call('openProject', project.id);
+  const [hovered] = (await call('getRun', project.id, latest.id)).screens;
+  assert.deepEqual([hovered.error, hovered.findings.map(({ subject, text }) => `${subject}: ${text}`)], [null, []]);
+  site.hover = false;
+  console.log('ok o mouse no lugar certo em uma janela reduzida');
 
   await call('updateProject', project.id, { screens: [{ ...project.screens[0], url: `${site.address}/pedidos` }] });
   await page.getByRole('button', { name: 'Todas as revisões' }).click();
   await page.getByRole('button', { name: /^Loja/ }).click();
   await page.keyboard.press('F5');
+  await page.locator('.work-bar').waitFor();
+  await page.locator('.work-bar').waitFor({ state: 'detached' });
   await page.getByText('Nenhuma diferença. A tela está igual ao protótipo.').waitFor();
   for (const [action, name] of [['click', 'Conta'], ['focus', 'Conta'], ['hover', 'Abrir 104']]) {
     await page.locator('.screen-row').first().click();
@@ -94,7 +130,7 @@ try {
   await page.getByRole('tab', { name: 'Passos' }).click();
   const other = await siteWindow(() => page.getByRole('button', { name: 'Gravar navegando' }).click());
   await page.getByRole('heading', { name: 'Gravando' }).waitFor();
-  await other.getByRole('button', { name: 'Conta' }).click();
+  await press(other.getByRole('button', { name: 'Conta' }));
   await page.locator('.steps li').waitFor();
   await page.keyboard.press('Alt+Home');
   await page.getByRole('button', { name: /^Loja/ }).waitFor();
