@@ -40,6 +40,9 @@ describe('servidores MCP', () => {
     expect(hidden('npx -y servidor -k abc -p 8080 fim')).toBe('npx -y servidor -k ••• -p 8080 fim');
     expect(hidden('node a.js -kabc123 -k "abc" -v')).toBe('node a.js -k••• -k ••• -v');
     expect(hidden('node a.js -api-key2 abc fim')).toBe('node a.js -a••• ••• fim');
+    expect(hidden('npx r -H "Authorization: Bearer abc" fim')).toBe('npx r -H "Authorization: Bearer ••• fim');
+    expect(hidden('npx r -H Authorization:Bearer abc fim')).toBe('npx r -H Authorization:Bearer ••• fim');
+    expect(hidden('npx r -H X-Loja: abc -H X-Loja:abc fim')).toBe('npx r -H X-Loja: ••• -H ••• fim');
     const docker = 'docker run -i --rm -v C:\\dados:/d ghcr.io/github/servidor';
     expect(hidden(docker)).toBe(docker);
     expect(hidden('python -m servidor -c ./config.json')).toBe('python -m servidor -c ./config.json');

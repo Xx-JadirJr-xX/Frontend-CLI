@@ -34,6 +34,8 @@ describe('instruções abertas', () => {
     // Changed on both sides: the next save is still compared with the first one.
     expect(refresh({ ...open, draft: 'meu' }, read('dois'), 'c')).toMatchObject({ text: 'um\r\n', draft: 'meu', disk: { text: 'dois' } });
     expect(refresh({ ...open, draft: 'meu' }, read('um\r\n'), 'c')).toMatchObject({ draft: 'meu', disk: null });
+    // An old version of the disk is no longer offered.
+    expect(refresh({ ...open, draft: 'meu', disk: { text: 'dois' } }, { ...read(null), problem: 'link' }, 'c')).toMatchObject({ draft: 'meu', disk: null, problem: 'link' });
     // It became impossible to read: what was written stays, and so does having erased everything.
     expect(refresh({ ...open, draft: '' }, { ...read(null), problem: 'link' }, 'c')).toMatchObject({ text: 'um\r\n', draft: '', problem: 'link' });
     expect(refresh({ ...open, draft: 'meu' }, { ...read(null), problem: 'link' }, 'c')).toMatchObject({ text: 'um\r\n', draft: 'meu', problem: 'link' });

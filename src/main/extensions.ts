@@ -69,7 +69,12 @@ export function withoutSecrets(target: string): string {
       if (!next) {
         const value = unnamed && !part.startsWith('-') && !HARMLESS.test(part.replace(/["']/g, ''));
         unnamed = UNNAMED.test(part) && !NO_VALUE.has(part);
-        if (value) return '•••';
+        if (value) {
+          // `-H "Authorization: Bearer x"`: the name of a header says what it is, and the key is still to come.
+          const shown = hide(part);
+          next ||= part.endsWith(':');
+          return next ? shown : '•••';
+        }
         // `-kabc123`, all in one word. It may also be the name of an option, such as `-api-key2`.
         if (/^-[a-z](?=\S*\d)[^\s=:]{4,}$/i.test(part)) {
           next = SECRET.test(part);
