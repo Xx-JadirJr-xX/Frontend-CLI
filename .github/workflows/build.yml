@@ -17,6 +17,9 @@ jobs:
   windows:
     runs-on: windows-latest
     timeout-minutes: 40
+    env:
+      SUFFIX: ${{ github.ref == 'refs/heads/main' && '' || format('-TESTE-{0}', github.run_number) }}
+      OFFER: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -32,17 +35,21 @@ jobs:
         run: npx electron-builder --win --publish never
       - name: Testar o app empacotado
         run: node e2e/packaged.mjs
+      # Anyone can propose a change to a public repository. Their builds are tested but not offered
+      # for download, and the ones from this repository's own pull requests say what they are.
       # Two artifacts, so each download brings only one program.
       - uses: actions/upload-artifact@v7
+        if: env.OFFER == 'true'
         with:
-          name: IA-Desktop-instalador
+          name: IA-Desktop-instalador${{ env.SUFFIX }}
           path: release/*-instalador.exe
           if-no-files-found: error
           compression-level: 0
           retention-days: 30
       - uses: actions/upload-artifact@v7
+        if: env.OFFER == 'true'
         with:
-          name: IA-Desktop-portatil
+          name: IA-Desktop-portatil${{ env.SUFFIX }}
           path: release/*-portatil.exe
           if-no-files-found: error
           compression-level: 0

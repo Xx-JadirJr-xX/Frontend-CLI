@@ -6,7 +6,7 @@ O app não faz login, não lê e não guarda credenciais. Ele inicia os CLIs com
 
 ## Baixar e testar
 
-1. Abra a aba [Actions](https://github.com/Xx-JadirJr-xX/Frontend-CLI/actions/workflows/build.yml) com sua conta do GitHub e escolha a execução mais recente concluída.
+1. Entre na sua conta do GitHub, abra a lista de [builds aprovados da `main`](https://github.com/Xx-JadirJr-xX/Frontend-CLI/actions/workflows/build.yml?query=branch%3Amain+is%3Asuccess) e escolha o mais recente.
 2. No fim da página, em **Artifacts**, baixe `IA-Desktop-instalador` ou `IA-Desktop-portatil`, que roda sem instalar.
 3. Extraia o ZIP e abra o programa. Ele não é assinado, então o Windows pode mostrar um aviso: **Mais informações → Executar assim mesmo**.
 
