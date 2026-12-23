@@ -9,10 +9,11 @@ import './styles/session.css';
 import './styles/panel.css';
 import './styles/git.css';
 
-void connect();
-
-createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    <App />
-  </StrictMode>,
+// Until this is drawn, the page shows the splash that is part of index.html.
+void connect().finally(() =>
+  createRoot(document.getElementById('root')!).render(
+    <StrictMode>
+      <App />
+    </StrictMode>,
+  ),
 );

@@ -1,5 +1,5 @@
 import { join } from 'node:path';
-import { app, BrowserWindow, nativeTheme, Notification, shell } from 'electron';
+import { app, BrowserWindow, Notification, shell } from 'electron';
 import { EVENT_CHANNEL, type AppEvent } from '@shared/ipc';
 import type { ProviderId } from '@shared/provider';
 import type { SessionSnapshot, SessionStatus, UsageLimit } from '@shared/session';
@@ -11,6 +11,7 @@ import { RepositoryGuard } from './sessions/guard';
 import { SessionManager } from './sessions/manager';
 import { Store } from './store';
 import { isWebUrl } from './validation';
+import { followTheme, windowColors } from './window-colors';
 import { Terminals } from './workspace/terminals';
 
 let window: BrowserWindow | null = null;
@@ -77,7 +78,8 @@ function createWindow(): void {
     show: false,
     autoHideMenuBar: true,
     title: 'IA Desktop',
-    backgroundColor: nativeTheme.shouldUseDarkColors ? '#14161b' : '#f3f4f7',
+    titleBarStyle: 'hidden',
+    ...windowColors(),
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),
       contextIsolation: true,
@@ -113,6 +115,7 @@ if (!app.requestSingleInstanceLock()) {
   void app.whenReady().then(() => {
     const stopServices = startServices();
     createWindow();
+    followTheme(() => window);
     app.on('activate', () => {
       if (!window) createWindow();
     });

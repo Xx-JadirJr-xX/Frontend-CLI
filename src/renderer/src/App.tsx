@@ -4,6 +4,7 @@ import { EnvironmentScreen } from './EnvironmentScreen';
 import { GitScreen } from './git/GitScreen';
 import { NewSessionScreen } from './NewSessionScreen';
 import { Sidebar } from './Sidebar';
+import { TitleBar } from './shell/TitleBar';
 import { SessionScreen } from './session/SessionScreen';
 import { useApp } from './store';
 import { useEnvironment } from './useEnvironment';
@@ -24,17 +25,20 @@ export function App() {
 
   const session = view.screen === 'session' ? sessions[view.id] : undefined;
   return (
-    <div className="shell">
-      <Sidebar statuses={environment.statuses} />
-      {session ? (
-        <SessionScreen key={session.id} session={session} statuses={environment.statuses} />
-      ) : view.screen === 'git' ? (
-        <GitScreen key={view.cwd} cwd={view.cwd} statuses={environment.statuses} />
-      ) : view.screen === 'environment' ? (
-        <EnvironmentScreen {...environment} />
-      ) : (
-        <NewSessionScreen statuses={environment.statuses} />
-      )}
+    <div className="app">
+      <TitleBar />
+      <div className="shell">
+        <Sidebar statuses={environment.statuses} />
+        {session ? (
+          <SessionScreen key={session.id} session={session} statuses={environment.statuses} />
+        ) : view.screen === 'git' ? (
+          <GitScreen key={view.cwd} cwd={view.cwd} statuses={environment.statuses} />
+        ) : view.screen === 'environment' ? (
+          <EnvironmentScreen {...environment} />
+        ) : (
+          <NewSessionScreen statuses={environment.statuses} />
+        )}
+      </div>
     </div>
   );
 }

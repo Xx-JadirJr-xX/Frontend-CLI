@@ -1,7 +1,45 @@
+.app {
+  display: grid;
+  /* The height Windows gives its buttons, which changes with the zoom. */
+  grid-template-rows: env(titlebar-area-height, 36px) minmax(0, 1fr);
+  height: 100%;
+}
+
+.titlebar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  /* The rest of the bar belongs to the window buttons that Windows draws. */
+  width: env(titlebar-area-width, 100%);
+  margin-left: env(titlebar-area-x, 0);
+  padding: 0 12px;
+  background: var(--surface);
+  -webkit-app-region: drag;
+  user-select: none;
+}
+
+.app:has(.titlebar) {
+  background: var(--surface);
+}
+
+.titlebar :is(button, input) {
+  -webkit-app-region: no-drag;
+}
+
+.titlebar-name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
 .shell {
   display: grid;
   grid-template-columns: 264px minmax(0, 1fr);
-  height: 100%;
+  min-height: 0;
+  border-top: 1px solid var(--line);
+  background: var(--bg);
 }
 
 .shell > main {

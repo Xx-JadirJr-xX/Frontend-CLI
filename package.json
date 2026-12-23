@@ -15,6 +15,7 @@
     "test:live": "vitest run --config vitest.live.config.ts",
     "check": "node scripts/check.mjs",
     "e2e": "node scripts/e2e.mjs",
+    "icon": "electron scripts/icon.mjs",
     "dist": "electron-vite build && electron-builder --win --publish never"
   },
   "devDependencies": {
