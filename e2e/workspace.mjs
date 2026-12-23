@@ -4,7 +4,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { fakeProfile } from './fake-clis.mjs';
+import { fakeProfile, gitFolder } from './fake-clis.mjs';
 import { launchApp, shots } from './launch.mjs';
 
 const project = mkdtempSync(join(tmpdir(), 'loja-'));
@@ -16,8 +16,7 @@ git('commit', '-qm', 'início');
 writeFileSync(join(project, 'frete.ts'), 'export function frete(peso: number) {\n  return peso * 3;\n}\n');
 
 const profile = fakeProfile({ codex: readFileSync(new URL('./fake-codex.cjs', import.meta.url), 'utf8') });
-const gitDir = execFileSync('where', ['git']).toString().split(/\r?\n/)[0].replace(/\\git\.exe$/i, '');
-profile.env.PATH += `;${gitDir}`;
+profile.env.PATH += `;${gitFolder()}`;
 const { app, page, errors, close } = await launchApp(profile);
 page.setDefaultTimeout(60_000);
 

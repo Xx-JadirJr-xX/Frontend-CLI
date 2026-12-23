@@ -31,6 +31,8 @@ export interface ManagerOptions {
   providers: Record<ProviderId, AgentProvider>;
   broadcast: (sessionId: string, seq: number, event: SessionEvent) => void;
   recordUsage: (record: UsageRecord) => void;
+  /** May refuse work in a folder by throwing. */
+  beforeWork?: (cwd: string) => Promise<void>;
   onStatus?: (session: SessionSnapshot, before: SessionStatus, after: SessionStatus) => void;
 }
 
@@ -39,6 +41,8 @@ interface Entry {
   /** null until the first message, for a conversation opened from the history. */
   agent: AgentSession | null;
   starting: Promise<AgentSession> | null;
+  /** Messages on their way to the agent, which does not show as running yet. */
+  sending: number;
   /** Streamed text waiting to be sent, joined to spare one IPC message per token. */
   buffered: Extract<SessionEvent, { type: 'text' | 'output' }> | null;
   timer: NodeJS.Timeout | null;
@@ -101,9 +105,21 @@ export class SessionManager {
 
   async send(id: string, text: string): Promise<void> {
     const entry = this.find(id);
-    const agent = await this.connect(entry);
-    this.emit(entry, { type: 'item', item: { kind: 'user', id: randomUUID(), text } });
-    await agent.send(text);
+    entry.sending += 1;
+    try {
+      await this.options.beforeWork?.(entry.snapshot.cwd);
+      const agent = await this.connect(entry);
+      this.emit(entry, { type: 'item', item: { kind: 'user', id: randomUUID(), text } });
+      await agent.send(text);
+    } finally {
+      entry.sending -= 1;
+    }
+  }
+
+  active(): SessionSnapshot[] {
+    return [...this.entries.values()]
+      .filter(({ sending, snapshot }) => sending > 0 || ['running', 'waiting'].includes(sessionStatus(snapshot)))
+      .map(({ snapshot }) => snapshot);
   }
 
   answer(id: string, requestId: string, answer: RequestAnswer): void {
@@ -154,6 +170,7 @@ export class SessionManager {
       snapshot: { ...details, id: randomUUID(), running: false, closed: false, items: [], requests: [], plan: [], usage: null, seq: 0 },
       agent: null,
       starting: null,
+      sending: 0,
       buffered: null,
       timer: null,
     };
@@ -226,6 +243,8 @@ export class SessionManager {
     }
     this.options.broadcast(id, seq, event);
     const after = sessionStatus(entry.snapshot);
-    if (after !== before) this.options.onStatus?.(entry.snapshot, before, after);
+    // Without an error the user ended it, and needs no telling.
+    const onPurpose = event.type === 'closed' && event.error === null;
+    if (after !== before && !onPurpose) this.options.onStatus?.(entry.snapshot, before, after);
   }
 }

@@ -103,6 +103,7 @@ b[data-provider] {
   opacity: 0;
 }
 
+.project .icon-button[aria-current='true'],
 .project :is(li, header):is(:hover, :focus-within) > .icon-button {
   opacity: 1;
 }

@@ -7,6 +7,7 @@ import './styles/shell.css';
 import './styles/environment.css';
 import './styles/session.css';
 import './styles/panel.css';
+import './styles/git.css';
 
 void connect();
 

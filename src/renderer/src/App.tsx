@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { PROVIDER_IDS, isReady } from '@shared/provider';
 import { EnvironmentScreen } from './EnvironmentScreen';
+import { GitScreen } from './git/GitScreen';
 import { NewSessionScreen } from './NewSessionScreen';
 import { Sidebar } from './Sidebar';
 import { SessionScreen } from './session/SessionScreen';
@@ -27,6 +28,8 @@ export function App() {
       <Sidebar statuses={environment.statuses} />
       {session ? (
         <SessionScreen key={session.id} session={session} statuses={environment.statuses} />
+      ) : view.screen === 'git' ? (
+        <GitScreen key={view.cwd} cwd={view.cwd} />
       ) : view.screen === 'environment' ? (
         <EnvironmentScreen {...environment} />
       ) : (

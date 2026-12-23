@@ -67,7 +67,7 @@ export function Sidebar({ statuses }: { statuses: Partial<Record<ProviderId, Env
 }
 
 function ProjectGroup({ group, attempt }: { group: ReturnType<typeof groupByProject>[number]; attempt: (action: Promise<void>) => void }) {
-  const { removeProject, openHistory } = useApp();
+  const { removeProject, openHistory, view, show } = useApp();
   const [expanded, setExpanded] = useState(false);
   const { path, open, history, failed } = group;
   const visible = expanded ? history : history.slice(0, SHORT_LIST);
@@ -77,6 +77,15 @@ function ProjectGroup({ group, attempt }: { group: ReturnType<typeof groupByProj
       <header>
         <Folder size={14} aria-hidden />
         <h2 title={path}>{name}</h2>
+        <button
+          className="icon-button"
+          aria-label={`Git de ${name}`}
+          title="Git"
+          aria-current={view.screen === 'git' && samePath(view.cwd, path)}
+          onClick={() => show({ screen: 'git', cwd: path })}
+        >
+          <GitBranch size={14} />
+        </button>
         {open.length === 0 && (
           <button className="icon-button" aria-label={`Tirar ${name} da lista`} title="Tirar da lista" onClick={() => attempt(removeProject(path))}>
             <X size={14} />

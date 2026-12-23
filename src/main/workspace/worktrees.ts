@@ -61,12 +61,13 @@ async function addWorktree(project: string, title: string, home: string): Promis
   return { path, cwd, branch, base, project };
 }
 
-const exists = (path: string) => lstat(path).then(() => true, () => false);
+export const exists = (path: string) => lstat(path).then(() => true, () => false);
 
-const currentBranch = async (cwd: string) =>
-  (await git(cwd, ['symbolic-ref', '--quiet', '--short', 'HEAD'], { allowExit: [1] })).trim() || null;
+/** Read in full: the short form changes when a tag has the same name. */
+export const currentBranch = async (cwd: string) =>
+  (await git(cwd, ['symbolic-ref', '--quiet', 'HEAD'], { allowExit: [1] })).trim().replace(/^refs\/heads\//, '') || null;
 
-const isClean = async (cwd: string, ...options: string[]) => (await git(cwd, ['status', '--porcelain', ...options])).trim() === '';
+export const isClean = async (cwd: string, ...options: string[]) => (await git(cwd, ['status', '--porcelain', ...options])).trim() === '';
 
 export async function commitAll(cwd: string, message: string): Promise<void> {
   const root = await repositoryRoot(cwd);
@@ -76,14 +77,17 @@ export async function commitAll(cwd: string, message: string): Promise<void> {
 }
 
 /**
- * Files on disk that Git does not track and that the branch brings under the same name. Git
- * overwrites them without a word when they are ignored, as a local `.env` usually is, and
- * `--no-overwrite-ignore` only prevents that in a fast-forward.
+ * Refuses to go from one commit to another when that brings files whose names are taken on disk
+ * by files Git does not track. Git overwrites those without a word when they are ignored, as a
+ * local `.env` usually is, and `--no-overwrite-ignore` only prevents that in some operations.
  */
-async function filesInTheWay(root: string, branch: string): Promise<string[]> {
-  const added = (await git(root, ['diff', '--name-only', '-z', '--no-renames', '--diff-filter=A', 'HEAD', branch])).split('\0').filter(Boolean);
+export async function protectLocalFiles(root: string, from: string, to: string): Promise<void> {
+  const added = (await git(root, ['diff', '--name-only', '-z', '--no-renames', '--diff-filter=A', from, to])).split('\0').filter(Boolean);
   const present = await Promise.all(added.map((path) => exists(join(root, path))));
-  return added.filter((_, index) => present[index]);
+  const endangered = added.filter((_, index) => present[index]);
+  if (endangered.length) {
+    throw new GitError(`Isto substituiria arquivos que só existem no projeto: ${endangered.join(', ')}. Mova-os ou renomeie-os antes.`);
+  }
 }
 
 /** Brings the worktree's commits to the branch it came from. Never leaves a merge half done. */
@@ -101,10 +105,7 @@ export async function mergeWorktree({ path, branch, base, project }: Worktree): 
   if (!(await isClean(root, '--untracked-files=no'))) {
     throw new GitError('O projeto tem alterações sem commit. Faça o commit ou guarde-as antes de integrar.');
   }
-  const endangered = await filesInTheWay(root, branch);
-  if (endangered.length) {
-    throw new GitError(`A integração substituiria arquivos que só existem no projeto: ${endangered.join(', ')}. Mova-os ou renomeie-os antes.`);
-  }
+  await protectLocalFiles(root, 'HEAD', branch);
   try {
     await git(root, ['merge', '--no-edit', branch], SLOW);
   } catch (error) {

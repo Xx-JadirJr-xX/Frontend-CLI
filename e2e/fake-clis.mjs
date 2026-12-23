@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
@@ -32,3 +33,9 @@ export const statusCli = ({ version, stdout = '', stderr = '', code = 0 }) => `
     process.stderr.write(${JSON.stringify(stderr)});
     process.exitCode = ${code};
   }`;
+
+/** Where the user's Git is. Inside Git Bash an internal copy comes first, which lacks its helpers. */
+export function gitFolder() {
+  const found = execFileSync('where', ['git']).toString().split(/\r?\n/).filter(Boolean);
+  return dirname(found.find((path) => /\\cmd\\git\.exe$/i.test(path)) ?? found[0]);
+}

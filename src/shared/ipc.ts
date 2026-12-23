@@ -1,3 +1,4 @@
+import type { CommitDetails, CommitFile, GitCommit, GitOverview } from './git';
 import type { EnvStatus, ProviderId } from './provider';
 import type { ChangedFile, DirectoryEntry, FileContent, HistoryEntry, Project, UsageRow, WorkspaceChanges } from './workspace';
 import type { ModelOption, Origin, RequestAnswer, SessionEvent, SessionSettings, SessionSnapshot, UsageLimit } from './session';
@@ -13,8 +14,32 @@ export interface NewSession {
   origin: Origin | null;
 }
 
+type MovedFile = Pick<CommitFile, 'path' | 'from'>;
+
+/** The Git tool. Whatever changes files is refused while an agent works in the repository. */
+export interface GitApi {
+  /** null outside a repository. */
+  gitOverview(cwd: string): Promise<GitOverview | null>;
+  /** Newest first, from every branch. */
+  gitCommits(cwd: string, limit: number): Promise<GitCommit[]>;
+  gitCommit(cwd: string, sha: string): Promise<CommitDetails>;
+  gitCommitDiff(cwd: string, sha: string, file: MovedFile): Promise<string>;
+  gitCommitFiles(cwd: string, message: string, files: MovedFile[]): Promise<void>;
+  gitFetch(cwd: string): Promise<void>;
+  /** Only moves forward. Fails when both sides have new commits. */
+  gitPull(cwd: string): Promise<void>;
+  gitPush(cwd: string): Promise<void>;
+  gitCreateBranch(cwd: string, name: string, start: string, checkout: boolean): Promise<void>;
+  gitSwitchBranch(cwd: string, name: string, remote: boolean): Promise<void>;
+  /** false when the branch has commits found nowhere else and was kept. */
+  gitDeleteBranch(cwd: string, name: string, force: boolean): Promise<boolean>;
+  gitSaveStash(cwd: string, message: string): Promise<void>;
+  gitRestoreStash(cwd: string, sha: string): Promise<void>;
+  gitDropStash(cwd: string, sha: string): Promise<void>;
+}
+
 /** Everything the interface can ask the main process to do. */
-export interface DuetoApi {
+export interface DuetoApi extends GitApi {
   checkEnvironment(provider: ProviderId): Promise<EnvStatus>;
   listModels(provider: ProviderId): Promise<ModelOption[]>;
   openExternal(url: string): Promise<void>;
@@ -84,6 +109,20 @@ export const CHANNELS = {
   getFileDiff: 'workspace:diff',
   listDirectory: 'workspace:list',
   readFile: 'workspace:read',
+  gitOverview: 'git:overview',
+  gitCommits: 'git:commits',
+  gitCommit: 'git:commit',
+  gitCommitDiff: 'git:commit-diff',
+  gitCommitFiles: 'git:commit-files',
+  gitFetch: 'git:fetch',
+  gitPull: 'git:pull',
+  gitPush: 'git:push',
+  gitCreateBranch: 'git:create-branch',
+  gitSwitchBranch: 'git:switch-branch',
+  gitDeleteBranch: 'git:delete-branch',
+  gitSaveStash: 'git:save-stash',
+  gitRestoreStash: 'git:restore-stash',
+  gitDropStash: 'git:drop-stash',
   startTerminal: 'terminal:start',
   writeTerminal: 'terminal:write',
   resizeTerminal: 'terminal:resize',

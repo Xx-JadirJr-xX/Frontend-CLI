@@ -4,7 +4,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { fakeProfile } from './fake-clis.mjs';
+import { fakeProfile, gitFolder } from './fake-clis.mjs';
 import { launchApp, shots } from './launch.mjs';
 
 const project = mkdtempSync(join(tmpdir(), 'loja-'));
@@ -18,8 +18,7 @@ git('commit', '-qm', 'início');
 
 const script = (name) => readFileSync(new URL(name, import.meta.url), 'utf8');
 const profile = fakeProfile({ claude: script('./fake-claude.cjs'), codex: script('./fake-codex.cjs') });
-const gitDir = execFileSync('where', ['git']).toString().split(/\r?\n/)[0].replace(/\\git\.exe$/i, '');
-profile.env.PATH += `;${gitDir}`;
+profile.env.PATH += `;${gitFolder()}`;
 const { app, page, errors, close } = await launchApp(profile);
 page.setDefaultTimeout(60_000);
 
@@ -33,7 +32,9 @@ const status = (text) => page.locator('.session-status', { hasText: text }).wait
 const allow = () => page.getByTestId('request').getByRole('button', { name: 'Permitir', exact: true }).click();
 
 try {
-  await app.evaluate(({ dialog, Notification }, folder) => {
+  await app.evaluate(({ BrowserWindow, dialog, Notification }, folder) => {
+    // Other tests open windows too, and the real focus moves between them.
+    BrowserWindow.getAllWindows()[0].isFocused = () => true;
     dialog.showOpenDialog = async () => ({ filePaths: [folder] });
     dialog.showMessageBox = async () => ({ response: 0 });
     globalThis.shown = [];
