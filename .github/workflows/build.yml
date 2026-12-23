@@ -18,7 +18,7 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 40
     env:
-      SUFFIX: ${{ github.ref == 'refs/heads/main' && '' || format('-TESTE-{0}', github.run_number) }}
+      SUFFIX: ${{ github.ref != 'refs/heads/main' && format('-TESTE-{0}', github.run_number) || '' }}
       OFFER: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository }}
     steps:
       - uses: actions/checkout@v7
