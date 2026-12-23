@@ -263,6 +263,56 @@ b[data-provider] {
   background: var(--raised);
 }
 
+.composer-box {
+  position: relative;
+}
+
+.completions {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 6px);
+  left: 0;
+  z-index: 5;
+  max-height: 300px;
+  margin: 0;
+  padding: 6px;
+  overflow-y: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--raised);
+  box-shadow: 0 8px 28px rgb(0 0 0 / 0.2);
+  list-style: none;
+}
+
+.completions li {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding: 4px 8px;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.completions li[aria-selected='true'] {
+  background: var(--accent-soft);
+}
+
+.completions span {
+  flex: none;
+  max-width: 60%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.completions small {
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .composer-box:focus-within {
   border-color: var(--accent);
 }

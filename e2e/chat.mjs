@@ -19,19 +19,18 @@ const request = page.getByTestId('request');
 try {
   await app.evaluate(({ dialog }, folder) => (dialog.showOpenDialog = async () => ({ filePaths: [folder] })), tmpdir());
   await page.getByRole('radio', { name: 'Codex' }).and(page.locator(':checked')).waitFor();
+  // Declining to trust the folder leaves none chosen.
+  await reply(1);
+  await page.getByRole('button', { name: 'Escolher pasta' }).click();
+  await page.waitForTimeout(500);
+  await page.getByRole('button', { name: 'Escolher pasta' }).waitFor();
+  await reply(0);
   await page.getByRole('button', { name: 'Escolher pasta' }).click();
   await page.getByLabel('Modelo').selectOption('modelo-a');
   await page.getByLabel('Esforço').selectOption('low');
 
-  // Declining to trust the folder starts nothing.
-  await reply(1);
   await page.getByLabel('Tarefa').fill('Crie um arquivo');
   await page.screenshot({ path: join(shots, 'new-session.png') });
-  await page.getByRole('button', { name: 'Iniciar' }).click();
-  await page.waitForTimeout(300);
-  assert.equal(await page.locator('.session').count(), 0);
-
-  await reply(0);
   await page.getByRole('button', { name: 'Iniciar' }).click();
   await status('Aguardando você');
   assert.match(await request.innerText(), /quer alterar um arquivo[\s\S]*ola\.txt[\s\S]*\+oi/);

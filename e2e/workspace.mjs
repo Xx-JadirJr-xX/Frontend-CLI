@@ -65,6 +65,21 @@ try {
   await page.locator('.file-view .tok-keyword', { hasText: 'function' }).waitFor();
   console.log('ok arquivos');
 
+  const field = page.getByLabel('Mensagem', { exact: true });
+  await field.fill('');
+  await field.pressSequentially('Leia @fret');
+  await page.getByRole('option', { name: 'frete.ts' }).waitFor();
+  await page.screenshot({ path: join(shots, 'mention.png') });
+  await page.keyboard.press('Enter');
+  assert.equal(await field.inputValue(), 'Leia @frete.ts ');
+  // Escape closes the list and leaves the text alone.
+  await field.pressSequentially('e @nov');
+  await page.getByRole('option', { name: 'novo.ts' }).waitFor();
+  await page.keyboard.press('Escape');
+  assert.equal(await page.locator('.completions').count(), 0);
+  assert.equal(await field.inputValue(), 'Leia @frete.ts e @nov');
+  console.log('ok menções');
+
   await page.getByLabel('Mensagem', { exact: true }).fill('Mostre um bloco de código');
   await page.getByLabel('Mensagem', { exact: true }).press('Enter');
   await page.locator('.code-block .tok-string', { hasText: 'SP' }).waitFor();

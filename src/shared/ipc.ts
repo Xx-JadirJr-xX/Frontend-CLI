@@ -66,6 +66,7 @@ export interface AppApi extends GitApi {
   checkEnvironment(provider: ProviderId): Promise<EnvStatus>;
   listModels(provider: ProviderId): Promise<ModelOption[]>;
   openExternal(url: string): Promise<void>;
+  /** Also asks whether the folder is trusted. null when the user gives up on either. */
   pickFolder(): Promise<string | null>;
   listSessions(): Promise<SessionSnapshot[]>;
   /** null when the user declined to trust the folder. */
@@ -102,6 +103,8 @@ export interface AppApi extends GitApi {
   getSummary(cwd: string): Promise<RepositorySummary | null>;
   getChanges(cwd: string): Promise<WorkspaceChanges>;
   getFileDiff(cwd: string, file: ChangedFile): Promise<string>;
+  /** Paths inside the project, best match first. */
+  searchFiles(cwd: string, query: string, limit: number, committedOnly: boolean): Promise<string[]>;
   listDirectory(cwd: string, path: string): Promise<DirectoryEntry[]>;
   readFile(cwd: string, path: string): Promise<FileContent>;
 
@@ -142,6 +145,7 @@ export const CHANNELS = {
   getSummary: 'workspace:summary',
   getChanges: 'workspace:changes',
   getFileDiff: 'workspace:diff',
+  searchFiles: 'workspace:search-files',
   listDirectory: 'workspace:list',
   readFile: 'workspace:read',
   gitOverview: 'git:overview',

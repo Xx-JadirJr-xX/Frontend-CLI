@@ -16,7 +16,10 @@ const colorScheme = (page) => page.evaluate(() => matchMedia('(prefers-color-sch
 const first = await open();
 try {
   const { app, page } = first;
-  await app.evaluate(({ dialog }) => (dialog.showOpenDialog = async () => ({ filePaths: ['C:\\Windows'] })));
+  await app.evaluate(({ dialog }) => {
+    dialog.showOpenDialog = async () => ({ filePaths: ['C:\\Windows'] });
+    dialog.showMessageBox = async () => ({ response: 0 });
+  });
   await page.getByRole('heading', { name: 'Boas-vindas ao IA Desktop' }).waitFor();
   await page.getByRole('button', { name: 'Escolher pasta' }).click();
   await page.getByRole('button', { name: 'C:\\Windows' }).waitFor();

@@ -1,12 +1,16 @@
 import { Paperclip } from 'lucide-react';
-import { useState, type ClipboardEvent, type DragEvent, type KeyboardEvent, type ReactNode, type RefObject } from 'react';
+import { useRef, useState, type ClipboardEvent, type DragEvent, type KeyboardEvent, type ReactNode, type RefObject } from 'react';
 import { useApp } from '../store';
 import { AttachmentList } from './AttachmentList';
 import { attach } from './attachments';
+import { useCompletion } from './useCompletion';
 
 interface Props {
   /** Which message is being written: a conversation's id, or `new`. */
   draft: string;
+  /** The project, for completing file names. */
+  cwd: string | null;
+  committedOnly?: boolean;
   label: string;
   placeholder: string;
   rows: number;
@@ -21,11 +25,14 @@ interface Props {
 const NONE: never[] = [];
 
 /** Where messages are written, in a new conversation and in one under way. */
-export function PromptField({ draft, label, placeholder, rows, disabled, field, onSubmit, onEscape, children }: Props) {
+export function PromptField({ draft, cwd, committedOnly = false, label, placeholder, rows, disabled, field: given, onSubmit, onEscape, children }: Props) {
   const text = useApp((state) => state.drafts[draft] ?? '');
   const attachments = useApp((state) => state.attachments[draft] ?? NONE);
   const { setDraft, addAttachments, removeAttachment, attempt } = useApp.getState();
   const [dragging, setDragging] = useState(false);
+  const own = useRef<HTMLTextAreaElement>(null);
+  const field = given ?? own;
+  const completion = useCompletion(field, text, { cwd, committedOnly }, (next) => setDraft(draft, next));
 
   const onPaste = (event: ClipboardEvent) => {
     const files = [...event.clipboardData.files];
@@ -40,6 +47,7 @@ export function PromptField({ draft, label, placeholder, rows, disabled, field, 
     if (!disabled) void attach(draft, event.dataTransfer.files);
   };
   const onKeyDown = (event: KeyboardEvent) => {
+    if (completion.onKeyDown(event)) return;
     if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
       event.preventDefault();
       onSubmit();
@@ -57,6 +65,7 @@ export function PromptField({ draft, label, placeholder, rows, disabled, field, 
       onDragLeave={(event) => !event.currentTarget.contains(event.relatedTarget as Node | null) && setDragging(false)}
       onDrop={onDrop}
     >
+      {completion.list}
       <AttachmentList attachments={attachments} onRemove={(id) => removeAttachment(draft, id)} />
       <textarea
         ref={field}
@@ -67,6 +76,12 @@ export function PromptField({ draft, label, placeholder, rows, disabled, field, 
         disabled={disabled}
         value={text}
         onChange={(event) => setDraft(draft, event.target.value)}
+        role="combobox"
+        aria-expanded={completion.open}
+        aria-controls="completions"
+        aria-autocomplete="list"
+        aria-activedescendant={completion.open ? `completion-${completion.active}` : undefined}
+        onSelect={completion.onSelect}
         onPaste={onPaste}
         onKeyDown={onKeyDown}
       />

@@ -12,6 +12,7 @@ import type { RepositoryGuard } from './sessions/guard';
 import type { SessionManager } from './sessions/manager';
 import { settingsChange, type SettingsFile } from './settings';
 import type { Store } from './store';
+import { FileIndex } from './workspace/file-index';
 import { listDirectory, readProjectFile } from './workspace/files';
 import { changes, fileDiff, summary } from './workspace/git';
 import type { Terminals } from './workspace/terminals';
@@ -77,6 +78,7 @@ export function registerIpc(context: IpcContext): void {
     store.removeWorktree(worktree.path);
     return result;
   };
+  const fileIndex = new FileIndex();
   const models = new Map<ProviderId, Promise<ModelOption[]>>();
 
   const api: AppApi = {
@@ -99,7 +101,8 @@ export function registerIpc(context: IpcContext): void {
       const parent = context.window();
       const options = { title: 'Escolher a pasta do projeto', properties: ['openDirectory' as const] };
       const { filePaths } = await (parent ? dialog.showOpenDialog(parent, options) : dialog.showOpenDialog(options));
-      return filePaths[0] ?? null;
+      const [folder] = filePaths;
+      return folder && (await confirmTrust(context, folder)) ? folder : null;
     },
     listSessions: async () => sessions.list(),
     async createSession(value) {
@@ -205,6 +208,8 @@ export function registerIpc(context: IpcContext): void {
     getSummary: async (cwd) => summary(trusted(cwd)),
     getChanges: async (cwd) => changes(trusted(cwd)),
     getFileDiff: async (cwd, file) => fileDiff(trusted(cwd), valid.changedFile.parse(file)),
+    searchFiles: async (cwd, query, limit, committedOnly) =>
+      fileIndex.search(trusted(cwd), valid.note.parse(query), valid.resultLimit.parse(limit), committedOnly === true),
     listDirectory: async (cwd, path) => listDirectory(trusted(cwd), valid.path.parse(path)),
     readFile: async (cwd, path) => readProjectFile(trusted(cwd), valid.path.parse(path)),
     startTerminal: async (cwd, cols, rows) =>
