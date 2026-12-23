@@ -33,6 +33,16 @@ describe('FFmpeg', () => {
     expect(readFileSync(join(programs, 'LICENSE.txt'), 'utf8')).toMatch(/GNU GENERAL PUBLIC LICENSE\s+Version 3/);
     expect(readFileSync(join(programs, 'LEIA-ME.txt'), 'utf8')).toContain('https://ffmpeg.org/releases/ffmpeg-');
   });
+
+  it('atualiza o aviso de quem já o tinha, sem baixar de novo', async () => {
+    const mine = join(folder, 'ffmpeg-pronto');
+    mkdirSync(mine);
+    for (const name of ['ffmpeg.exe', 'ffprobe.exe', 'LICENSE.txt', 'README.txt', 'LEIA-ME.txt']) writeFileSync(join(mine, name), 'antigo');
+    writeFileSync(join(mine, 'origem.json'), JSON.stringify(SOURCE));
+    await ensureFfmpeg(mine);
+    expect(readFileSync(join(mine, 'LEIA-ME.txt'), 'utf8')).toContain('Código-fonte correspondente');
+    expect(readFileSync(join(mine, 'ffmpeg.exe'), 'utf8')).toBe('antigo');
+  });
 });
 
 describe('leitura dos arquivos', () => {
