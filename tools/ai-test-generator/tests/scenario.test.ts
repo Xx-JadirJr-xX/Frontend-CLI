@@ -41,6 +41,8 @@ describe('a resposta da IA', () => {
     ['em um bloco', `Aqui está:\n\n\`\`\`json\n${JSON.stringify({ cenarios: [good] }, null, 2)}\n\`\`\`\nEspero que ajude {de verdade}.`],
     ['com texto em volta', `Claro! ${JSON.stringify({ cenarios: [good] })} Pronto.`],
     ['só a lista', JSON.stringify([good])],
+    ['com comentários que têm chaves', `Vou ler {tudo}.\n\n{isto} não é JSON\n\n${JSON.stringify({ cenarios: [good] }, null, 2)}\n\nPronto {fim}.`],
+    ['dada duas vezes', `${JSON.stringify({ cenarios: [{ ...good, titulo: 'antes' }, good, good] })}\n\n${JSON.stringify({ cenarios: [good] })}`],
   ])('é lida: %s', (_, answer) => {
     const { value, problems } = readScenarios(answer);
     expect(problems).toEqual([]);

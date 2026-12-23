@@ -9,23 +9,45 @@ export interface Reading<T> {
   problems: string[];
 }
 
-/** Finds the JSON in an answer that may have text or a block of code around it. */
+/** From an opening bracket to the one that closes it, or null when it never closes. */
+function balanced(text: string, start: number): string | null {
+  let depth = 0;
+  for (let index = start, quoted = false; index < text.length; index += 1) {
+    const char = text[index];
+    if (quoted) {
+      if (char === '\\') index += 1;
+      else if (char === '"') quoted = false;
+    } else if (char === '"') quoted = true;
+    else if (char === '{' || char === '[') depth += 1;
+    else if ((char === '}' || char === ']') && (depth -= 1) === 0) return text.slice(start, index + 1);
+  }
+  return null;
+}
+
+/**
+ * Finds the JSON in an answer that may have text around it. An AI may also comment on what it reads, or
+ * answer twice, so the last one that begins a line is tried first.
+ */
 export function findJson(answer: string): unknown {
-  const starts = [answer.indexOf('{'), answer.indexOf('[')].filter((at) => at >= 0);
-  const candidates = [
-    answer,
-    ...[...answer.matchAll(/^```(?:json)?\s*\n([\s\S]*?)\n```\s*$/gm)].map(([, inside]) => inside!),
-    ...starts.sort((a, b) => a - b).map((start) => answer.slice(start, answer.lastIndexOf(answer[start] === '{' ? '}' : ']') + 1)),
-  ];
+  const atLineStart = [...answer.matchAll(/^[ \t]*(?=[{[])/gm)].map((match) => match.index + match[0].length).reverse().slice(0, 200);
+  // The largest that can be read: the others are pieces of it.
+  let found: { value: unknown; size: number; end: number } | null = null;
   let failure = 'A resposta não tem um JSON.';
-  for (const candidate of candidates.filter((text) => /^\s*[[{]/.test(text))) {
+  for (const start of [...atLineStart, answer.indexOf('{'), answer.lastIndexOf('{"')]) {
+    const text = start < 0 ? null : balanced(answer, start);
+    if (!text) continue;
+    const end = start + text.length;
+    // An answer that came before, whole and apart, was replaced by the later one.
+    if (found && end < found.end) continue;
     try {
-      return JSON.parse(candidate);
+      const value: unknown = JSON.parse(text);
+      if (!found || text.length > found.size) found = { value, size: text.length, end };
     } catch (error) {
       failure = `O JSON não pôde ser lido: ${(error as Error).message}`;
     }
   }
-  throw new Error(failure);
+  if (!found) throw new Error(failure);
+  return found.value;
 }
 
 const plain = (text: string) => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim();
