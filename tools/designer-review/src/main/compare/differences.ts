@@ -8,6 +8,8 @@ import { isInside, px, roleName, subjectOf, weight } from './words';
 const NEAR = 1.5;
 /** The most that usually separates two things in a list. */
 const MARGIN = 40;
+/** A space wider than this is what was left over, such as between a title and a button on the other side. */
+const LEFT_OVER = 48;
 
 export type Difference = Omit<Finding, 'isNew' | 'opinion'>;
 
@@ -77,11 +79,11 @@ export function compareLooks(reference: Look[], target: Look[]): { differences: 
       say(at, [...inside[at]!].filter(isAlone).length);
     });
   };
-  const important = (look: Look): Severity => (look.kind === 'box' && look.role === 'generic' ? 'medium' : 'high');
+  const important = (look: Look, holds = 0): Severity => (look.kind === 'box' && look.role === 'generic' && !holds ? 'medium' : 'high');
   alone(reference, isMissing, (at, holds) => {
     const look = reference[at]!;
     const isOnlyBox = look.kind === 'box' && !holds && [...pairs.keys()].some((other) => other > at && isInside(reference, other, at));
-    tell(at, null, 'missing', isOnlyBox ? 'medium' : important(look), isOnlyBox ? 'O conteúdo está na aplicação, mas sem este fundo ou esta borda' : holds ? 'Não está na aplicação, nem o que há dentro' : 'Não está na aplicação');
+    tell(at, null, 'missing', isOnlyBox ? 'medium' : important(look, holds), isOnlyBox ? 'O conteúdo está na aplicação, mas sem este fundo ou esta borda' : holds ? 'Não está na aplicação, nem o que há dentro' : 'Não está na aplicação');
   });
   alone(target, isExtra, (at, holds) => tell(null, at, 'extra', target[at]!.kind === 'box' && !holds ? 'low' : 'medium', 'Está na aplicação, mas não no protótipo'));
 
@@ -157,10 +159,14 @@ export function compareLooks(reference: Look[], target: Look[]): { differences: 
     if (mine && !theirs && isFirst) tell(a, b, 'role', 'low', `No protótipo é ${mine}, e na aplicação um elemento comum. Quem usa teclado ou leitor de tela não o reconhece`, mine, 'elemento comum');
   }
 
+  const severityOf = (change: number): Severity => (Math.abs(change) > 16 ? 'high' : Math.abs(change) > 4 ? 'medium' : 'low');
+
   // ---- Space, measured between neighbours, so what is further down is not blamed for what is above
 
   /** How much the distances inside each box changed, by direction. */
   const moved: Record<Axis, Map<number, number>> = { x: new Map(), y: new Map() };
+  /** Things in a column move together, and are told together. */
+  const together = new Map<string, { first: Difference; count: number }>();
   for (const axis of ['y', 'x'] as const) {
     const { start, end, size } = AXES[axis];
     for (const [a, b] of pairs) {
@@ -183,6 +189,18 @@ export function compareLooks(reference: Look[], target: Look[]): { differences: 
       const margin = Math.max(...[a, from].filter((at) => reworded.has(at)).map((at) => Math.abs((reference[at]!.font?.fontSize ?? 0) - (target[pairs.get(at)!]!.font?.fontSize ?? 0)) * 1.5 + 1), 0);
       if (axis === 'y' && Math.abs(change) <= margin) continue;
       const inside = pairs.get(look.parent);
+      // What was left over depends on the other side, so that is where it is measured from.
+      const isLeftOver = axis === 'x' && !edge && gap > LEFT_OVER && inside !== undefined;
+      if (isLeftOver) {
+        const [ending, actualEnding] = [end(reference[look.parent]!.rect) - end(look.rect), end(target[inside]!.rect) - end(other.rect)];
+        if (Math.abs(actualEnding - ending) <= NEAR) continue;
+        if (ending < gap) {
+          const difference = actualEnding - ending;
+          const where = reference[look.parent]!.kind === 'page' ? 'a direita da página' : `a direita de ${subjectOf(reference, look.parent)}`;
+          tell(a, b, 'space-right', severityOf(difference), `O espaço até ${where} é de ${instead(px(ending), px(actualEnding))}`, px(ending), px(actualEnding));
+          continue;
+        }
+      }
       if (inside !== undefined && Math.abs(reference[look.parent]!.rect[size] - target[inside]!.rect[size]) <= NEAR) {
         const [outer, wrapper] = [reference[look.parent]!.rect, target[inside]!.rect];
         const centre = (start(look.rect) + end(look.rect) - start(outer) - end(outer)) / 2 - (start(other.rect) + end(other.rect) - start(wrapper) - end(wrapper)) / 2;
@@ -193,10 +211,17 @@ export function compareLooks(reference: Look[], target: Look[]): { differences: 
       }
       moved[axis].set(look.parent, (moved[axis].get(look.parent) ?? 0) + change);
       const where = edge ? (reference[from]!.kind === 'page' ? (axis === 'y' ? 'o topo da página' : 'a esquerda da página') : `${axis === 'y' ? 'o topo' : 'a esquerda'} de ${subjectOf(reference, from)}`) : subjectOf(reference, from);
-      const severity: Severity = Math.abs(change) > 16 ? 'high' : Math.abs(change) > 4 ? 'medium' : 'low';
-      tell(a, b, axis === 'y' ? 'space-above' : 'space-left', severity, `O espaço até ${where} é de ${instead(px(gap), px(actual))}`, px(gap), px(actual));
+      const column = `${axis}|${from}|${Math.round(change)}`;
+      const known = edge ? together.get(column) : undefined;
+      if (known) {
+        known.count += 1;
+        continue;
+      }
+      tell(a, b, axis === 'y' ? 'space-above' : 'space-left', severityOf(change), `O espaço até ${where} é de ${instead(px(gap), px(actual))}`, px(gap), px(actual));
+      if (edge) together.set(column, { first: differences.at(-1)!, count: 0 });
     }
   }
+  for (const { first, count } of together.values()) if (count) first.text += count === 1 ? '. Mais 1 elemento foi junto' : `. Mais ${count} elementos foram juntos`;
 
   // ---- Size, from the outside in
 

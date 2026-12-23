@@ -1,0 +1,55 @@
+import { z } from 'zod';
+import type { AiChoice, NewProject } from '@tool/shared/ipc';
+import type { Decision, Project, Run, Screen, Step } from '@tool/shared/model';
+import { isSite } from './browser/sessions';
+import { locator } from './browser/schema';
+
+/** The page renders text written by others, so everything it sends is checked. The same goes for what is read back from the disk. */
+export const id = z.string().regex(/^[\w-]{1,60}$/);
+const short = z.string().trim().min(1).max(200);
+export const address = z.string().max(2000).refine(isSite, 'Use um endereço que comece com http:// ou https://.');
+const side = z.number().int().min(40).max(20_000);
+const position = z.number().finite();
+const rect = z.object({ x: position, y: position, width: z.number().positive(), height: z.number().positive() });
+
+const common = { id, risky: z.boolean() };
+const step: z.ZodType<Step> = z.discriminatedUnion('do', [
+  z.object({ ...common, do: z.literal('open'), url: address }),
+  z.object({ ...common, do: z.literal('click'), on: locator }),
+  z.object({ ...common, do: z.literal('hover'), on: locator }),
+  z.object({ ...common, do: z.literal('focus'), on: locator }),
+  // Even if the page sent the text of a secret, it would not be kept.
+  z.object({ ...common, do: z.literal('type'), on: locator, text: z.string().max(5000), secret: z.boolean() }).transform((value) => (value.secret ? { ...value, text: '' } : value)),
+  z.object({ ...common, do: z.literal('select'), on: locator, value: z.string().max(300) }),
+  z.object({ ...common, do: z.literal('press'), key: z.enum(['Enter', 'Escape', 'ArrowDown', 'ArrowUp']) }),
+  z.object({ ...common, do: z.literal('scroll'), y: z.number().int().min(0).max(100_000) }),
+  z.object({ ...common, do: z.literal('wait'), text: z.string().max(300), seconds: z.number().min(0.1).max(60) }),
+]);
+const steps = z.array(step).max(200);
+
+const screen: z.ZodType<Screen> = z.object({ id, title: short, boardId: z.string().max(2000), width: side, height: side, referenceSteps: steps, url: address, steps, ignored: z.array(rect).max(100) });
+export const screens = z.array(screen).max(500);
+
+export const decision: z.ZodType<Decision> = z.object({ status: z.enum(['open', 'accepted', 'ignored']), comment: z.string().max(5000), measured: z.string().max(3000) });
+export const key = z.string().min(1).max(500);
+
+export const changes = z.object({ name: short.optional(), target: address.optional(), online: z.boolean().optional(), screens: screens.optional() }).strict();
+export const newProject: z.ZodType<NewProject> = z.object({ name: short, reference: z.union([z.object({ choice: id }), z.object({ url: address })]), target: address });
+export const ai: z.ZodType<AiChoice> = z.object({ provider: z.enum(['claude', 'codex']), model: z.string().min(1).max(200).nullable(), effort: z.string().min(1).max(200).nullable() });
+export const goal = z.string().trim().min(3).max(2000);
+export const pictureName = z.string().regex(/^[\w-]{1,80}\.png$/);
+
+const board = z.object({ id: z.string().max(2000), title: z.string(), page: z.string().nullable(), kind: z.enum(['page', 'image']), scrolls: z.boolean(), scale: z.number().positive(), width: z.number(), height: z.number() });
+export const project: z.ZodType<Project> = z.object({
+  id,
+  name: z.string(),
+  reference: z.object({ kind: z.enum(['canvas', 'html', 'images', 'site']), source: z.string(), boards: z.array(board), notes: z.array(z.string()), online: z.boolean(), readAt: z.number() }),
+  target: z.object({ kind: z.literal('site'), url: z.string() }),
+  screens,
+  decisions: z.record(z.string(), decision),
+  createdAt: z.number(),
+  updatedAt: z.number(),
+});
+
+/** Written only by this program, so the shape is enough. */
+export const run = z.object({ id, at: z.number(), screens: z.array(z.looseObject({ screenId: id, findings: z.array(z.looseObject({ key: z.string() })) })) }) as unknown as z.ZodType<Run>;

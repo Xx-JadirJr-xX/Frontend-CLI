@@ -71,6 +71,23 @@ describe('elementos', () => {
     expect(told(centred(100), centred(140))).toContain('width | Botão “Ir” | 100 px | 140 px');
   });
 
+  it('uma coluna mais estreita é uma causa só', () => {
+    const column = (left: number) => [
+      page(),
+      text('Pedidos', [left, 40, 100, 37], { role: 'heading' }),
+      text('Novo', [1280 - left - 40, 48, 40, 21]),
+      box([left, 100, 1280 - left * 2, 60]),
+      text('Ana', [left + 16, 120, 28, 21], { parent: 3 }),
+      text('R$ 1', [1280 - left - 46, 120, 30, 21], { parent: 3 }),
+      text('Total', [left, 180, 40, 21]),
+    ];
+    expect(told(column(160), column(192))).toEqual([
+      'space-left | Título “Pedidos” | 160 px | 192 px',
+      'space-right | Texto “Novo” | 160 px | 192 px',
+      'width | Caixa com “Ana” | 960 px | 896 px',
+    ]);
+  });
+
   it('a borda, os cantos e a sombra', () => {
     const plain = [page(), box([10, 10, 200, 100], { box: { borders: ['1px #D9DCE4', '1px #D9DCE4', '1px #D9DCE4', '1px #D9DCE4'], radius: [8, 8, 8, 8], shadow: '#00000033 0px 8px 24px 0px' } })];
     const other = [page(), box([10, 10, 200, 100], { box: { borders: ['0', '0', '2px #D9DCE4', '0'], radius: [4, 4, 4, 4] } })];

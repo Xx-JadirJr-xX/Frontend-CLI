@@ -130,6 +130,7 @@ export const PROPERTIES = {
   height: 'Altura',
   'space-above': 'Espaço acima',
   'space-left': 'Espaço à esquerda',
+  'space-right': 'Espaço à direita',
   border: 'Borda',
   radius: 'Cantos',
   shadow: 'Sombra',
