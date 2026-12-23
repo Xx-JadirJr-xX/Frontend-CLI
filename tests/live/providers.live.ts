@@ -1,0 +1,91 @@
+import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { isReady, type ProviderId } from '@shared/provider';
+import type { PermissionLevel } from '@shared/session';
+import { CHEAP, cleanup, finish, manager, project, providers, snapshot, usage } from './harness';
+
+const dirs: string[] = [];
+const start = async (provider: ProviderId, permission: PermissionLevel, prompt: string) => {
+  const cwd = project();
+  dirs.push(cwd);
+  const { id } = await manager.create({ provider, cwd, prompt, settings: { ...CHEAP[provider], permission } });
+  return { id, cwd };
+};
+const transcript = (id: string) => JSON.stringify(snapshot(id).items, null, 1);
+
+const ready: Partial<Record<ProviderId, boolean>> = {};
+beforeAll(async () => {
+  for (const id of ['claude', 'codex'] as const) ready[id] = isReady(await providers[id].checkEnvironment());
+});
+afterAll(async () => {
+  await manager.dispose();
+  await new Promise((resolve) => setTimeout(resolve, 1500));
+  dirs.forEach(cleanup);
+});
+
+const CREATE = 'Crie o arquivo ola.txt na pasta atual contendo exatamente a palavra oi. Depois responda só: pronto.';
+
+describe.concurrent.each(['claude', 'codex'] as const)('%s', (provider) => {
+  it('lista modelos', async ({ expect }) => {
+    const models = await providers[provider].listModels();
+    expect(models.map(({ id }) => id)).toContain(CHEAP[provider].model);
+  });
+
+  it('cria um arquivo depois da aprovação e informa os tokens', async (context) => {
+    if (!ready[provider]) context.skip('CLI sem login');
+    const { id, cwd } = await start(provider, 'ask', CREATE);
+    const requests = await finish(id, () => ({ kind: 'decision', decision: 'allow' }));
+    expect(requests.length, transcript(id)).toBeGreaterThan(0);
+    expect(readFileSync(join(cwd, 'ola.txt'), 'utf8').trim()).toBe('oi');
+    const { items, usage: tokens, nativeId } = snapshot(id);
+    expect(items.some((item) => item.kind === 'assistant' && item.text)).toBe(true);
+    expect(tokens!.input).toBeGreaterThan(tokens!.cached);
+    expect(tokens!.contextWindow).toBeGreaterThan(tokens!.contextUsed!);
+    expect(usage.some((record) => record.nativeId === nativeId)).toBe(true);
+  });
+
+  it('não altera nada quando o usuário recusa', async (context) => {
+    if (!ready[provider]) context.skip('CLI sem login');
+    const { id, cwd } = await start(provider, 'ask', CREATE);
+    const requests = await finish(id);
+    expect(requests.length, transcript(id)).toBeGreaterThan(0);
+    expect(existsSync(join(cwd, 'ola.txt'))).toBe(false);
+  });
+
+  it('edita sem perguntar no modo de edição', async (context) => {
+    if (!ready[provider]) context.skip('CLI sem login');
+    const { id, cwd } = await start(provider, 'edits', CREATE);
+    const requests = await finish(id);
+    expect(requests, transcript(id)).toEqual([]);
+    expect(existsSync(join(cwd, 'ola.txt')), transcript(id)).toBe(true);
+  });
+
+  it('recebe a resposta de uma pergunta', async (context) => {
+    if (!ready[provider]) context.skip('CLI sem login');
+    const { id } = await start(
+      provider,
+      'plan',
+      'Use sua ferramenta de perguntas ao usuário para me perguntar qual cor prefiro, com as opções Azul e Verde. Depois diga a cor escolhida em uma frase, sem fazer plano nenhum.',
+    );
+    const requests = await finish(id, (request) =>
+      request.kind === 'question'
+        ? { kind: 'answers', answers: { [request.questions[0]!.id]: ['Verde'] } }
+        : { kind: 'decision', decision: 'deny' },
+    );
+    expect(requests[0], transcript(id)).toMatchObject({ kind: 'question' });
+    expect(transcript(id)).toMatch(/verde/i);
+  });
+
+  it('interrompe e aceita uma nova mensagem', async (context) => {
+    if (!ready[provider]) context.skip('CLI sem login');
+    const { id } = await start(provider, 'plan', 'Escreva os números de 1 a 2000 por extenso, um por linha, sem usar ferramentas.');
+    await expect.poll(() => snapshot(id).items.some((item) => item.kind === 'assistant' && item.text.length > 40), { timeout: 60_000 }).toBe(true);
+    await manager.interrupt(id);
+    await finish(id);
+    await manager.send(id, 'Responda só: certo');
+    await finish(id);
+    expect(snapshot(id).closed).toBe(false);
+    expect(snapshot(id).items.at(-1)).toMatchObject({ kind: 'assistant', text: expect.stringMatching(/certo/i) });
+  });
+});

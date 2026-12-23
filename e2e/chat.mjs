@@ -1,0 +1,92 @@
+// Drives whole conversations through the interface, with a scripted Codex.
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fakeProfile } from './fake-clis.mjs';
+import { launchApp, shots } from './launch.mjs';
+
+const { app, page, errors, close } = await launchApp(fakeProfile({ codex: readFileSync(new URL('./fake-codex.cjs', import.meta.url), 'utf8') }));
+page.setDefaultTimeout(10_000);
+const reply = (response) => app.evaluate(({ dialog }, value) => (dialog.showMessageBox = async () => ({ response: value })), response);
+const status = (text) => page.locator('.session-status', { hasText: text }).waitFor();
+const say = async (text) => {
+  await page.getByLabel('Mensagem').fill(text);
+  await page.keyboard.press('Enter');
+};
+const request = page.getByTestId('request');
+
+try {
+  await app.evaluate(({ dialog }, folder) => (dialog.showOpenDialog = async () => ({ filePaths: [folder] })), tmpdir());
+  await page.getByRole('radio', { name: 'Codex' }).and(page.locator(':checked')).waitFor();
+  await page.getByRole('button', { name: 'Escolher pasta' }).click();
+  await page.getByLabel('Modelo').selectOption('modelo-a');
+  await page.getByLabel('Esforço').selectOption('low');
+
+  // Declining to trust the folder starts nothing.
+  await reply(1);
+  await page.getByLabel('Tarefa').fill('Crie um arquivo');
+  await page.screenshot({ path: join(shots, 'new-session.png') });
+  await page.getByRole('button', { name: 'Iniciar' }).click();
+  await page.waitForTimeout(300);
+  assert.equal(await page.locator('.session').count(), 0);
+
+  await reply(0);
+  await page.getByRole('button', { name: 'Iniciar' }).click();
+  await status('Aguardando você');
+  assert.match(await request.innerText(), /quer alterar um arquivo[\s\S]*ola\.txt[\s\S]*\+oi/);
+  await page.screenshot({ path: join(shots, 'approval.png') });
+  await request.getByRole('button', { name: 'Permitir', exact: true }).click();
+  await status('Concluída');
+  await page.getByText('Criei o arquivo ola.txt.').waitFor();
+  assert.match((await page.getByTestId('usage').innerText()).replaceAll('\u00a0', ' '), /Contexto 12%[\s\S]*12 mil de entrada[\s\S]*5 horas: 37%/);
+  console.log('ok aprovação');
+
+  await say('Crie outro arquivo');
+  await request.getByRole('button', { name: 'Recusar' }).click();
+  await page.getByText('Certo, não criei o arquivo.').waitFor();
+  await page.getByText('Recusado', { exact: true }).waitFor();
+  console.log('ok recusa');
+
+  await say('Faça uma pergunta');
+  assert.ok(await request.getByRole('button', { name: 'Responder' }).isDisabled());
+  await page.screenshot({ path: join(shots, 'question.png') });
+  await request.getByLabel('Outra resposta').check();
+  await request.getByRole('textbox').fill('Por volume');
+  await request.getByRole('button', { name: 'Responder' }).click();
+  await page.getByText('Vou calcular por volume.').waitFor();
+  console.log('ok pergunta');
+
+  await say('Algo demorado');
+  await status('Trabalhando');
+  await page.getByRole('button', { name: 'Parar' }).click();
+  await status('Concluída');
+  await page.getByText('Interrompido', { exact: true }).waitFor();
+  console.log('ok interrupção');
+
+  await page.reload();
+  await page.locator('.session-link').click();
+  await page.getByText('Vou calcular por volume.').waitFor();
+  await page.emulateMedia({ colorScheme: 'light' });
+  await page.screenshot({ path: join(shots, 'chat-light.png') });
+  console.log('ok recarregar a janela');
+
+  await say('Simule uma queda');
+  await status('Encerrada');
+  await page.getByText('falha simulada').waitFor();
+  assert.ok(await page.getByLabel('Mensagem').isDisabled());
+  console.log('ok queda do CLI');
+
+  // A new conversation starts a new CLI process.
+  await page.getByRole('button', { name: 'Nova conversa' }).click();
+  await page.getByLabel('Tarefa').fill('olá');
+  await page.keyboard.press('Enter');
+  await page.getByText('Você disse: olá').waitFor();
+  console.log('ok novo início');
+  assert.deepEqual(errors, []);
+} catch (error) {
+  await page.screenshot({ path: join(shots, 'chat-failure.png') });
+  throw error;
+} finally {
+  await close();
+}

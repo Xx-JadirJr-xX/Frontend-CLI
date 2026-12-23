@@ -27,5 +27,13 @@ export async function launchApp({ userData, env = {} } = {}) {
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
   page.on('console', (message) => message.type() === 'error' && errors.push(message.text()));
-  return { app, page, errors };
+  const close = () =>
+    Promise.race([
+      app.close(),
+      new Promise((_, reject) => setTimeout(() => reject(new Error('O app não encerrou em 8 s.')), 8000).unref()),
+    ]).catch((error) => {
+      app.process().kill();
+      throw error;
+    });
+  return { app, page, errors, close };
 }

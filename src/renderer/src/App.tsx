@@ -1,7 +1,37 @@
+import { useEffect, useRef } from 'react';
+import { PROVIDER_IDS, isReady } from '@shared/provider';
 import { EnvironmentScreen } from './EnvironmentScreen';
+import { NewSessionScreen } from './NewSessionScreen';
+import { Sidebar } from './Sidebar';
+import { SessionScreen } from './session/SessionScreen';
+import { useApp } from './store';
 import { useEnvironment } from './useEnvironment';
 
 export function App() {
   const environment = useEnvironment();
-  return <EnvironmentScreen {...environment} />;
+  const view = useApp((state) => state.view);
+  const show = useApp((state) => state.show);
+  const sessions = useApp((state) => state.sessions);
+  const greeted = useRef(false);
+
+  // With no CLI ready there is nothing to start, so the first screen explains what is missing.
+  useEffect(() => {
+    if (environment.checking || greeted.current) return;
+    greeted.current = true;
+    if (!PROVIDER_IDS.some((id) => isReady(environment.statuses[id]))) show({ screen: 'environment' });
+  }, [environment.checking, environment.statuses, show]);
+
+  const session = view.screen === 'session' ? sessions[view.id] : undefined;
+  return (
+    <div className="shell">
+      <Sidebar statuses={environment.statuses} />
+      {session ? (
+        <SessionScreen key={session.id} session={session} />
+      ) : view.screen === 'environment' ? (
+        <EnvironmentScreen {...environment} />
+      ) : (
+        <NewSessionScreen statuses={environment.statuses} />
+      )}
+    </div>
+  );
 }
