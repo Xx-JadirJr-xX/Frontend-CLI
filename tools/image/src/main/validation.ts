@@ -1,3 +1,4 @@
+import { isAbsolute } from 'node:path';
 import { z } from 'zod';
 import { id } from '@platform/main/validation';
 import { OUTPUT_FORMATS } from '@tool/shared/convert';
@@ -59,4 +60,5 @@ export const pixels = z
   .refine(({ width, height, data }) => data.byteLength === width * height * 4, 'Imagem inválida.');
 
 /** From the preload script, for files the user dropped. */
-export const paths = z.array(z.string().min(1).max(4096)).max(MAX_PICTURES);
+export const path = z.string().min(1).max(4096).refine(isAbsolute);
+export const paths = z.array(path).max(MAX_PICTURES);

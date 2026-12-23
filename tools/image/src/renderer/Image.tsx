@@ -35,17 +35,16 @@ export function Image() {
     // The dialog in front of everything is about what is open now.
     if (document.querySelector('dialog[open]')) return;
     const files = [...event.dataTransfer.files];
-    if (!files.length) return;
-    attempt(
-      window.app.addDropped(files).then((added) => {
-        if (!added) return tell('Arraste arquivos do computador. Para uma imagem de um site, copie-a e cole no editor.');
-        if (mode === 'convert') return addRows(added);
-        const [first] = added.pictures;
-        if (!first) return tell('Nenhuma imagem foi encontrada ali.');
-        if (added.pictures.length > 1) tell('O editor abre uma imagem de cada vez. Para várias, use Converter.');
-        edit(first.id);
-      }),
-    );
+    const [first] = files;
+    if (!first) return;
+    /** What comes from a page of the browser has no file. */
+    const orExplain = <Result,>(result: Result | null): Result | null => {
+      if (!result) tell('Arraste arquivos do computador. Para uma imagem de um site, copie-a e cole no editor.');
+      return result;
+    };
+    if (mode === 'convert') return attempt(window.app.addDropped(files).then(orExplain).then(addRows));
+    if (files.length > 1) return tell('O editor abre uma imagem de cada vez. Para várias, use Converter.');
+    attempt(openWith(() => window.app.openDropped(first).then(orExplain)));
   };
 
   const commands: Command[] = [

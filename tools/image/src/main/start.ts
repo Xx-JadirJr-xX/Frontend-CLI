@@ -2,7 +2,7 @@ import { basename, dirname, extname, join } from 'node:path';
 import { dialog, shell, type OpenDialogOptions } from 'electron';
 import type { AppHost, RunningApp } from '@platform/main/app/run';
 import { FORMATS, type OutputFormat } from '@tool/shared/convert';
-import { DROP_CHANNEL, IMAGE_CHANNELS, type Added, type ImageApi, type OpenPicture } from '@tool/shared/ipc';
+import { DROP_CHANNELS, IMAGE_CHANNELS, type Added, type ImageApi, type OpenPicture } from '@tool/shared/ipc';
 import { withoutExtension } from '@tool/shared/naming';
 import { Batch } from './batch';
 import { readClipboard, writeClipboard } from './clipboard';
@@ -104,7 +104,11 @@ export function startImage({ register, broadcast, window, data }: AppHost): Runn
     openWork: async (id) => openInEditor(await works.findSaved(valid.id.parse(id))),
     listWorks: () => works.list(),
     deleteWork: async (id) => works.delete(valid.id.parse(id)),
-    saveEdits: async (work, edits) => works.save(valid.id.parse(work), valid.edits.parse(edits)),
+    async saveEdits(work, edits) {
+      const checked = valid.edits.safeParse(edits);
+      if (!checked.success) throw new Error('Há edições demais, ou uma delas passou dos limites.');
+      await works.save(valid.id.parse(work), checked.data);
+    },
     async saveThumbnail(work, thumbnail) {
       const options = { format: 'webp', quality: 80, lossless: false, keepDetails: false, background: '#ffffff' } as const;
       await works.saveThumbnail(valid.id.parse(work), async () => (await encode(thumbnail, options, new Uint8Array())).data);
@@ -136,7 +140,10 @@ export function startImage({ register, broadcast, window, data }: AppHost): Runn
       await writeClipboard(own(png));
     },
   });
-  register({ addDropped: DROP_CHANNEL }, { addDropped: async (paths: unknown) => pictures.add(valid.paths.parse(paths)) });
+  register(DROP_CHANNELS, {
+    addDropped: async (paths: unknown) => pictures.add(valid.paths.parse(paths)),
+    openDropped: async (path: unknown) => openFile(valid.path.parse(path)),
+  });
 
   return {
     async dispose() {

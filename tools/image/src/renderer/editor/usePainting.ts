@@ -4,7 +4,7 @@ import { NO_ADJUST, type Edits } from '@tool/shared/edits';
 import type { DrawnPixels } from '@tool/shared/ipc';
 import { latestOnly } from '../common/latest';
 import type { Painted, Painter } from './painter';
-import { close, currentEdits, finishWriting, useEditor } from './store';
+import { close, currentEdits, finishWriting, flush, useEditor } from './store';
 
 function show(canvas: HTMLCanvasElement | null, { picture, full }: Painted): void {
   if (!canvas) return;
@@ -90,12 +90,17 @@ async function keepThumbnail(painter: Painter, work: string, edits: Edits, isOld
   }
 }
 
-/** Closes the picture. Its edits are already kept, and the list shows how it is now. */
+/** Closes the picture. Its edits are kept, and the list shows how it is now. */
 export async function leave(): Promise<void> {
   finishWriting();
+  if (!(await flush())) return useEditor.setState({ losing: true });
   const { editing } = useEditor.getState();
-  if (editing) await keepThumbnail(editing.painter, editing.work, currentEdits());
-  close();
+  if (!editing) return;
+  const edits = currentEdits();
+  await keepThumbnail(editing.painter, editing.work, edits, () => currentEdits() !== edits);
+  // A change made in the meantime is on its way to the disk too.
+  if (await flush()) close();
+  else useEditor.setState({ losing: true });
 }
 
 const bytesOf = ({ width, height, data }: Painted['picture']): DrawnPixels => ({ width, height, data: new Uint8Array(data.buffer) });

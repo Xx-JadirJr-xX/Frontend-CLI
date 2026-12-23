@@ -135,8 +135,8 @@ export const IMAGE_CHANNELS = {
   copyResult: 'image:copy-result',
 } as const satisfies Record<keyof ImageApi, string>;
 
-/** Only the preload script uses it: the paths of dropped files never reach the page. */
-export const DROP_CHANNEL = 'image:add-dropped';
+/** Only the preload script uses these: the paths of dropped files never reach the page. */
+export const DROP_CHANNELS = { addDropped: 'image:add-dropped', openDropped: 'image:open-dropped' } as const;
 
 export type ImageEvent =
   | { type: 'image:progress'; id: string; status: 'working' }

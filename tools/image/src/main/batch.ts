@@ -21,7 +21,7 @@ interface Order {
 export class Batch {
   private cancelled = false;
   private giveUp: () => void = () => {};
-  private readonly stopped = new Promise<void>((resolve) => (this.giveUp = resolve));
+  private readonly stopped = new Promise<null>((resolve) => (this.giveUp = () => resolve(null)));
   private readonly result: BatchResult = { done: 0, failed: 0, before: 0, after: 0, cancelled: false };
 
   constructor(
@@ -41,7 +41,7 @@ export class Batch {
     const work = async () => {
       for (let next = queue.shift(); next && !this.cancelled; next = queue.shift()) await this.convert(next, order);
     };
-    await Promise.race([this.stopped, Promise.all(Array.from({ length: AT_ONCE }, work))]);
+    await Promise.all(Array.from({ length: AT_ONCE }, work));
     return { ...this.result, cancelled: this.cancelled };
   }
 
@@ -49,8 +49,10 @@ export class Batch {
     const { id, path } = file;
     this.tell({ type: 'image:progress', id, status: 'working' });
     try {
-      const { data, width, height } = await this.engine.run('convert', path, options);
-      if (this.cancelled) return;
+      const converted = await Promise.race([this.engine.run('convert', path, options), this.stopped]);
+      // From here on it is being written, and the end of the batch waits for it.
+      if (!converted || this.cancelled) return;
+      const { data, width, height } = converted;
       const name = fileName(output.name, { nome: withoutExtension(basename(path)), largura: width, altura: height, n: index + 1 });
       const target = output.place === 'folder' && folder ? join(folder, file.folder) : dirname(path);
       const written = await writeNew(target, name, FORMATS[options.format].extension, data);

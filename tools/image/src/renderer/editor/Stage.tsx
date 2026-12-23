@@ -212,15 +212,22 @@ function Selection({ mark, scale }: { mark: Mark; scale: number }) {
   );
 }
 
+/** Around the picture, on both sides: a little more than in the style sheet, so no scroll bar ever appears. */
+const MARGIN = 52;
+
 /** How much of the picture fits, never larger than it is. */
 export function useFit(box: RefObject<HTMLElement | null>, { width, height }: Size): number {
   const [room, setRoom] = useState<Size>({ width: 0, height: 0 });
   useLayoutEffect(() => {
-    const observer = new ResizeObserver(([entry]) => entry && setRoom({ width: entry.contentRect.width, height: entry.contentRect.height }));
-    observer.observe(box.current!);
+    const element = box.current!;
+    // Now, and not only when the observer answers: the picture would be tiny until then.
+    const measure = () => setRoom({ width: element.clientWidth, height: element.clientHeight });
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(element);
     return () => observer.disconnect();
   }, [box]);
-  return Math.min(1, Math.max(0.01, Math.min(((room.width - 48) * devicePixelRatio) / width, ((room.height - 48) * devicePixelRatio) / height)));
+  return Math.min(1, Math.max(0.01, Math.min(((room.width - MARGIN) * devicePixelRatio) / width, ((room.height - MARGIN) * devicePixelRatio) / height)));
 }
 
 export function Stage({ editing, size, zoom, onZoom, box }: { editing: Editing; size: Size; zoom: number; onZoom: (zoom: number) => void; box: RefObject<HTMLDivElement | null> }) {

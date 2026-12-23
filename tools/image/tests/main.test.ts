@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { Batch } from '@tool/main/batch';
 import { Engine, EngineStopped, type EngineProcess } from '@tool/main/engine';
-import type { Reply, Request } from '@tool/main/engine/tasks';
+import type { Reply, Request, Tasks } from '@tool/main/engine/tasks';
 import { replaceFile, writeNew } from '@tool/main/files';
 import { Pictures } from '@tool/main/pictures';
 import { edits as validEdits, pixels as validPixels } from '@tool/main/validation';
@@ -106,6 +106,9 @@ describe('lista', () => {
     const again = await pictures.add([join(root, 'viagem', '10.png').toUpperCase()]);
     expect(again).toMatchObject({ repeated: 1, pictures: [{ id: added[1]!.id }] });
     expect(JSON.stringify([added, again])).not.toContain(root.replaceAll('\\', '\\\\'));
+    // A folder and one inside it, together.
+    const both = await new Pictures().add([join(root, 'viagem'), join(root, 'viagem', 'praia')]);
+    expect(both.pictures).toHaveLength(3);
     pictures.remove([added[0]!.id]);
     expect(() => pictures.get(added[0]!.id)).toThrow('não está mais na lista');
     await expect(pictures.add(['relativo.png'])).rejects.toThrow('inválido');
@@ -195,6 +198,26 @@ describe('lote', () => {
     expect(await running).toMatchObject({ cancelled: true, failed: 0 });
     expect(readdirSync(folder)).toEqual(['a.webp']);
   });
+});
+
+it('cancelar espera o que já estava sendo gravado, e conta', async () => {
+  const root = place();
+  writeFileSync(join(root, 'a.png'), 'original');
+  const pictures = new Pictures();
+  const files = (await pictures.add([join(root, 'a.png')])).pictures.map(({ id }) => pictures.get(id));
+  const { engine } = fakeEngine(() => ({ data: Buffer.alloc(30_000_000), width: 1, height: 1 }));
+  const events: ImageEvent[] = [];
+  const batch: Batch = new Batch({ run: (async (task: 'convert', ...args: Parameters<Tasks['convert']>) => {
+    const result = await engine.run(task, ...args);
+    // Right after the writing begins.
+    setTimeout(() => batch.cancel());
+    return result;
+  }) as Engine['run'] }, (event) => events.push(event), () => {});
+  const result = await batch.run({ files, options: DEFAULT_OPTIONS, output: { name: '{nome}', place: 'folder' }, folder: root });
+  expect(result.done).toBe(readdirSync(root).filter((name) => name.endsWith('.webp')).length);
+  const told = events.length;
+  await new Promise((resolve) => setTimeout(resolve, 60));
+  expect(events).toHaveLength(told);
 });
 
 describe('edições guardadas', () => {

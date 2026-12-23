@@ -1,6 +1,6 @@
 // Edits a photo in every way, and compares the saved file with what was on the screen, point by point.
 import assert from 'node:assert/strict';
-import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fakeProfile } from '../../../testing/fake-clis.mjs';
@@ -16,7 +16,8 @@ const photo = await scene(1600, 1000)
 writeFileSync(file, photo);
 const profile = fakeProfile({});
 
-const { app, page, errors, close } = await launchApp('image', profile);
+/** Another size of screen: `node tools/image/e2e/editor.mjs --force-device-scale-factor=1.5`. */
+const { app, page, errors, close } = await launchApp('image', profile, process.argv.slice(2));
 const canvas = page.getByTestId('result');
 /** The picture on the screen, when every point of it is there. */
 const seen = async () => {
@@ -157,6 +158,31 @@ try {
   assert.ok((await seen()).data.equals(screen.data));
   console.log('ok copia o resultado e abre o que foi copiado');
 
+  // The edits cannot be written: a folder is where their file should go.
+  await page.getByRole('button', { name: 'Fechar a imagem' }).click();
+  await page.locator('.work-open').click();
+  await canvas.waitFor();
+  const edits = join(await workFolder(), 'work.json');
+  renameSync(edits, `${edits}.antes`);
+  mkdirSync(join(edits, 'dentro'), { recursive: true });
+  await page.keyboard.press('n');
+  await click(300, 700);
+  await page.getByText('O Windows não deixou mudar esta pasta.').waitFor();
+  const asked = () => app.evaluate(({ dialog, BrowserWindow }) => {
+    let asked = 0;
+    dialog.showMessageBoxSync = () => (asked++, 1);
+    BrowserWindow.getAllWindows()[0].close();
+    return asked;
+  });
+  assert.equal(await asked(), 1, 'o programa fecharia sem perguntar');
+  await page.getByRole('button', { name: 'Fechar a imagem' }).click();
+  await page.getByRole('dialog', { name: 'Fechar sem guardar' }).getByRole('button', { name: 'Cancelar' }).click();
+  rmSync(edits, { recursive: true });
+  renameSync(`${edits}.antes`, edits);
+  await page.keyboard.press('Control+z');
+  await seen();
+  console.log('ok quando não consegue guardar, avisa, pergunta antes de fechar e tenta de novo');
+
   await page.getByRole('button', { name: 'Fechar a imagem' }).click();
   await page.getByText('Continuar de onde parou').waitFor();
   // The one that was pasted and not changed is not kept.
@@ -171,7 +197,6 @@ try {
 }
 
 async function workFolder() {
-  const { readdirSync } = await import('node:fs');
   const works = join(profile.dataOf('image'), 'works');
   return join(works, readdirSync(works)[0]);
 }
@@ -201,12 +226,28 @@ try {
   await page.getByTestId('size').getByText('600 × ').waitFor();
   console.log('ok fecha, abre de novo e continua de onde parou');
 
-  await page.getByRole('button', { name: 'Fechar a imagem' }).click();
+  // Something is hidden in the very moment the picture closes. The list must not show it.
+  await page.keyboard.press('Control+z');
+  await page.keyboard.press('Control+y');
+  await page.evaluate(() => {
+    const key = (key, ctrlKey) => window.dispatchEvent(new KeyboardEvent('keydown', { key, ctrlKey, bubbles: true }));
+    key('z', true);
+    document.querySelector('[aria-label="Fechar a imagem"]').click();
+    key('y', true);
+  });
+  await page.locator('.work').waitFor();
+  const thumbnail = join(await workFolder(), 'thumbnail.webp');
+  if (existsSync(thumbnail)) assert.equal((await sharp(readFileSync(thumbnail)).metadata()).width, 320, 'a miniatura é de antes da última mudança');
+  console.log('ok a lista nunca mostra a imagem de antes da última mudança');
+
   await page.getByRole('button', { name: /Apagar as edições/ }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Apagar' }).click();
   await page.locator('.work').waitFor({ state: 'detached' });
   assert.deepEqual(again.errors, []);
   console.log('ok apaga a edição guardada');
+} catch (error) {
+  await again.page.screenshot({ path: join(shots, 'image-editor-failed.png') }).catch(() => {});
+  throw error;
 } finally {
   await again.close();
 }

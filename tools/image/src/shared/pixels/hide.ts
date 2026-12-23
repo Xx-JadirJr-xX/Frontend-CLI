@@ -5,6 +5,8 @@ type Hide = Extract<Mark, { type: 'hide' }>;
 
 /** All that is left of the longest side of an area that was blurred: too little to guess what was written. */
 const CELLS = 8;
+/** Each average takes in at least this many points on each side, or a small area would stay as it was. */
+const SMALLEST_CELL = 6;
 
 /** Every point that the area touches, even by a corner. */
 function touched({ x, y, width, height }: Rect, scale: number, size: Size): Rect | null {
@@ -33,26 +35,26 @@ function cover({ data, width }: Pixels, area: Rect, color: string): void {
  * averages, and only they are blurred, so there is nothing to bring back.
  */
 function smear({ data, width }: Pixels, area: Rect): void {
-  const longest = Math.max(area.width, area.height);
-  const columns = Math.min(area.width, Math.max(1, Math.round((CELLS * area.width) / longest)));
-  const rows = Math.min(area.height, Math.max(1, Math.round((CELLS * area.height) / longest)));
+  const cell = Math.max(SMALLEST_CELL, Math.max(area.width, area.height) / CELLS);
+  const columns = Math.max(1, Math.floor(area.width / cell));
+  const rows = Math.max(1, Math.floor(area.height / cell));
   const sums = new Float64Array(columns * rows * 5);
   for (let y = 0; y < area.height; y++) {
     const row = Math.floor((y * rows) / area.height) * columns;
     for (let x = 0; x < area.width; x++) {
       const at = ((area.y + y) * width + area.x + x) * 4;
-      const cell = (row + Math.floor((x * columns) / area.width)) * 5;
+      const to = (row + Math.floor((x * columns) / area.width)) * 5;
       const alpha = data[at + 3]!;
-      sums[cell]! += data[at]! * alpha;
-      sums[cell + 1]! += data[at + 1]! * alpha;
-      sums[cell + 2]! += data[at + 2]! * alpha;
-      sums[cell + 3]! += alpha;
-      sums[cell + 4]! += 1;
+      sums[to]! += data[at]! * alpha;
+      sums[to + 1]! += data[at + 1]! * alpha;
+      sums[to + 2]! += data[at + 2]! * alpha;
+      sums[to + 3]! += alpha;
+      sums[to + 4]! += 1;
     }
   }
   // Red, green and blue by how much they are seen, and how much that is.
   const cells = new Float64Array(columns * rows * 4);
-  for (let cell = 0; cell < columns * rows; cell++) for (let i = 0; i < 4; i++) cells[cell * 4 + i] = sums[cell * 5 + i]! / sums[cell * 5 + 4]!;
+  for (let index = 0; index < columns * rows; index++) for (let i = 0; i < 4; i++) cells[index * 4 + i] = sums[index * 5 + i]! / sums[index * 5 + 4]!;
   const values = [0, 0, 0, 0];
   for (let y = 0; y < area.height; y++) {
     const v = Math.min(rows - 1, Math.max(0, ((y + 0.5) * rows) / area.height - 0.5));

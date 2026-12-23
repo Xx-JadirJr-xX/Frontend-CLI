@@ -1,13 +1,14 @@
 import { ArrowUpRight, Columns2, Copy, Crop, EyeOff, Hash, Maximize, MousePointer2, Redo2, Save, Scaling, SlidersHorizontal, Square, Type, Undo2, X, ZoomIn, ZoomOut, type LucideIcon } from 'lucide-react';
 import { useCallback, useRef } from 'react';
 import { attempt, tell } from '@platform/renderer/notices';
+import { ConfirmDialog } from '@platform/renderer/ui/ConfirmDialog';
 import { isEdited } from '@tool/shared/edits';
 import { canRedo, canUndo } from './history';
 import { Home } from './Home';
 import { Panel } from './Panel';
 import { SaveDialog } from './SaveDialog';
 import { Stage, useFit } from './Stage';
-import { currentSize, editsOf, finishWriting, pickTool, redoStep, reset, undoStep, useEditor, type Editing, type Tool } from './store';
+import { close, currentSize, editsOf, finishWriting, pickTool, redoStep, reset, undoStep, useEditor, type Editing, type Tool } from './store';
 import { TOOL_KEYS, useEditorKeys } from './useEditorKeys';
 import { finalPixels, leave } from './usePainting';
 
@@ -38,7 +39,7 @@ export function startSaving(): void {
 
 function Workspace({ editing, active }: { editing: Editing; active: boolean }) {
   const state = useEditor();
-  const { tool, zoom: chosen, comparing, saving } = state;
+  const { tool, zoom: chosen, comparing, saving, losing } = state;
   const box = useRef<HTMLDivElement>(null);
   const size = currentSize(state);
   const edits = editsOf(state);
@@ -118,6 +119,11 @@ function Workspace({ editing, active }: { editing: Editing; active: boolean }) {
         </button>
       </footer>
       {saving && <SaveDialog editing={editing} onClose={() => useEditor.setState({ saving: false })} />}
+      {losing && (
+        <ConfirmDialog title="Fechar sem guardar as últimas mudanças?" action="Fechar e perder" onConfirm={close} onClose={() => useEditor.setState({ losing: false })}>
+          <p>Elas não puderam ser gravadas neste computador. Para não perder o resultado, cancele e use Salvar.</p>
+        </ConfirmDialog>
+      )}
     </main>
   );
 }

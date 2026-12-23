@@ -146,6 +146,21 @@ describe('esconder', () => {
     expect(at(one!, 19, 15)).toEqual(at(pattern(0), 19, 15));
   });
 
+  it.each([[1, 1], [2, 2], [5, 3], [8, 8], [8, 1], [11, 7], [30, 9]])('uma área pequena, de %i × %i, também é destruída', (width, height) => {
+    const mark: Mark = { id: 'a', type: 'hide', rect: { x: 6, y: 6, width, height }, mode: 'blur', color: '#000000' };
+    // Black and white, point by point, in the two possible ways.
+    const [one, two] = [0, 1].map((shift) => {
+      const source = picture(50, 30, (x, y) => ((x + y + shift) % 2 ? [255, 255, 255] : [0, 0, 0]));
+      hide(source, [mark]);
+      return source;
+    });
+    if (width * height === 1) return;
+    // What one of them had is no longer to be told from the other.
+    for (let y = 6; y < 6 + height; y++) for (let x = 6; x < 6 + width; x++) expect(Math.abs(at(one!, x, y)[0]! - at(two!, x, y)[0]!), `${x},${y}`).toBeLessThanOrEqual(90);
+    const inside = Array.from({ length: height }, (_, y) => Array.from({ length: width }, (_, x) => at(one!, 6 + x, 6 + y)[0]!)).flat();
+    expect(Math.max(...inside) - Math.min(...inside)).toBeLessThanOrEqual(60);
+  });
+
   it('a cor de um ponto transparente também é destruída', () => {
     const source = picture(40, 40, (x) => [x * 6, 9, 200, 0]);
     hide(source, [{ id: 'a', type: 'hide', rect: { x: 0, y: 0, width: 40, height: 40 }, mode: 'blur', color: '#000000' }]);

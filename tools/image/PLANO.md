@@ -74,7 +74,7 @@ Tudo é convertido para sRGB ao ler, com o perfil da imagem. É o que todo progr
 ### Esconder uma área
 
 - **Cobrir** pinta com uma cor opaca. Nada sobra.
-- **Borrar** reduz a área a no máximo 8 pontos de cor no lado maior, e só então suaviza. Um desfoque comum, ou um mosaico fino, pode ser desfeito quando se conhece a letra do texto. Com 8 pontos não sobra o que recuperar.
+- **Borrar** reduz a área a no máximo 8 pontos de cor no lado maior, cada um a média de pelo menos 6 × 6 pixels, e só então suaviza. Um desfoque comum, ou um mosaico fino, pode ser desfeito quando se conhece a letra do texto. Com tão poucos pontos não sobra o que recuperar.
 - Endireitar ou girar depois de esconder nunca descobre um pedaço: a área cresce para conter a antiga.
 
 ### Guardar as edições

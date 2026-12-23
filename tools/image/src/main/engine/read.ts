@@ -10,6 +10,7 @@ const MAX_FILE = 500_000_000;
 export async function read(input: Input): Promise<Buffer> {
   if (typeof input !== 'string') return Buffer.from(input.buffer, input.byteOffset, input.byteLength);
   const info = await stat(input).catch(() => null);
+  if (info?.isDirectory()) throw new ImageError('Isto é uma pasta. O editor abre uma imagem de cada vez. Para várias, use Converter.');
   if (!info?.isFile()) throw new ImageError('O arquivo não existe mais.');
   if (info.size > MAX_FILE) throw new ImageError('O arquivo tem mais de 500 MB.');
   try {

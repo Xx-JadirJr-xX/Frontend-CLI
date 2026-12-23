@@ -24,10 +24,14 @@ export class Pictures {
   /** Folders bring everything inside them that looks like a picture. */
   async add(paths: string[]): Promise<Added> {
     const added: Picture[] = [];
+    /** A folder and one inside it bring the same files. */
+    const seen = new Set<string>();
     let repeated = 0;
     let full = false;
     const take = async (path: string, folder: string) => {
       const key = path.toLowerCase();
+      if (seen.has(key)) return;
+      seen.add(key);
       const before = this.files.get(this.byPath.get(key) ?? '');
       if (before) {
         const { path: _, ...picture } = before;

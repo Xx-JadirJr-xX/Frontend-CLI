@@ -151,6 +151,15 @@ describe('gravar', () => {
     near(readCorners(await decode(still.data)));
   });
 
+  it('de um TIFF com páginas, só a primeira', async () => {
+    const pages = Buffer.concat([cornersRgba(20, 20), Buffer.alloc(20 * 20 * 4, 255)]);
+    const tiff = await sharp(pages, { raw: { width: 20, height: 40, channels: 4, pageHeight: 20 } }).tiff({ compression: 'lzw' }).toBuffer();
+    expect((await describePicture(tiff, 96)).frames).toBe(2);
+    const { data, width, height } = await convert(tiff, { ...DEFAULT_OPTIONS, lossless: true });
+    expect([width, height, (await sharp(data).metadata()).pages ?? 1]).toEqual([20, 20, 1]);
+    near(readCorners(await decode(data)));
+  });
+
   it('um lado longo demais para o formato é explicado', async () => {
     const long = await sharp({ create: { width: 17_000, height: 4, channels: 3, background: '#fff' } }).png().toBuffer();
     expect(friendlyError(await convert(long, DEFAULT_OPTIONS).catch((error: unknown) => error))).toContain('16383');

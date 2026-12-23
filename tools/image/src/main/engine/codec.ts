@@ -72,7 +72,8 @@ async function open(data: Buffer, { animated = false, maxPixels = MAX_PIXELS, fi
     return { image: sharp(data, { ...input, density }), info, details };
   }
   // Its details would cost the time of each frame, and hardly any animation has them.
-  if (animated && pages > 1) return { image: sharp(data, { ...input, animated: true }), info, details: {} };
+  // The pages of a document are not the frames of an animation.
+  if (animated && pages > 1 && (format === 'gif' || format === 'webp')) return { image: sharp(data, { ...input, animated: true }), info, details: {} };
   // The camera only says which side is up. From here on the pixels are in their place.
   return { image: sharp(data, input).autoOrient(), info, details };
 }

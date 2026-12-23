@@ -17,6 +17,8 @@ export interface Editing {
   original: Size;
   painter: Painter;
   history: History;
+  /** The edits that are on the disk. */
+  kept: Edits;
 }
 
 /** How the next marks are made. */
@@ -46,9 +48,11 @@ interface State {
   comparing: number | null;
   /** The window that saves is open. */
   saving: boolean;
+  /** The last changes could not be kept, and the user is asked whether to close anyway. */
+  losing: boolean;
 }
 
-const CLOSED = { editing: null, draft: null, tool: 'select' as Tool, selected: null, writing: null, crop: null, ratio: null, zoom: 'fit' as const, comparing: null, saving: false };
+const CLOSED = { editing: null, draft: null, tool: 'select' as Tool, selected: null, writing: null, crop: null, ratio: null, zoom: 'fit' as const, comparing: null, saving: false, losing: false };
 
 export const useEditor = create<State>()(() => ({ ...CLOSED, opening: false, brush: { color: '#e5322d', weight: 5, hide: 'blur' } }));
 const { setState: set, getState: get } = useEditor;
@@ -65,10 +69,11 @@ export async function openWith(load: () => Promise<OpenPicture | null>): Promise
   try {
     const opened = await load();
     if (!opened) return false;
+    if (!(await flush())) throw new Error('As últimas mudanças da imagem aberta não puderam ser guardadas. Salve-a, ou feche-a, antes de abrir outra.');
     close();
     const { width, height, pixels, edits, ...rest } = opened;
     const picture = { width, height, data: new Uint8ClampedArray(pixels.buffer, pixels.byteOffset, pixels.byteLength) };
-    set({ ...CLOSED, editing: { ...rest, original: { width, height }, painter: new Painter(picture), history: startHistory(edits ?? NO_EDITS) } });
+    set({ ...CLOSED, editing: { ...rest, original: { width, height }, painter: new Painter(picture), history: startHistory(edits ?? NO_EDITS), kept: edits ?? NO_EDITS } });
     if (edits && isEdited(edits)) tell('Continuando as edições guardadas desta imagem. Para começar de novo, use "Voltar à original".');
     return true;
   } finally {
@@ -79,16 +84,37 @@ export async function openWith(load: () => Promise<OpenPicture | null>): Promise
 export function close(): void {
   get().editing?.painter.close();
   set(CLOSED);
+  reportUnsaved('image', 0);
 }
 
 /** So the program asks before it closes with something that is not on the disk. */
-let unsaved = 0;
-const countUnsaved = (change: number) => reportUnsaved('image', Math.min(1, (unsaved += change)));
+function reportKept(): void {
+  const { editing } = get();
+  reportUnsaved('image', editing && present(editing.history) !== editing.kept ? 1 : 0);
+}
 
 /** Writes the edits down. The main process keeps the order. */
-function keep(editing: Editing): void {
-  countUnsaved(1);
-  attempt(window.app.saveEdits(editing.work, present(editing.history)).finally(() => countUnsaved(-1)));
+async function keep({ work, history }: Editing): Promise<void> {
+  const edits = present(history);
+  reportKept();
+  try {
+    await window.app.saveEdits(work, edits);
+    const { editing } = get();
+    if (editing?.work === work) set({ editing: { ...editing, kept: edits } });
+  } finally {
+    // When it failed, there is still something to lose. The next change tries again.
+    reportKept();
+  }
+}
+
+/** Tries again to keep what could not be. False when it still cannot. */
+export async function flush(): Promise<boolean> {
+  const { editing } = get();
+  if (!editing || present(editing.history) === editing.kept) return true;
+  return keep(editing).then(
+    () => true,
+    () => false,
+  );
 }
 
 function setHistory(change: (history: History) => History): void {
@@ -99,7 +125,7 @@ function setHistory(change: (history: History) => History): void {
   const { marks } = present(history);
   const still = (id: string | null) => (marks.some((mark) => mark.id === id) ? id : null);
   set((state) => ({ editing: next, draft: null, selected: still(state.selected), writing: still(state.writing) }));
-  if (next !== editing) keep(next);
+  if (next !== editing) attempt(keep(next));
 }
 
 /** Shows edits that may still change, as a control moves. */

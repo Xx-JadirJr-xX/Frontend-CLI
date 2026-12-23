@@ -1,10 +1,10 @@
 import { createHash, randomUUID } from 'node:crypto';
-import { mkdir, readdir, readFile, rm } from 'node:fs/promises';
+import { mkdir, readdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { z } from 'zod';
 import type { Edits } from '@tool/shared/edits';
 import type { Work } from '@tool/shared/ipc';
-import { replaceFile } from './files';
+import { remove, replaceFile } from './files';
 import { edits as validEdits } from './validation';
 
 const ID = /^[0-9a-f-]{36}$/;
@@ -77,12 +77,13 @@ export class Works {
     work.revision += 1;
     return this.queue(async () => {
       const place = this.place(id);
-      await mkdir(place, { recursive: true });
+      // When it cannot be made, what comes next says why.
+      await mkdir(place, { recursive: true }).catch(() => {});
       if (!work.stored) await replaceFile(join(place, 'original'), work.original);
       work.stored = true;
       const content: Saved = { v: 1, name: work.name, hash: hashOf(work.original), changedAt: Date.now(), edits };
       // It may show what was just hidden, and the program may close before there is another.
-      await rm(join(place, 'thumbnail.webp'), { force: true });
+      await remove(join(place, 'thumbnail.webp'));
       await replaceFile(join(place, 'work.json'), JSON.stringify(content));
       work.edits = edits;
     });
@@ -117,7 +118,7 @@ export class Works {
   delete(id: string): Promise<void> {
     return this.queue(async () => {
       this.current.delete(id);
-      await rm(this.place(id), { recursive: true, force: true });
+      await remove(this.place(id));
     });
   }
 

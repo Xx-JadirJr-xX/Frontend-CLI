@@ -62,7 +62,8 @@ export function PreviewPane({ id }: { id: string }) {
       {url && <img src={url} alt={label} style={{ width }} draggable={false} />}
     </div>
   );
-  const animated = (row.info?.frames ?? 1) > 1 && row.info?.format !== 'tiff';
+  const frames = row.info?.frames ?? 1;
+  const animated = frames > 1 && (row.info?.format === 'gif' || row.info?.format === 'webp');
   return (
     <section className="preview" aria-label="Prévia" aria-busy={busy}>
       <header>
@@ -106,7 +107,7 @@ export function PreviewPane({ id }: { id: string }) {
         </div>
       )}
       {animated && options.format !== 'webp' && <p className="hint">Esta imagem é animada. Só o primeiro quadro vai para {FORMATS[options.format].label}. Em WebP, a animação continua.</p>}
-      {(row.info?.frames ?? 1) > 1 && row.info?.format === 'tiff' && <p className="hint">Este arquivo tem {row.info.frames} páginas. Só a primeira é convertida.</p>}
+      {frames > 1 && !animated && <p className="hint">Este arquivo tem {frames} imagens. Só a primeira é convertida.</p>}
     </section>
   );
 }

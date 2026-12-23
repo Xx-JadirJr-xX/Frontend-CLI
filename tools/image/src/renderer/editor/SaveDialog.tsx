@@ -22,6 +22,8 @@ export function SaveDialog({ editing, onClose }: { editing: Editing; onClose: ()
   });
   const [ready, setReady] = useState<{ options: EncodeOptions; size: number } | null>(null);
   const [error, setError] = useState<string | null>(null);
+  /** The file is ready, and only the place did not work. Another one may. */
+  const [refused, setRefused] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const pixels = useRef<Promise<DrawnPixels>>(null);
   const queue = useRef<{ ask: (options: EncodeOptions) => void }>(null);
@@ -49,13 +51,14 @@ export function SaveDialog({ editing, onClose }: { editing: Editing; onClose: ()
   const isReady = ready?.options === options;
   const save = async () => {
     setSaving(true);
+    setRefused(null);
     try {
       const name = await window.app.saveResult(work);
       if (!name) return;
       tell(`"${name}" foi salva.`);
       dialog.current?.close();
     } catch (reason) {
-      setError(errorText(reason));
+      setRefused(errorText(reason));
     } finally {
       setSaving(false);
     }
@@ -77,6 +80,11 @@ export function SaveDialog({ editing, onClose }: { editing: Editing; onClose: ()
           </p>
         ) : (
           <p role="status">{isReady ? `O arquivo terá ${formatBytes(ready.size)}.` : 'Calculando o tamanho…'}</p>
+        )}
+        {refused && (
+          <p className="error" role="alert">
+            {refused}
+          </p>
         )}
         <div className="request-actions">
           <button className="button" type="button" onClick={() => dialog.current?.close()}>

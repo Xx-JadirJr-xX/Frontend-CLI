@@ -32,6 +32,8 @@ try {
   await page.getByRole('tab', { name: 'Editar' }).click();
   await drop(join(folder, 'e-tela.png'));
   await page.getByTestId('size').getByText('640 × 400').waitFor();
+  await drop(folder);
+  await page.getByText('Isto é uma pasta.').waitFor();
   await drop(join(place, 'demais.jpg'));
   await page.getByText('A imagem tem 102 megapixels. O máximo é 100.').waitFor();
   await drop(join(folder, 'b-cortada.jpg'));
@@ -54,9 +56,13 @@ try {
   await ready.waitFor({ timeout: 40_000 });
   console.log(`   ajustados em ${took()}`);
   const target = join(place, 'saida.jpg');
-  await answerDialogs(app, { save: target });
+  await answerDialogs(app, { save: join(place, 'saida.png') });
   await page.keyboard.press('Control+s');
   await page.getByText(/O arquivo terá/).waitFor({ timeout: 60_000 });
+  // A place that does not work leaves the file ready for another one.
+  await page.getByRole('button', { name: 'Escolher onde salvar' }).click();
+  await page.getByText('O nome precisa terminar em .jpg').waitFor();
+  await answerDialogs(app, { save: target });
   await page.getByRole('button', { name: 'Escolher onde salvar' }).click();
   await page.getByText('"saida.jpg" foi salva.').waitFor();
   const { width, height } = await sharp(target).metadata();
