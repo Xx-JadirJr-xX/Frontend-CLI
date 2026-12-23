@@ -61,6 +61,8 @@ export function App() {
       if (!command) return;
       const target = event.target instanceof Element ? event.target : null;
       if (target?.closest('.xterm') && !command.everywhere) return;
+      // The user is choosing a key combination in the settings.
+      if (target?.closest('[data-recording]')) return;
       // A question on the screen comes first.
       if (document.querySelector('dialog[open]')) return;
       event.preventDefault();

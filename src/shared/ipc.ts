@@ -64,6 +64,8 @@ export interface GitApi {
 export interface AppApi extends GitApi {
   getSettings(): Promise<AppSettings>;
   updateSettings(changes: SettingsChange): Promise<AppSettings>;
+  /** Whether the shortcut in the settings is active, and not taken by another program. */
+  globalShortcutWorks(): Promise<boolean>;
   checkEnvironment(provider: ProviderId): Promise<EnvStatus>;
   listModels(provider: ProviderId): Promise<ModelOption[]>;
   /** Commands and skills available in this folder. */
@@ -156,6 +158,7 @@ export const CHANNELS = {
   updateSession: 'session:settings',
   getSettings: 'settings:get',
   updateSettings: 'settings:update',
+  globalShortcutWorks: 'settings:global-shortcut-works',
   closeSession: 'session:close',
   listLimits: 'limits:list',
   listProjects: 'project:list',
@@ -221,6 +224,7 @@ export type AppEvent =
   | { type: 'terminal-data'; id: string; data: string }
   | { type: 'terminal-exit'; id: string }
   /** The user clicked a notification. */
+  | { type: 'new-session' }
   | { type: 'show-session'; sessionId: string };
 
 export const EVENT_CHANNEL = 'app:event';

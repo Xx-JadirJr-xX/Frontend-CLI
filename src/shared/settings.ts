@@ -10,6 +10,10 @@ export interface AppSettings {
   codeSize: number;
   /** Windows notifications while the app is in the background. */
   notifications: boolean;
+  /** Brings the app up from any program. null turns it off. */
+  globalShortcut: string | null;
+  /** Closing the window leaves the app running next to the clock. */
+  keepInTray: boolean;
   /** The first-start guide has been seen. */
   welcomed: boolean;
   /** What a new conversation starts with. */
@@ -30,6 +34,8 @@ export const DEFAULT_SETTINGS: AppSettings = {
   textSize: 14,
   codeSize: 13,
   notifications: true,
+  globalShortcut: 'Control+Alt+D',
+  keepInTray: false,
   welcomed: false,
   defaults: { claude: conversation, codex: conversation },
 };

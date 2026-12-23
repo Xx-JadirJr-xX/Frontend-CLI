@@ -1,5 +1,6 @@
 import { readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { z } from 'zod';
+import { ACCELERATOR } from '@shared/accelerator';
 import { DEFAULT_SETTINGS, SIZE_RANGE, type AppSettings, type SettingsChange } from '@shared/settings';
 import { settings as conversation } from './validation';
 
@@ -10,6 +11,8 @@ const fields = {
   textSize: size,
   codeSize: size,
   notifications: z.boolean(),
+  globalShortcut: z.string().regex(ACCELERATOR, 'Este atalho não pode ser usado.').nullable(),
+  keepInTray: z.boolean(),
   welcomed: z.boolean(),
   defaults: z.object({ claude: conversation, codex: conversation }),
 } satisfies Record<keyof AppSettings, z.ZodType>;

@@ -29,6 +29,8 @@ export async function launchApp({ userData, env = {} } = {}) {
     // Playwright would otherwise force the light theme.
     colorScheme: null,
   });
+  // Asked for now: Playwright no longer knows it once the app has quit.
+  const child = app.process();
   const page = await app.firstWindow();
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
@@ -36,7 +38,6 @@ export async function launchApp({ userData, env = {} } = {}) {
   // On Windows Playwright starts Electron through cmd.exe with a debugger attached, and either can
   // outlive the app. Quitting is checked in shutdown.mjs, which starts the app the way a user does.
   const close = async () => {
-    const child = app.process();
     const closed = app.close().then(() => true, () => true);
     if (!(await Promise.race([closed, new Promise((done) => setTimeout(done, 3000))]))) {
       await new Promise((done) => execFile('taskkill', ['/PID', String(child.pid), '/T', '/F'], done));

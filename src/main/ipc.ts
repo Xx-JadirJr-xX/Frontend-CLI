@@ -9,6 +9,7 @@ import type { Project, Worktree } from '@shared/workspace';
 import type { Attachments } from './attachments';
 import { ConversationSearch } from './conversation-search';
 import { addServer, listServers, readInstructions, removeServer, writeInstructions } from './extensions';
+import type { GlobalShortcut } from './global-shortcut';
 import { gitApi } from './git-api';
 import type { AgentProvider } from './providers/types';
 import type { RepositoryGuard } from './sessions/guard';
@@ -32,6 +33,7 @@ export interface IpcContext {
   terminals: Terminals;
   guard: RepositoryGuard;
   settings: SettingsFile;
+  shortcut: GlobalShortcut;
   attachments: Attachments;
   onUnsavedFiles: (count: number) => void;
   /** Where the copies of projects are kept. */
@@ -200,7 +202,19 @@ export function registerIpc(context: IpcContext): void {
       sessions.answer(valid.id.parse(id), valid.id.parse(requestId), valid.answer.parse(answer)),
     interruptSession: async (id) => sessions.interrupt(valid.id.parse(id)),
     getSettings: async () => context.settings.get(),
-    updateSettings: async (changes) => context.settings.update(settingsChange.parse(changes)),
+    async updateSettings(changes) {
+      const valid = settingsChange.parse(changes);
+      if (valid.globalShortcut !== undefined && !context.shortcut.set(valid.globalShortcut)) throw new Error('Outro programa já usa esse atalho. Escolha outro.');
+      const before = context.settings.get().globalShortcut;
+      try {
+        return context.settings.update(valid);
+      } catch (error) {
+        // What was not saved does not stay active.
+        if (valid.globalShortcut !== undefined) context.shortcut.set(before);
+        throw error;
+      }
+    },
+    globalShortcutWorks: async () => context.shortcut.works(context.settings.get().globalShortcut),
     updateSession: async (id, changes) => sessions.updateSettings(valid.id.parse(id), valid.settings.partial().parse(changes)),
     closeSession: async (id) => sessions.close(valid.id.parse(id)),
     listProjects: () => Promise.all(store.listProjects().map(readProject)),

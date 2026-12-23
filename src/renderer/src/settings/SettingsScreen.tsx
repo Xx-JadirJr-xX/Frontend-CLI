@@ -6,6 +6,7 @@ import { SettingsFields } from '../session/SettingsFields';
 import { useModels } from '../session/useModels';
 import { useApp } from '../store';
 import { errorText } from '../ui/format';
+import { ShortcutField } from './ShortcutField';
 
 const THEMES: Record<Theme, string> = { system: 'Igual ao Windows', light: 'Claro', dark: 'Escuro' };
 
@@ -52,7 +53,13 @@ export function SettingsScreen({ statuses }: { statuses: Partial<Record<Provider
         ))}
       </section>
       <section>
-        <h2>Avisos</h2>
+        <h2>Fora da janela</h2>
+        <Row label="Atalho para abrir o app" hint="Funciona em qualquer programa. Com o app aberto na frente, o esconde.">
+          <ShortcutField value={settings.globalShortcut} onChange={(globalShortcut) => change({ globalShortcut })} />
+        </Row>
+        <Row label="Continuar na bandeja ao fechar" hint="As conversas seguem trabalhando. Para sair de vez, use o ícone perto do relógio.">
+          <input type="checkbox" aria-label="Continuar na bandeja ao fechar" checked={settings.keepInTray} onChange={(event) => change({ keepInTray: event.target.checked })} />
+        </Row>
         <Row label="Avisar quando uma conversa terminar ou precisar de você" hint="Só quando o app não está em primeiro plano.">
           <input
             type="checkbox"

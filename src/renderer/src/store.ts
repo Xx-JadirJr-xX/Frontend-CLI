@@ -197,6 +197,7 @@ function receive(message: AppEvent): void {
     useApp.setState({ limits: { ...limits, [message.provider]: [...others, message.limit] } });
     return;
   }
+  if (message.type === 'new-session') useApp.getState().show({ screen: 'new' });
   if (message.type === 'show-session' && sessions[message.sessionId]) {
     useApp.getState().show({ screen: 'session', id: message.sessionId });
   }
