@@ -84,7 +84,11 @@ export async function commitAll(cwd: string, message: string): Promise<void> {
 export async function protectLocalFiles(root: string, from: string, to: string): Promise<void> {
   const added = (await git(root, ['diff', '--name-only', '-z', '--no-renames', '--diff-filter=A', from, to])).split('\0').filter(Boolean);
   const present = await Promise.all(added.map((path) => exists(join(root, path))));
-  const endangered = added.filter((_, index) => present[index]);
+  const taken = added.filter((_, index) => present[index]);
+  if (!taken.length) return;
+  // What Git already tracks is safe: it is in a commit, or Git refuses by itself.
+  const tracked = new Set((await git(root, ['ls-files', '-z'])).split('\0'));
+  const endangered = taken.filter((path) => !tracked.has(path));
   if (endangered.length) {
     throw new GitError(`Isto substituiria arquivos que só existem no projeto: ${endangered.join(', ')}. Mova-os ou renomeie-os antes.`);
   }

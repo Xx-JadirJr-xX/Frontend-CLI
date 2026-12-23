@@ -106,6 +106,9 @@ export function registerIpc(context: IpcContext): void {
         const prefix = origin.kind === 'review' ? 'Revisão' : 'Continuação';
         return sessions.create({ provider, settings, prompt, origin, cwd, project, worktree, title: `${prefix}: ${title}` });
       }
+      // A conversation started from the Git screen of a copy belongs to that copy.
+      const copy = store.worktreeAt(session.cwd);
+      if (copy) return sessions.create({ provider, settings, prompt, origin, cwd: copy.cwd, project: copy.project, worktree: copy });
       const project = session.cwd;
       if (!isAbsolute(project) || !(await isFolder(project))) throw new Error('A pasta escolhida não existe.');
       if (!(await confirmTrust(context, project))) return null;

@@ -6,7 +6,7 @@ import { assertSha, requireRoot } from './history';
 import { currentBranch, protectLocalFiles } from './worktrees';
 
 /** Hooks and the network can take a while. */
-const SLOW = { timeout: 5 * 60_000 };
+export const SLOW = { timeout: 5 * 60_000 };
 
 export async function assertBranchName(root: string, name: string): Promise<string> {
   const valid = await git(root, ['check-ref-format', '--branch', name]).then(
@@ -83,17 +83,11 @@ export async function deleteBranch(cwd: string, name: string, force: boolean): P
 }
 
 /** Turns the most common refusals of a server into something the user can act on. */
-function explain(error: unknown): never {
+export function explain(error: unknown): never {
   if (error instanceof GitError) {
     const { message } = error;
     if (/could not read Username|Authentication failed|Permission denied|terminal prompts disabled/i.test(message)) {
       throw new GitError(`O servidor não aceitou o seu acesso. Confira o login do Git no terminal.\n${message}`);
-    }
-    if (/\((?:non-fast-forward|fetch first)\)/.test(message)) {
-      throw new GitError('O servidor tem commits que você ainda não baixou. Faça o pull antes de enviar.');
-    }
-    if (/Not possible to fast-forward|Need to specify how to reconcile/i.test(message)) {
-      throw new GitError('A sua branch e a do servidor seguiram caminhos diferentes, e um pull simples não resolve.');
     }
   }
   throw error;
@@ -103,14 +97,19 @@ export async function fetchAll(cwd: string): Promise<void> {
   await git(await requireRoot(cwd), ['fetch', '--all', '--prune', '--quiet'], SLOW).catch(explain);
 }
 
-export async function pull(cwd: string): Promise<void> {
+/** Only moves forward. Returns false, changing nothing, when both sides have new commits. */
+export async function pull(cwd: string): Promise<boolean> {
   const root = await requireRoot(cwd);
   await git(root, ['fetch', '--quiet'], SLOW).catch(explain);
+  const [ahead, behind] = (await git(root, ['rev-list', '--left-right', '--count', 'HEAD...@{upstream}'])).trim().split(/\s+/).map(Number);
+  if (ahead && behind) return false;
   await protectLocalFiles(root, 'HEAD', '@{upstream}');
-  await git(root, ['merge', '--ff-only', '--quiet', '@{upstream}'], SLOW).catch(explain);
+  await git(root, ['merge', '--ff-only', '--quiet', '@{upstream}'], SLOW);
+  return true;
 }
 
-export async function push(cwd: string): Promise<void> {
+/** Returns false when the server has commits this copy lacks. Nothing is ever forced here. */
+export async function push(cwd: string): Promise<boolean> {
   const root = await requireRoot(cwd);
   const branch = await currentBranch(root);
   if (!branch) throw new GitError('Você não está em uma branch, por isso não há o que enviar.');
@@ -118,14 +117,19 @@ export async function push(cwd: string): Promise<void> {
   const [remote, target] = await Promise.all([read(`branch.${branch}.remote`), read(`branch.${branch}.merge`)]);
   if (remote && remote !== '.' && target) {
     // Names both ends, so `push.default` cannot send the branch somewhere else.
-    await git(root, ['push', '--quiet', remote, `refs/heads/${branch}:${target}`], SLOW).catch(explain);
-    return;
+    return send(root, [remote, `refs/heads/${branch}:${target}`]);
   }
   const remotes = (await git(root, ['remote'])).split('\n').filter(Boolean);
   const chosen = remotes.includes('origin') ? 'origin' : remotes[0];
   if (!chosen) throw new GitError('Este repositório não tem um servidor configurado.');
-  await git(root, ['push', '--quiet', '--set-upstream', chosen, `refs/heads/${branch}:refs/heads/${branch}`], SLOW).catch(explain);
+  return send(root, ['--set-upstream', chosen, `refs/heads/${branch}:refs/heads/${branch}`]);
 }
+
+const send = (root: string, args: string[]) =>
+  git(root, ['push', '--quiet', ...args], SLOW).then(
+    () => true,
+    (error: unknown) => (error instanceof GitError && /\((?:non-fast-forward|fetch first)\)/.test(error.message) ? false : explain(error)),
+  );
 
 export async function saveStash(cwd: string, message: string): Promise<void> {
   const root = await requireRoot(cwd);

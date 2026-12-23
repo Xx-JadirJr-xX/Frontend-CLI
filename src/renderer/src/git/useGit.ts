@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { MAX_COMMITS, type GitCommit, type GitOverview } from '@shared/git';
+import { MAX_COMMITS, type GitCommit, type GitOverview, type GitState, type Outcome } from '@shared/git';
 import type { ChangedFile, WorkspaceChanges } from '@shared/workspace';
 import { workMarker } from '../panel/ChangesTab';
 import { useApp } from '../store';
@@ -14,6 +14,9 @@ export interface GitTool {
   overview: GitOverview | null;
   commits: GitCommit[];
   changes: WorkspaceChanges | null;
+  state: GitState | null;
+  /** Something the last pull or push needs the user to decide. */
+  question: 'diverged' | 'rejected' | null;
   /** Grows with every new reading of the repository. */
   version: number;
   /** What is happening now, in words. */
@@ -27,6 +30,18 @@ export interface GitTool {
   fetch: () => Promise<boolean>;
   pull: () => Promise<boolean>;
   push: () => Promise<boolean>;
+  pullDiverged: (how: 'merge' | 'rebase') => Promise<boolean>;
+  pushReplacing: () => Promise<boolean>;
+  merge: (ref: string) => Promise<boolean>;
+  rebase: (onto: string) => Promise<boolean>;
+  cherryPick: (sha: string) => Promise<boolean>;
+  revert: (sha: string) => Promise<boolean>;
+  continueOperation: () => Promise<boolean>;
+  skipCommit: () => Promise<boolean>;
+  abort: () => Promise<boolean>;
+  undo: () => Promise<boolean>;
+  resolveConflict: (path: string, original: string, content: string) => Promise<boolean>;
+  takeSide: (path: string, side: 'ours' | 'theirs') => Promise<boolean>;
   commit: (message: string, files: ChangedFile[]) => Promise<boolean>;
   createBranch: (name: string, start: string, checkout: boolean) => Promise<boolean>;
   switchBranch: (name: string, remote: boolean) => Promise<boolean>;
@@ -37,14 +52,15 @@ export interface GitTool {
   dropStash: (sha: string) => Promise<boolean>;
 }
 
-type Reading = Pick<GitTool, 'overview' | 'commits' | 'changes' | 'version'>;
+type Reading = Pick<GitTool, 'overview' | 'commits' | 'changes' | 'state' | 'version'>;
 
 export function useGit(cwd: string): GitTool {
-  const [reading, setReading] = useState<Reading>({ overview: null, commits: [], changes: null, version: 0 });
+  const [reading, setReading] = useState<Reading>({ overview: null, commits: [], changes: null, state: null, version: 0 });
   const [limit, setLimit] = useState(PAGE);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
+  const [question, setQuestion] = useState<GitTool['question']>(null);
   const latest = useRef(0);
   const acting = useRef(false);
 
@@ -52,8 +68,10 @@ export function useGit(cwd: string): GitTool {
     const version = ++latest.current;
     try {
       const overview = await window.dueto.gitOverview(cwd);
-      const [commits, changes] = overview ? await Promise.all([window.dueto.gitCommits(cwd, limit), window.dueto.getChanges(cwd)]) : [[], null];
-      if (version === latest.current) setReading({ overview, commits, changes, version });
+      const [commits, changes, state] = overview
+        ? await Promise.all([window.dueto.gitCommits(cwd, limit), window.dueto.getChanges(cwd), window.dueto.gitState(cwd)])
+        : [[], null, null];
+      if (version === latest.current) setReading({ overview, commits, changes, state, version });
     } catch (reason) {
       if (version === latest.current) setError(errorText(reason));
     }
@@ -84,6 +102,7 @@ export function useGit(cwd: string): GitTool {
       setBusy(label);
       setError(null);
       setDone(null);
+      setQuestion(null);
       try {
         const result = await action();
         if (outcome) setDone(outcome);
@@ -100,11 +119,40 @@ export function useGit(cwd: string): GitTool {
     };
     const act = async (label: string, action: () => Promise<void>, outcome?: string) =>
       (await run(label, async () => (await action(), true), outcome)) === true;
+    /** For what may stop at a conflict, which the screen then shows. */
+    const integrate = async (label: string, action: () => Promise<Outcome>, outcome: string) => {
+      const result = await run(label, action);
+      if (result === 'done') setDone(outcome);
+      if (result === 'nothing') setDone('Não havia nada novo para trazer.');
+      return result === 'done' || result === 'nothing';
+    };
     const api = window.dueto;
     return {
       fetch: () => act('Buscando no servidor…', () => api.gitFetch(cwd), 'Informações do servidor atualizadas.'),
-      pull: () => act('Recebendo commits…', () => api.gitPull(cwd), 'Branch atualizada.'),
-      push: () => act('Enviando commits…', () => api.gitPush(cwd), 'Commits enviados.'),
+      pull: async () => {
+        const result = await run('Recebendo commits…', async () => ((await api.gitPull(cwd)) ? 'updated' : 'diverged'));
+        if (result === 'updated') setDone('Branch atualizada.');
+        if (result === 'diverged') setQuestion('diverged');
+        return result === 'updated';
+      },
+      push: async () => {
+        const result = await run('Enviando commits…', async () => ((await api.gitPush(cwd)) ? 'sent' : 'rejected'));
+        if (result === 'sent') setDone('Commits enviados.');
+        if (result === 'rejected') setQuestion('rejected');
+        return result === 'sent';
+      },
+      pullDiverged: (how: 'merge' | 'rebase') => integrate('Juntando com o servidor…', () => api.gitPullDiverged(cwd, how), 'Branch atualizada.'),
+      pushReplacing: () => act('Substituindo no servidor…', () => api.gitPushReplacing(cwd), 'Branch substituída no servidor.'),
+      merge: (ref: string) => integrate(`Integrando ${ref}…`, () => api.gitMerge(cwd, ref), 'Merge feito.'),
+      rebase: (onto: string) => integrate(`Rebase sobre ${onto}…`, () => api.gitRebase(cwd, onto), 'Rebase feito.'),
+      cherryPick: (sha: string) => integrate('Trazendo o commit…', () => api.gitCherryPick(cwd, sha), 'Commit trazido.'),
+      revert: (sha: string) => integrate('Revertendo o commit…', () => api.gitRevert(cwd, sha), 'Commit revertido.'),
+      continueOperation: () => integrate('Continuando…', () => api.gitContinue(cwd), 'Operação concluída.'),
+      skipCommit: () => integrate('Pulando o commit…', () => api.gitSkip(cwd), 'Operação concluída.'),
+      abort: () => act('Cancelando…', () => api.gitAbort(cwd), 'Operação cancelada. Tudo voltou ao que era.'),
+      undo: () => act('Desfazendo…', () => api.gitUndo(cwd), 'Operação desfeita.'),
+      resolveConflict: (path: string, original: string, content: string) => act('Resolvendo…', () => api.gitResolveConflict(cwd, path, original, content)),
+      takeSide: (path: string, side: 'ours' | 'theirs') => act('Resolvendo…', () => api.gitTakeSide(cwd, path, side)),
       commit: (message: string, files: ChangedFile[]) =>
         act('Fazendo o commit…', () => api.gitCommitFiles(cwd, message, files.map(({ path, from }) => ({ path, from })))),
       createBranch: (name: string, start: string, checkout: boolean) => act('Criando a branch…', () => api.gitCreateBranch(cwd, name, start, checkout)),
@@ -127,6 +175,7 @@ export function useGit(cwd: string): GitTool {
     busy,
     error,
     done,
+    question,
     hasMore: reading.commits.length >= limit && limit < MAX_COMMITS,
     refresh,
     showMore: () => setLimit(Math.min(limit + PAGE, MAX_COMMITS)),

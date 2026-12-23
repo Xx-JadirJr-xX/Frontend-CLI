@@ -1,19 +1,29 @@
 import { ArrowDown, ArrowUp, LoaderCircle, Plus, RefreshCw } from 'lucide-react';
 import { useState } from 'react';
+import type { EnvStatus, ProviderId } from '@shared/provider';
 import { folderName } from '../ui/format';
 import { BranchForm } from './BranchForm';
 import { BranchList } from './BranchList';
 import { CommitGraph } from './CommitGraph';
 import { CommitView } from './CommitView';
+import { ConflictView } from './ConflictView';
+import { GitNotices } from './GitNotices';
 import { LocalChanges } from './LocalChanges';
 import { useGit, type GitTool } from './useGit';
 
-export function GitScreen({ cwd }: { cwd: string }) {
+interface Props {
+  cwd: string;
+  statuses: Partial<Record<ProviderId, EnvStatus>>;
+}
+
+export function GitScreen({ cwd, statuses }: Props) {
   const git = useGit(cwd);
   const { overview, commits, changes } = git;
   /** null shows the uncommitted changes. */
   const [selected, setSelected] = useState<string | null>(null);
   const pending = changes?.files.length ?? 0;
+  const progress = git.state?.progress ?? null;
+  const conflicts = progress?.conflicts.length ?? 0;
 
   const select = (sha: string) => {
     setSelected(sha);
@@ -30,12 +40,12 @@ export function GitScreen({ cwd }: { cwd: string }) {
   }
   return (
     <main className="git">
-      <Toolbar git={git} />
+      <Toolbar git={git} onShowConflicts={() => setSelected(null)} />
       <div className="git-body">
         <BranchList git={git} onSelect={select} />
         <div className="git-history">
           <button className="commit commit-local" aria-current={selected === null} onClick={() => setSelected(null)}>
-            {pending === 0 ? 'Nenhuma alteração sem commit' : pending === 1 ? '1 arquivo alterado, sem commit' : `${pending} arquivos alterados, sem commit`}
+            {conflicts > 0 ? `${conflicts === 1 ? '1 arquivo' : `${conflicts} arquivos`} em conflito` : pending === 0 ? 'Nenhuma alteração sem commit' : pending === 1 ? '1 arquivo alterado, sem commit' : `${pending} arquivos alterados, sem commit`}
           </button>
           <CommitGraph commits={commits} head={overview.head} selected={selected} onSelect={setSelected} />
           {git.hasMore && (
@@ -45,18 +55,19 @@ export function GitScreen({ cwd }: { cwd: string }) {
           )}
         </div>
         <section className="git-details" aria-label="Detalhes">
-          {selected ? <CommitView key={selected} sha={selected} git={git} onSelect={select} /> : <LocalChanges git={git} />}
+          {selected ? <CommitView key={selected} sha={selected} git={git} onSelect={select} /> : progress ? <ConflictView git={git} progress={progress} statuses={statuses} /> : <LocalChanges git={git} />}
         </section>
       </div>
     </main>
   );
 }
 
-function Toolbar({ git }: { git: GitTool }) {
+function Toolbar({ git, onShowConflicts }: { git: GitTool; onShowConflicts: () => void }) {
   const [branching, setBranching] = useState(false);
   const { branch, head, remotes, branches } = git.overview!;
   const current = branches.find((item) => item.current);
-  const disabled = git.busy !== null;
+  const busy = git.busy !== null;
+  const disabled = busy || Boolean(git.state?.progress);
   const published = current?.upstream && !current.gone;
   return (
     <header className="git-toolbar">
@@ -65,7 +76,7 @@ function Toolbar({ git }: { git: GitTool }) {
         <code>{branch ?? (head ? `commit ${head.slice(0, 10)}` : 'sem commits')}</code>
         {remotes.length > 0 && (
           <>
-            <button className="button" disabled={disabled} onClick={() => void git.fetch()}>
+            <button className="button" disabled={busy} onClick={() => void git.fetch()}>
               <RefreshCw size={14} aria-hidden /> Fetch
             </button>
             <button className="button" disabled={disabled || !published} onClick={() => void git.pull()}>
@@ -91,6 +102,7 @@ function Toolbar({ git }: { git: GitTool }) {
       {branching && head && (
         <BranchForm start={head} disabled={disabled} onCreate={(name, start, checkout) => void git.createBranch(name, start, checkout).then((ok) => ok && setBranching(false))} />
       )}
+      <GitNotices git={git} onShowConflicts={onShowConflicts} />
       {git.error && (
         <p className="error" role="alert">
           {git.error}

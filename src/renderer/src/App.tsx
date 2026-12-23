@@ -29,7 +29,7 @@ export function App() {
       {session ? (
         <SessionScreen key={session.id} session={session} statuses={environment.statuses} />
       ) : view.screen === 'git' ? (
-        <GitScreen key={view.cwd} cwd={view.cwd} />
+        <GitScreen key={view.cwd} cwd={view.cwd} statuses={environment.statuses} />
       ) : view.screen === 'environment' ? (
         <EnvironmentScreen {...environment} />
       ) : (

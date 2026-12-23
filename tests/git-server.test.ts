@@ -35,8 +35,8 @@ describe('servidor', () => {
     colleague.commit('do colega');
     colleague.git('push', '-q');
     const mine = repo.commit('meu');
-    await expect(push(repo.dir)).rejects.toThrow('ainda não baixou');
-    await expect(pull(repo.dir)).rejects.toThrow('caminhos diferentes');
+    expect(await push(repo.dir)).toBe(false);
+    expect(await pull(repo.dir)).toBe(false);
     expect(repo.head()).toBe(mine);
   });
 

@@ -26,6 +26,10 @@ export function CommitView({ sha, git, onSelect }: { sha: string; git: GitTool; 
   if (error) return <p className="error panel-note">{error}</p>;
   if (!commit) return null;
   const [subject, ...body] = commit.message.split('\n');
+  const { branch, branches } = git.overview!;
+  const here = branches.filter((item) => item.sha === sha && !item.current);
+  const canIntegrate = branch !== null && !git.state?.progress;
+  const disabled = git.busy !== null;
   return (
     <>
       <div className="git-section">
@@ -47,7 +51,28 @@ export function CommitView({ sha, git, onSelect }: { sha: string; git: GitTool; 
           <button className="button" aria-expanded={branching} onClick={() => setBranching(!branching)}>
             Criar branch aqui
           </button>
+          {canIntegrate && (
+            <>
+              <button className="button" disabled={disabled} title="Aplica este commit na branch atual" onClick={() => void git.cherryPick(sha)}>
+                Cherry-pick
+              </button>
+              <button className="button" disabled={disabled} title="Cria um commit que desfaz este" onClick={() => void git.revert(sha)}>
+                Reverter
+              </button>
+            </>
+          )}
         </div>
+        {canIntegrate &&
+          here.map(({ name }) => (
+            <div key={name} className="git-buttons">
+              <button className="button" disabled={disabled} onClick={() => void git.merge(name)}>
+                Merge de {name} em {branch}
+              </button>
+              <button className="button" disabled={disabled} title={`Refaz os commits de ${branch} por cima de ${name}`} onClick={() => void git.rebase(name)}>
+                Rebase de {branch} sobre {name}
+              </button>
+            </div>
+          ))}
         {branching && (
           <BranchForm
             start={sha}
