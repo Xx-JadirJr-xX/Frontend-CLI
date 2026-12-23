@@ -39,6 +39,7 @@ describe('servidores MCP', () => {
     // An option of one letter does not say whether it is a key.
     expect(hidden('npx -y servidor -k abc -p 8080 fim')).toBe('npx -y servidor -k ••• -p 8080 fim');
     expect(hidden('node a.js -kabc123 -k "abc" -v')).toBe('node a.js -k••• -k ••• -v');
+    expect(hidden('node a.js -api-key2 abc fim')).toBe('node a.js -a••• ••• fim');
     const docker = 'docker run -i --rm -v C:\\dados:/d ghcr.io/github/servidor';
     expect(hidden(docker)).toBe(docker);
     expect(hidden('python -m servidor -c ./config.json')).toBe('python -m servidor -c ./config.json');
@@ -95,6 +96,14 @@ describe('instruções', () => {
     ]);
     rmSync(outside, { recursive: true, force: true });
     expect(() => writeInstructions('codex', dir, null, 'novo')).toThrow('link para fora');
+  });
+
+  it('diz qual dos arquivos do Codex tem o problema', () => {
+    writeFileSync(join(dir, 'AGENTS.md'), 'comum');
+    const outside = mkdtempSync(join(tmpdir(), 'ia-desktop-fora-'));
+    symlinkSync(outside, join(dir, 'AGENTS.override.md'), 'junction');
+    expect(readInstructions(dir).at(-1)).toMatchObject({ path: join(dir, 'AGENTS.override.md'), problem: 'AGENTS.override.md é um link para fora da pasta do projeto.' });
+    rmSync(outside, { recursive: true, force: true });
   });
 
   it('abre o arquivo que o Codex de fato lê', () => {

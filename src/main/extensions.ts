@@ -70,8 +70,11 @@ export function withoutSecrets(target: string): string {
         const value = unnamed && !part.startsWith('-') && !HARMLESS.test(part.replace(/["']/g, ''));
         unnamed = UNNAMED.test(part) && !NO_VALUE.has(part);
         if (value) return '•••';
-        // `-kabc123`, all in one word.
-        if (/^-[a-z](?=\S*\d)[^\s=:]{4,}$/i.test(part)) return `${part.slice(0, 2)}•••`;
+        // `-kabc123`, all in one word. It may also be the name of an option, such as `-api-key2`.
+        if (/^-[a-z](?=\S*\d)[^\s=:]{4,}$/i.test(part)) {
+          next = SECRET.test(part);
+          return `${part.slice(0, 2)}•••`;
+        }
         return hide(part).replace(PAIR, '$1•••');
       }
       next = SCHEME.test(part) || /:$/.test(part);
@@ -178,9 +181,26 @@ function assertInside(cwd: string, path: string): void {
 
 function instructionsPath(provider: ProviderId, cwd: string | null): string {
   const { names, home } = FILES[provider];
-  const paths = names.map((name) => join(cwd ?? home(), name));
-  if (cwd) paths.forEach((path) => assertInside(cwd, path));
-  return paths.find((path) => readText(path).text?.trim()) ?? paths.at(-1)!;
+  let path = '';
+  for (const name of names) {
+    path = join(cwd ?? home(), name);
+    try {
+      if (cwd) assertInside(cwd, path);
+      if (readText(path).text?.trim()) return path;
+    } catch (error) {
+      throw new Unreadable(path, error instanceof Error ? error.message : String(error));
+    }
+  }
+  return path;
+}
+
+class Unreadable extends Error {
+  constructor(
+    readonly path: string,
+    message: string,
+  ) {
+    super(message);
+  }
 }
 
 export function readInstructions(cwd: string | null): Instructions[] {
@@ -191,9 +211,9 @@ export function readInstructions(cwd: string | null): Instructions[] {
         const path = instructionsPath(provider, folder);
         return { provider, scope, path, ...readText(path), problem: null };
       } catch (error) {
+        if (!(error instanceof Unreadable)) throw error;
         // One that cannot be read does not keep the others from being shown.
-        const { names, home } = FILES[provider];
-        return { provider, scope, path: join(folder ?? home(), names.at(-1)!), text: null, readOnly: true, problem: error instanceof Error ? error.message : String(error) };
+        return { provider, scope, path: error.path, text: null, readOnly: true, problem: error.message };
       }
     }),
   );

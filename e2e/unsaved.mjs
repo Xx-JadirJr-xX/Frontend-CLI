@@ -123,7 +123,7 @@ try {
   // With the line endings the file had.
   assert.equal(readFileSync(file, 'utf8'), 'minha\r\nlinha dois\r\n');
   // A link that leads out of the project is refused, and the others are still there.
-  symlinkSync(tmpdir(), join(projects[1], 'CLAUDE.md'), 'junction');
+  symlinkSync(mkdtempSync(join(tmpdir(), 'loja-fora-')), join(projects[1], 'CLAUDE.md'), 'junction');
   await page.getByLabel('Projeto', { exact: true }).selectOption({ value: projects[1] });
   const refused = page.locator('details', { hasText: 'não pôde ser aberto' });
   await refused.locator('summary').click();
