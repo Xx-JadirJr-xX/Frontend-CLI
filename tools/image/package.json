@@ -4,5 +4,15 @@
   "version": "0.1.0",
   "private": true,
   "description": "Edição e conversão de imagens.",
-  "main": "out/main/index.js"
+  "main": "out/main/index.js",
+  "dependencies": {
+    "sharp": "^0.35.6"
+  },
+  "external": [
+    "sharp",
+    "@img/sharp-win32-x64"
+  ],
+  "files": [
+    "licenses"
+  ]
 }
