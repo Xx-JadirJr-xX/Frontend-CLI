@@ -1,5 +1,6 @@
+# Not shown to anyone. It stays the same so the installer updates the versions called IA Desktop.
 appId: br.iadesktop.app
-productName: IA Desktop
+productName: Dev Workstation
 directories:
   output: release
 files:
@@ -29,6 +30,6 @@ nsis:
   allowToChangeInstallationDirectory: true
   language: '1046'
   installerLanguages: pt_BR
-  artifactName: IA-Desktop-${version}-instalador.${ext}
+  artifactName: Dev-Workstation-${version}-instalador.${ext}
 portable:
-  artifactName: IA-Desktop-${version}-portatil.${ext}
+  artifactName: Dev-Workstation-${version}-portatil.${ext}

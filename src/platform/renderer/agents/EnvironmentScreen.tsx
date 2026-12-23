@@ -1,4 +1,5 @@
 import { Check, CircleAlert, LoaderCircle, RefreshCw, TriangleAlert } from 'lucide-react';
+import { PRODUCT_NAME } from '@platform/shared/product';
 import { PROVIDER_IDS, PROVIDERS, isReady, type EnvStatus, type ProviderId } from '@platform/shared/provider';
 import { CopyButton } from '../ui/CopyButton';
 import type { EnvironmentState } from './useEnvironment';
@@ -31,7 +32,7 @@ export function EnvironmentScreen({ statuses, checking, refresh }: EnvironmentSt
         ))}
       </div>
       <p className="environment-note">
-        O IA Desktop usa a conta em que você já entrou pelo terminal. Ele não faz login e não lê suas credenciais.
+        O {PRODUCT_NAME} usa a conta em que você já entrou pelo terminal. Ele não faz login e não lê suas credenciais.
       </p>
     </main>
   );

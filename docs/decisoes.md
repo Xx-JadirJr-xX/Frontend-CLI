@@ -9,7 +9,8 @@ O projeto deixou de ser só o IA Desktop e passou a reunir várias ferramentas e
 - **Um programa, e não um instalador por ferramenta.** As ferramentas dividem a janela, as configurações e a conexão com as IAs. O custo é que o instalador cresce com todas. Se o vídeo pesar demais, ele pode virar um download à parte.
 - **Uma pasta por ferramenta, sem dependência entre elas.** Um erro na tela de uma não derruba as outras, e cada uma pode evoluir no próprio ritmo.
 - **A plataforma só recebe o que a segunda ferramenta precisar.** Adivinhar o que será comum costuma dar errado.
-- **O nome do instalador e da pasta de dados não mudou.** Trocar faria os usuários da 0.1.0 perderem conversas organizadas e configurações. A troca espera o nome definitivo e virá com a migração dos dados.
+- **O nome é Dev Workstation**, a estação de trabalho do desenvolvedor. IA Desktop passou a ser o nome só da primeira ferramenta.
+- **Quem já usava continua na pasta de dados antiga**, `IA Desktop`. Ela não é movida: o Git guarda o caminho completo de cada cópia de projeto, e uma versão antiga pode ainda estar em uso. O identificador interno do instalador também não mudou, para ele atualizar as versões anteriores.
 
 ## Gemini só com chave de API (dezembro de 2026)
 

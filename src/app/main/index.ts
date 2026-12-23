@@ -12,6 +12,7 @@ import { platformApi } from './platform-api';
 import { secureInterface } from './secure-interface';
 import { MAIN_TOOLS } from './tools';
 import { showTray } from './tray';
+import { chooseDataFolder } from './user-data';
 import { followTheme, windowColors } from './window-colors';
 
 let window: BrowserWindow | null = null;
@@ -125,11 +126,12 @@ function createWindow(settings: SettingsFile): void {
   else void window.loadFile(join(__dirname, '../renderer/index.html'));
 }
 
+chooseDataFolder();
 if (!app.requestSingleInstanceLock()) {
   app.quit();
 } else {
   app.on('second-instance', showWindow);
-  // Windows needs this name to show notifications.
+  // Windows needs this to show notifications. The same as in electron-builder.yml.
   app.setAppUserModelId('br.iadesktop.app');
   void app.whenReady().then(() => {
     const settings = new SettingsFile(join(app.getPath('userData'), 'settings.json'), (changed) => {

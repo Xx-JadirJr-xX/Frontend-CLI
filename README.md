@@ -1,8 +1,6 @@
-# Workstation
+# Dev Workstation
 
-Uma workstation de ferramentas para Windows: um só programa, várias ferramentas, no mesmo espírito da suíte da Adobe. A primeira é o **IA Desktop**, que reúne o Claude Code e o Codex.
-
-"Workstation" é um nome provisório. O instalador e a pasta de dados ainda se chamam IA Desktop, para não perder o que quem já usa tem guardado.
+A estação de trabalho do desenvolvedor, para Windows: um só programa, várias ferramentas, no mesmo espírito da suíte da Adobe. A primeira é o **IA Desktop**, que reúne o Claude Code e o Codex.
 
 ## Ferramentas
 

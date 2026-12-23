@@ -159,7 +159,7 @@ class CodexSession implements AgentSession {
     if (!entry) {
       if (method === 'mcpServer/elicitation/request') this.rpc.respond(rpcId, { action: 'decline', content: null, _meta: null });
       else this.rpc.reject(rpcId, `Método não suportado: ${method}`);
-      this.notice(`unsupported-${rpcId}`, 'info', 'O Codex pediu uma confirmação que o IA Desktop ainda não exibe. O pedido foi recusado.');
+      this.notice(`unsupported-${rpcId}`, 'info', 'O Codex pediu uma confirmação que o programa ainda não exibe. O pedido foi recusado.');
       return;
     }
     this.requests.set(id, { rpcId, entry });

@@ -1,6 +1,6 @@
 import { attempt } from '@platform/renderer/notices';
 import { CaseSensitive, Regex } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { SessionSnapshot } from '@platform/shared/session';
 import type { TextMatch, TextSearchResult } from '@tools/ia-desktop/shared/workspace';
 import { openFile } from '../editor/documents';
@@ -14,6 +14,10 @@ const remembered = { query: '', regex: false, matchCase: false };
 export function SearchTab({ session }: { session: SessionSnapshot }) {
   const { cwd } = session;
   const marker = workMarker(session);
+  const field = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (focusAsked()) field.current?.focus();
+  }, []);
   const [options, setOptions] = useState({ ...remembered });
   const [found, setFound] = useState<{ for: string; result: TextSearchResult } | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -48,7 +52,7 @@ export function SearchTab({ session }: { session: SessionSnapshot }) {
   return (
     <>
       <div className="panel-bar text-search">
-        <input autoFocus={focusAsked()} className="field" aria-label="Buscar no projeto" placeholder="Buscar no projeto" value={query} onChange={(event) => change({ query: event.target.value })} />
+        <input ref={field} className="field" aria-label="Buscar no projeto" placeholder="Buscar no projeto" value={query} onChange={(event) => change({ query: event.target.value })} />
         <button className="icon-button" aria-label="Diferenciar maiúsculas" title="Diferenciar maiúsculas" aria-pressed={matchCase} onClick={() => change({ matchCase: !matchCase })}>
           <CaseSensitive size={16} />
         </button>

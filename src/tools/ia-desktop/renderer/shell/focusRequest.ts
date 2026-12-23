@@ -1,14 +1,21 @@
-let askedAt = -Infinity;
+let asked = false;
 
-/** The user went to the editor or the terminal, which takes the caret when it shows up. */
+/** The user went to the editor or the terminal, which takes the caret when it shows up, however long that takes. */
 export const askFocus = () => {
-  askedAt = performance.now();
+  asked = true;
 };
 
 /** Going to another conversation comes after, and wins. */
 export const forgetFocus = () => {
-  askedAt = -Infinity;
+  asked = false;
 };
 
-/** False when it shows up for another reason, such as changing conversations: the caret belongs to the message. */
-export const focusAsked = () => performance.now() - askedAt < 500;
+/**
+ * Whether the user asked for it. Answers once: when it shows up again for another reason, such as
+ * changing conversations, the caret belongs to the message.
+ */
+export function focusAsked(): boolean {
+  const answer = asked;
+  asked = false;
+  return answer;
+}

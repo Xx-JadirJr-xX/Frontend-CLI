@@ -65,7 +65,7 @@ src/
 
 ## Dados do usuário
 
-Ficam na pasta de dados do programa no Windows (`%APPDATA%\IA Desktop`):
+Ficam em `%APPDATA%\Dev Workstation`. Quem já usava a versão 0.1.0 continua em `%APPDATA%\IA Desktop`:
 
 | Arquivo | Conteúdo |
 |---|---|

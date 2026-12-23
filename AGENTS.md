@@ -1,6 +1,6 @@
 # Guia para quem altera este projeto
 
-Workstation de ferramentas em Electron, TypeScript e React. Leia [docs/arquitetura.md](docs/arquitetura.md) antes de mudar a estrutura e [docs/nova-ferramenta.md](docs/nova-ferramenta.md) antes de criar uma ferramenta.
+Dev Workstation: várias ferramentas em um programa, em Electron, TypeScript e React. Leia [docs/arquitetura.md](docs/arquitetura.md) antes de mudar a estrutura e [docs/nova-ferramenta.md](docs/nova-ferramenta.md) antes de criar uma ferramenta.
 
 ## Regras
 

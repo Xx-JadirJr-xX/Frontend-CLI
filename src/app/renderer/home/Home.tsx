@@ -39,7 +39,7 @@ export function Home() {
       searchLabel="Buscar ferramentas e comandos"
     >
       <div className="home">
-        <nav className="home-nav" aria-label="Workstation">
+        <nav className="home-nav" aria-label={PRODUCT_NAME}>
           <button aria-current={page === 'tools'} onClick={() => go('tools')}>
             <LayoutGrid size={15} aria-hidden /> Ferramentas
           </button>
