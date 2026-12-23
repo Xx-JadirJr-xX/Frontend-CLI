@@ -2,13 +2,16 @@ import { BrowserWindow, nativeImage, screen, type Session } from 'electron';
 import { z } from 'zod';
 import type { Look } from '@tool/shared/look';
 import type { Locator, Size, Step, StepAction } from '@tool/shared/model';
+import { labelOf } from '@tool/shared/steps';
 import { controls, located, measurement, recorded, type Control, type Recorded } from './schema';
 import script from './scripts/look.js?raw';
 
 const WORLD = 'designer-review';
 const LOAD_LIMIT = 30_000;
 const FIND_LIMIT = 10_000;
-/** Chromium cannot draw a picture longer than this. */
+/** The slowest thing a page is asked is to draw itself whole. */
+const ANSWER_LIMIT = 45_000;
+/** A longer picture does not fit where Chromium draws it. */
 export const MAX_HEIGHT = 16_000;
 
 export interface Capture {
@@ -46,8 +49,8 @@ const KEYS: Record<string, { code: string; windowsVirtualKeyCode: number; text?:
 
 /** Nothing that is still moving, and no blinking cursor. */
 const STILL = '*, *::before, *::after { transition: none !important; caret-color: transparent !important; scroll-behavior: auto !important; }';
-
-export const labelOf = ({ name, text, role }: Locator) => name || text || role;
+/** In a page many times longer, Chromium never finishes even a piece of the picture. */
+const CUT = `html, body { max-height: ${MAX_HEIGHT}px !important; overflow: hidden !important; }`;
 
 /**
  * Someone else's page in a window of its own, driven through Chromium's debugging protocol. It has
@@ -111,6 +114,8 @@ export class WebPage {
     webContents.debugger.on('message', (_event, method, params) => this.onMessage(method, params));
     await this.send('Page.enable');
     await this.send('Runtime.enable');
+    // Otherwise Chromium builds the whole tree again for each role that is asked, which takes half a minute on a big page.
+    await this.send('Accessibility.enable');
     if (onRecorded) await this.send('Runtime.addBinding', { name: 'reportStep', executionContextName: WORLD });
     await this.send('Page.addScriptToEvaluateOnNewDocument', { worldName: WORLD, source: `${script}${onRecorded ? ';if (window === top) review.record(reportStep);' : ''}` });
     if (visible) {
@@ -156,10 +161,21 @@ export class WebPage {
     }
   }
 
+  /** A page can keep the protocol waiting for good, so there is always a way out. */
   private async send<T>(method: string, params?: object): Promise<T> {
-    this.options.signal?.throwIfAborted();
+    const { signal } = this.options;
+    signal?.throwIfAborted();
     if (this.closed) throw new Error('A janela foi fechada.');
-    return (await this.window.webContents.debugger.sendCommand(method, params)) as T;
+    const { promise: stopped, reject } = Promise.withResolvers<never>();
+    const stop = () => reject(signal!.reason as Error);
+    const timer = setTimeout(() => reject(new Error('A página parou de responder.')), ANSWER_LIMIT);
+    signal?.addEventListener('abort', stop, { once: true });
+    try {
+      return (await Promise.race([this.window.webContents.debugger.sendCommand(method, params), stopped])) as T;
+    } finally {
+      clearTimeout(timer);
+      signal?.removeEventListener('abort', stop);
+    }
   }
 
   /** Runs one of the functions of the page script. Tries again when the page changes right then. */
@@ -309,22 +325,23 @@ export class WebPage {
     const quiet = await this.settle();
     await this.call(z.unknown(), 'wake');
     await this.settle(4000);
-    const css = await webContents.insertCSS(STILL, { cssOrigin: 'user' });
+    const css = [await webContents.insertCSS(STILL, { cssOrigin: 'user' })];
     try {
       await this.call(z.unknown(), 'freeze');
       if (!this.staysInPlace) await this.call(z.unknown(), 'toTop');
       const { size, looks, full } = await this.call(measurement, 'measure');
       const height = Math.min(MAX_HEIGHT, Math.ceil(size.height));
+      if (size.height > MAX_HEIGHT) css.push(await webContents.insertCSS(CUT, { cssOrigin: 'user' }));
       const { data } = await this.send<{ data: string }>('Page.captureScreenshot', { format: 'png', captureBeyondViewport: true, clip: { x: 0, y: 0, width: this.options.size.width, height, scale: 1 } });
       const notes = [...this.complaints];
       if (!quiet) notes.push('A página não parou de mudar. O que se mexe pode aparecer como diferença.');
       if (full) notes.push('A página tem elementos demais, e só os primeiros foram medidos.');
-      if (size.height > MAX_HEIGHT) notes.push(`A página é mais alta que ${MAX_HEIGHT} px, e só o começo entrou na imagem.`);
+      if (size.height > MAX_HEIGHT) notes.push(`A página é mais alta que ${MAX_HEIGHT} px, e a imagem só tem o começo. Os elementos foram medidos até o fim.`);
       const drawn = { width: this.options.size.width, height };
       const png = Buffer.from(data, 'base64');
       return { png: (this.options.scale ?? 1) === 1 ? png : nativeImage.createFromBuffer(png).resize({ ...drawn, quality: 'best' }).toPNG(), size: drawn, looks, notes };
     } finally {
-      await webContents.removeInsertedCSS(css).catch(() => {});
+      for (const key of css) await webContents.removeInsertedCSS(key).catch(() => {});
       if (this.options.visible) await this.fitWindow().catch(() => {});
     }
   }

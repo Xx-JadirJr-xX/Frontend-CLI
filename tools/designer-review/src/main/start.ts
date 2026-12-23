@@ -47,6 +47,10 @@ export function startDesignerReview({ register, broadcast, data, window, provide
     if (work || recording) throw new Error(recording ? 'Termine a gravação antes.' : 'Espere terminar o que está em andamento.');
     const mine: Work = { controller: new AbortController(), goOn: null };
     work = mine;
+    // A window nobody sees would keep the program open after the user closed it.
+    const main = window();
+    const onClosed = () => mine.controller.abort();
+    main?.once('closed', onClosed);
     const say = (next: string) => tell({ type: 'review-work', work: { text: next, waits: false } });
     say(text);
     try {
@@ -55,6 +59,7 @@ export function startDesignerReview({ register, broadcast, data, window, provide
       if (isStopped(error)) throw new Error('Você interrompeu.', { cause: error });
       throw error;
     } finally {
+      main?.off('closed', onClosed);
       work = null;
       tell({ type: 'review-work', work: null });
     }
@@ -125,7 +130,7 @@ export function startDesignerReview({ register, broadcast, data, window, provide
 
   const pictureOf = async (path: string) => `data:image/png;base64,${(await readFile(path)).toString('base64')}`;
 
-  /** Asks one question, with pictures, from a folder that has nothing in it. */
+  /** Asks one question, with pictures. The AI reads pages of strangers, so it gets no tools: nothing written there can make it open a file. */
   async function question({ provider, model, effort }: AiChoice, prompt: string, pictures: (Buffer | string)[], signal: AbortSignal): Promise<string> {
     const folder = join(data, 'ai', newId());
     await mkdir(folder, { recursive: true });
@@ -137,7 +142,7 @@ export function startDesignerReview({ register, broadcast, data, window, provide
           return { id: String(index), name: basename(path), kind: 'image', path };
         }),
       );
-      const { text } = await ask(providers[provider], { cwd: folder, prompt, attachments, settings: { model, effort }, signal });
+      const { text } = await ask(providers[provider], { cwd: folder, prompt, attachments, settings: { model, effort }, tools: false, signal });
       return text;
     } finally {
       await rm(folder, { recursive: true, force: true }).catch(() => {});
@@ -335,6 +340,7 @@ export function startDesignerReview({ register, broadcast, data, window, provide
           throw error;
         }
         recording = { target, steps: [] };
+        window()?.once('closed', () => target.close());
       });
     },
     async stopRecording() {

@@ -88,6 +88,32 @@ textarea.field {
   overflow-wrap: anywhere;
 }
 
+.confirm {
+  max-width: 440px;
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--raised);
+  color: var(--text);
+}
+
+.confirm::backdrop {
+  background: rgb(0 0 0 / 0.4);
+}
+
+.confirm h2 {
+  margin-bottom: 8px;
+  font-size: 16px;
+  overflow-wrap: anywhere;
+}
+
+.confirm .request-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 16px;
+}
+
 /* The list of reviews, and a new one */
 
 .review-home,
