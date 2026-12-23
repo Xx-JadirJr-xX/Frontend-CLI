@@ -44,17 +44,19 @@ const pages = (broken) => ({
 });
 
 export async function startSite() {
-  const state = { broken: false };
+  const state = { broken: false, visits: 0 };
   const server = createServer((request, response) => {
     const { pathname } = new URL(request.url, 'http://local');
     const known = pages(state.broken);
     const page = known[pathname] ?? (pathname.startsWith('/pedidos/') ? known['/pedidos/104'] : null);
+    if (page) state.visits += 1;
     response.writeHead(page ? 200 : 404, { 'content-type': 'text/html; charset=utf-8' });
     response.end(`<!doctype html><html lang="pt-BR"><title>Minha loja</title><style>${css(state.broken)}</style><body>${page ?? 'Nada aqui'}</body></html>`);
   });
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
   return {
     address: `http://127.0.0.1:${server.address().port}`,
+    visits: () => state.visits,
     set broken(value) {
       state.broken = value;
     },

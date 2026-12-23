@@ -1,4 +1,4 @@
-import { PROPERTIES, SEVERITIES, statusOf, type Finding, type Project, type Run, type ScreenResult, type Severity } from '@tool/shared/model';
+import { decisionKey, PROPERTIES, SEVERITIES, statusOf, type Finding, type Project, type Run, type ScreenResult, type Severity } from '@tool/shared/model';
 
 const VERDICTS = { defect: 'defeito', content: 'só conteúdo diferente', noise: 'imperceptível' };
 const date = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'long', timeStyle: 'short' });
@@ -7,10 +7,10 @@ const ORDER: Record<Severity, number> = { high: 0, medium: 1, low: 2 };
 
 /** What goes in a report: everything but what the user chose to ignore, the most serious first. */
 function sorted(project: Project, result: ScreenResult) {
-  const told = result.findings.filter((finding) => statusOf(finding, project.decisions) !== 'ignored').sort((a, b) => ORDER[a.severity] - ORDER[b.severity]);
+  const told = result.findings.filter((finding) => statusOf(result.screenId, finding, project.decisions) !== 'ignored').sort((a, b) => ORDER[a.severity] - ORDER[b.severity]);
   return { told, ignored: result.findings.length - told.length };
 }
-const commentOf = (project: Project, finding: Finding) => project.decisions[finding.key]?.comment.trim() ?? '';
+const commentOf = (project: Project, { screenId }: ScreenResult, finding: Finding) => project.decisions[decisionKey(screenId, finding.key)]?.comment.trim() ?? '';
 const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;
 const place = ({ target, reference }: Finding) => {
   const rect = target ?? reference;
@@ -32,7 +32,7 @@ export function toMarkdown(project: Project, run: Run): string {
     lines.push(`${result.width} × ${result.height}. ${plural(told.length, 'achado', 'achados')}${ignored ? `, e ${plural(ignored, 'ignorado', 'ignorados')}` : ''}. ${plural(result.resolved.length, 'resolvido', 'resolvidos')} desde a última vez.`, '');
     if (result.summary) lines.push(plain(result.summary), '');
     for (const finding of told) {
-      const comment = commentOf(project, finding);
+      const comment = commentOf(project, result, finding);
       lines.push(`- [ ] **${plain(finding.subject)}**: ${plain(finding.text)} (${SEVERITIES[finding.severity].toLowerCase()}${place(finding) ? `, em ${place(finding)}` : ''}${finding.isNew ? ', novo' : ''})`);
       if (finding.opinion) lines.push(`  - IA: ${VERDICTS[finding.opinion.verdict]}. ${plain(finding.opinion.why)}`);
       if (comment) lines.push(`  - Comentário: ${plain(comment)}`);
@@ -81,7 +81,7 @@ export async function toHtml(project: Project, run: Run, picture: (file: string)
     parts.push(`<div class="sides">${await shot('Protótipo', result.images.reference, 'reference')}${await shot('Aplicação', result.images.target, 'target')}</div>`);
     if (told.length) {
       const rows = told.map((finding, index) => {
-        const comment = commentOf(project, finding);
+        const comment = commentOf(project, result, finding);
         const opinion = finding.opinion ? `<small>IA: ${VERDICTS[finding.opinion.verdict]}. ${escape(finding.opinion.why)}</small>` : '';
         return `<tr><td>${index + 1}</td><td><strong>${escape(finding.subject)}</strong>${finding.isNew ? ' (novo)' : ''}<br>${escape(finding.text)}${opinion}${comment ? `<small>Comentário: ${escape(comment)}</small>` : ''}</td><td>${PROPERTIES[finding.property]}</td><td class="${finding.severity}">${SEVERITIES[finding.severity]}</td></tr>`;
       });

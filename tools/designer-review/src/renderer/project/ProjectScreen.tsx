@@ -5,7 +5,7 @@ import { Check, Info, Play, TriangleAlert } from 'lucide-react';
 import { useState } from 'react';
 import { statusOf, type Project, type Screen } from '@tool/shared/model';
 import { ResultTab } from '../result/ResultTab';
-import { openScreen, openTab, runScreens, useReview, type Tab } from '../store';
+import { openScreen, openTab, runScreens, setLinks, useReview, type Tab } from '../store';
 import { ReferencePanel } from './ReferencePanel';
 import { SetupTab } from './SetupTab';
 import { StepsTab } from './StepsTab';
@@ -14,10 +14,9 @@ const TABS: Record<Tab, string> = { result: 'Resultado', steps: 'Passos', setup:
 const SIDEBAR = 250;
 
 export function ProjectScreen({ project }: { project: Project }) {
-  const { screenId, tab, work, recording } = useReview();
+  const { screenId, tab, work, recording, links } = useReview();
   const [width, setWidth] = useStored('designer-review.sidebar', SIDEBAR);
   const [showsReference, setShowsReference] = useState(false);
-  const [links, setLinks] = useState(true);
   const screen = project.screens.find(({ id }) => id === screenId);
   const isBusy = work !== null || recording !== null;
   return (
@@ -74,7 +73,7 @@ export function ProjectScreen({ project }: { project: Project }) {
 
 function ScreenRow({ screen, project, isCurrent, onOpen }: { screen: Screen; project: Project; isCurrent: boolean; onOpen: () => void }) {
   const result = useReview((state) => state.results[screen.id]?.result);
-  const open = result?.findings.filter((finding) => statusOf(finding, project.decisions) !== 'ignored').length ?? 0;
+  const open = result?.findings.filter((finding) => statusOf(screen.id, finding, project.decisions) !== 'ignored').length ?? 0;
   return (
     <button className="screen-row" aria-current={isCurrent || undefined} onClick={onOpen}>
       <span className="screen-name">

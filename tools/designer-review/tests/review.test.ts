@@ -1,4 +1,4 @@
-import { mkdtemp, readdir, readFile, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readdir, readFile, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
@@ -10,6 +10,7 @@ import { toHtml, toMarkdown } from '../src/main/report';
 import { Store } from '../src/main/store';
 import * as valid from '../src/main/validation';
 import { measured, statusOf, type Finding, type Project, type Run, type ScreenResult, type Step } from '../src/shared/model';
+import { screenFor, stateOf } from '../src/shared/screens';
 import { addStep, describeStep } from '../src/shared/steps';
 import { toUrl } from '../src/renderer/url';
 import { box, image, page, text } from './looks';
@@ -60,10 +61,12 @@ it('o que é novo, o que continua e o que foi resolvido', () => {
 
 it('um achado ignorado volta quando a medida muda, menos quando é um texto', () => {
   const [one, other] = [finding('a'), finding('a', { actual: '#333333' })];
-  const decisions = { a: { status: 'ignored' as const, comment: '', measured: measured(one) } };
-  expect([statusOf(one, decisions), statusOf(other, decisions), statusOf(one, {})]).toEqual(['ignored', 'open', 'open']);
-  expect(statusOf({ ...other, property: 'text' }, decisions)).toBe('ignored');
-  expect(statusOf(other, { a: { ...decisions.a, status: 'accepted' } })).toBe('accepted');
+  const decisions = { 'tela/a': { status: 'ignored' as const, comment: '', measured: measured(one) } };
+  expect([statusOf('tela', one, decisions), statusOf('tela', other, decisions), statusOf('tela', one, {})]).toEqual(['ignored', 'open', 'open']);
+  expect(statusOf('tela', { ...other, property: 'text' }, decisions)).toBe('ignored');
+  expect(statusOf('tela', other, { 'tela/a': { ...decisions['tela/a'], status: 'accepted' } })).toBe('accepted');
+  // The same defect on another screen is still to be decided.
+  expect(statusOf('outra', one, decisions)).toBe('open');
 });
 
 describe('passos', () => {
@@ -90,10 +93,21 @@ describe('passos', () => {
     await expect(follow({ act }, [{ do: 'press', key: 'Enter', id: '1', risky: false }], wait)).rejects.toThrow('Passo 1 (Apertar Enter): não deu');
   });
 
+  it('o clique de um estado pergunta antes, quando não tem volta', () => {
+    const screen = screenFor({ id: 'a', title: 'Pedidos', page: null, kind: 'page', scrolls: true, scale: 1, width: 1280, height: 800 }, 'http://localhost/');
+    const asks = (action: 'hover' | 'click', name: string, isSite = false) => {
+      const { referenceSteps, steps } = stateOf(screen, action, { ...on, name }, isSite);
+      return [referenceSteps[0]!.risky, steps[0]!.risky];
+    };
+    expect([asks('click', 'Excluir pedido'), asks('click', 'Excluir pedido', true), asks('hover', 'Excluir pedido', true), asks('click', 'Conta', true)]).toEqual([[false, true], [true, true], [false, false], [false, false]]);
+  });
+
   it('o texto de uma senha não é guardado nem que a página mande', () => {
     const screen = { id: 'a', title: 'A', boardId: 'b', width: 100, height: 100, referenceSteps: [], url: 'http://localhost/', steps: [typed('1', 'segredo', { secret: true })], ignored: [] };
     expect(JSON.stringify(valid.screens.parse([screen]))).not.toContain('segredo');
     expect(() => valid.screens.parse([{ ...screen, url: 'javascript:alert(1)' }])).toThrow();
+    expect(() => valid.address.parse('https://maria:segredo@loja.com/')).toThrow('sem o usuário e a senha');
+    expect(['https://maria:segredo@loja.com', 'maria@loja.com'].map(toUrl)).toEqual([null, null]);
     expect(describeStep(typed('1', '', { secret: true }))).toBe('Você digita em “Nome”');
   });
 });
@@ -116,12 +130,42 @@ describe('guardar', () => {
     expect(() => store.folderOf('../fora')).toThrow();
   });
 
+  it('o que não poderia ser lido de novo não é guardado', async () => {
+    const root = await mkdtemp(join(tmpdir(), 'designer-review-'));
+    const store = new Store(root);
+    const board = { id: 'x.png', title: 'Ícone', page: null, kind: 'image' as const, scrolls: false, scale: 1, width: 24, height: 90_000 };
+    const screens = [screenFor(board, 'http://localhost:3000/')];
+    expect([screens[0]!.width, screens[0]!.height]).toEqual([24, 20_000]);
+    await store.create(project({ screens }));
+    expect((await store.list())[0]!.screens).toEqual(screens);
+    await expect(store.change('p1', (current) => ({ ...current, screens: [{ ...screens[0]!, width: 0 }] }))).rejects.toThrow('Isto não pode ser guardado: screens.0.width');
+    await expect(store.create(project({ id: 'p3', screens: Array.from({ length: 501 }, () => screens[0]!) }))).rejects.toThrow('O limite é 500');
+    expect((await store.list()).map(({ id }) => id)).toEqual(['p1']);
+    expect(await readdir(root)).toEqual(['p1']);
+  });
+
+  it('o protótipo em uso volta quando o novo não pode ficar no lugar', async () => {
+    const store = new Store(await mkdtemp(join(tmpdir(), 'designer-review-')));
+    await store.create(project());
+    const [current, draft] = [store.referenceOf('p1'), join(store.folderOf('p1'), 'reference-novo')];
+    const put = async (folder: string, content: string) => (await mkdir(folder), await writeFile(join(folder, 'a.html'), content));
+    const inUse = () => readFile(join(current, 'a.html'), 'utf8');
+    await put(current, 'antigo');
+    await put(draft, 'novo');
+    await expect(store.replaceReference('p1', draft, () => { throw new Error('disco cheio'); })).rejects.toThrow('disco cheio');
+    expect(await inUse()).toBe('antigo');
+    await expect(store.replaceReference('p1', draft, (now) => now)).rejects.toThrow('ENOENT');
+    expect(await inUse()).toBe('antigo');
+    await put(draft, 'novo');
+    await store.replaceReference('p1', draft, (now) => ({ ...now, name: 'Nova' }));
+    expect([await inUse(), (await store.read('p1')).name, (await readdir(store.folderOf('p1'))).sort()]).toEqual(['novo', 'Nova', ['project.json', 'reference']]);
+  });
+
   it('só as últimas execuções ficam', async () => {
     const store = new Store(await mkdtemp(join(tmpdir(), 'designer-review-')));
     await store.create(project());
     for (let at = 1; at <= 23; at += 1) {
       const run = { id: `${1000 + at}-a`, at: 1000 + at, screens: [] };
-      const { mkdir } = await import('node:fs/promises');
       await mkdir(store.runFolder('p1', run.id), { recursive: true });
       await store.saveRun('p1', run);
     }
@@ -134,7 +178,7 @@ describe('guardar', () => {
 describe('relatório', () => {
   const evil = '<img src=x onerror=alert(1)> [clique](javascript:x)';
   const run: Run = { id: '1-a', at: Date.UTC(2026, 11, 23, 15), screens: [screenResult({ findings: [finding('a', { subject: evil }), finding('b', { severity: 'high', opinion: { verdict: 'defect', why: evil } }), finding('c')] }), screenResult({ title: 'Pedido', error: 'Não abriu' })] };
-  const about = project({ decisions: { a: { status: 'accepted', comment: evil, measured: '' }, c: { status: 'ignored', comment: '', measured: measured(finding('c')) } } });
+  const about = project({ decisions: { 'tela/a': { status: 'accepted', comment: evil, measured: '' }, 'tela/c': { status: 'ignored', comment: '', measured: measured(finding('c')) } } });
   const png = Buffer.alloc(48);
   png.writeUInt32BE(200, 16);
   png.writeUInt32BE(100, 20);

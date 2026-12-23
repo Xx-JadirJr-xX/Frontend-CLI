@@ -1,10 +1,11 @@
 import { z } from 'zod';
 import type { Step, StepAction } from '@tool/shared/model';
+import { withRisk } from '@tool/shared/risk';
 import { describeStep } from '@tool/shared/steps';
 import type { Control } from '../browser/schema';
 import type { Target } from '../target';
 import { fence, parseReply } from './reply';
-import { needsConsent, withRisk } from './risk';
+import { needsConsent } from './risk';
 
 const MAX_STEPS = 20;
 

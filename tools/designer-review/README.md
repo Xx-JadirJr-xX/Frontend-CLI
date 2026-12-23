@@ -25,7 +25,7 @@ Compara a aplicação de verdade com o protótipo e aponta o que ficou diferente
 | Atalho | O que faz |
 |---|---|
 | `F5` | Comparar esta tela |
-| `Shift+F5` | Comparar todas e testar as ligações |
+| `Shift+F5` | Comparar todas. Testa as ligações também, se a opção estiver marcada |
 | `F8`, `Shift+F8` | Próximo achado, anterior |
 | `Ctrl+N` | Nova revisão |
 | `Alt+Home` | Todas as revisões |
@@ -34,7 +34,7 @@ Compara a aplicação de verdade com o protótipo e aponta o que ficou diferente
 ## Privacidade e segurança
 
 - O protótipo e a aplicação abrem isolados: sem acesso ao computador, sem permissões e sem downloads. O protótipo só usa a internet se você liberar, menos para as fontes do Google.
-- Senhas e códigos não são guardados. Quando um passo pede um, a janela da aplicação aparece para você digitar.
+- Senhas e códigos não são guardados. Quando um passo pede um, a janela da aplicação aparece para você digitar. Endereços com usuário e senha, como `https://usuario:senha@site`, são recusados.
 - A sessão da aplicação fica guardada por revisão, para você não entrar toda vez. **Esquecer a sessão da aplicação**, em Protótipo e aplicação, a apaga.
 - As imagens das telas só vão para uma IA quando você pede. Ela não tem ferramentas, então nada escrito em uma página a faz ler seus arquivos.
 - Antes de a IA enviar um formulário, comprar, apagar ou sair da conta, você é consultado. O mesmo vale ao repetir passos que comprem, apaguem ou saiam. O reconhecimento é por palavras em português e inglês: marque **Perguntar** nos passos que ele não pegar.

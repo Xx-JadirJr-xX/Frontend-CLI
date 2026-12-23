@@ -33,7 +33,7 @@ export function ReferencePanel({ project }: { project: Project }) {
   };
   const saveAddress = () => {
     const url = toUrl(address);
-    if (!url) return setError('Escreva um endereço, como localhost:3000.');
+    if (!url) return setError('Escreva um endereço, como localhost:3000, sem usuário e senha.');
     setAddress(url);
     if (url !== target.url) void update(() => window.app.updateProject(project.id, { target: url }));
   };
@@ -111,7 +111,7 @@ export function ReferencePanel({ project }: { project: Project }) {
             onSubmit={(event) => {
               event.preventDefault();
               const url = toUrl(another);
-              if (!url) return setError('Escreva um endereço completo.');
+              if (!url) return setError('Escreva um endereço completo, sem usuário e senha.');
               void update(() => window.app.addAddress(project.id, url)).then((done) => done && setAnother(''));
             }}
           >

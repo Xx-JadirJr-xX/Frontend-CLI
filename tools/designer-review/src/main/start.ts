@@ -1,17 +1,17 @@
 import { randomUUID } from 'node:crypto';
-import { copyFile, mkdir, readFile, rename, rm, stat, writeFile } from 'node:fs/promises';
+import { copyFile, mkdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import { basename, join } from 'node:path';
 import { dialog, shell, type MessageBoxOptions, type OpenDialogOptions } from 'electron';
 import { ask } from '@platform/main/ask';
 import type { AppHost, RunningApp } from '@platform/main/app/run';
 import type { Attachment } from '@platform/shared/session';
 import { DESIGNER_REVIEW_CHANNELS, type AiChoice, type DesignerReviewApi, type DesignerReviewEvent } from '@tool/shared/ipc';
-import type { Board, Project, Reference, Screen, ScreenResult, Step } from '@tool/shared/model';
-import { newId, screenFor, windowHeight } from '@tool/shared/screens';
+import { decisionKey, type Board, type Project, type Reference, type Screen, type ScreenResult, type Step } from '@tool/shared/model';
+import { withRisk } from '@tool/shared/risk';
+import { newId, screenFor, sideOf, windowHeight } from '@tool/shared/screens';
 import { addStep, describeStep, inSentence } from '@tool/shared/steps';
 import { judge } from './ai/judge';
 import { navigate } from './ai/navigate';
-import { withRisk } from './ai/risk';
 import type { Recorded } from './browser/schema';
 import { forgetSite, siteSession } from './browser/sessions';
 import { copyFolder } from './reference/files';
@@ -37,7 +37,8 @@ export function startDesignerReview({ register, broadcast, data, window, provide
   const chosen = new Map<string, string>();
   const tell = (event: DesignerReviewEvent) => broadcast(event);
   let work: Work | null = null;
-  let recording: { target: Target; steps: Step[] } | null = null;
+  let recording: { projectId: string; screenId: string; target: Target; steps: Step[] } | null = null;
+  let ending: Promise<Project | null> | null = null;
 
   /** By the user, which is not a failure. */
   const isStopped = (error: unknown) => error instanceof Error && error.name === 'AbortError';
@@ -156,6 +157,24 @@ export function startDesignerReview({ register, broadcast, data, window, provide
     tell({ type: 'review-recorded', steps: recording.steps });
   }
 
+  /** What took someone's time is kept here, and not by the page, which may already be showing another review. */
+  const keepSteps = (id: string, screenId: string, steps: Step[]) =>
+    store.change(id, (project) => {
+      findScreen(project, screenId);
+      return { ...project, screens: project.screens.map((screen) => (screen.id === screenId ? { ...screen, steps } : screen)) };
+    });
+
+  /** When the steps cannot be saved the recording is still there, to try again. */
+  const endRecording = (keep: boolean): Promise<Project | null> =>
+    (ending ??= (async () => {
+      if (!recording) return null;
+      const { projectId, screenId, target, steps } = recording;
+      target.close();
+      const project = keep && steps.length ? await keepSteps(projectId, screenId, steps) : null;
+      recording = null;
+      return project;
+    })().finally(() => (ending = null)));
+
   register<DesignerReviewApi>(DESIGNER_REVIEW_CHANNELS, {
     listProjects: async () => (await store.list()).map(({ id, name, screens, updatedAt }) => ({ id, name, screens: screens.length, updatedAt })),
     async openProject(id) {
@@ -211,11 +230,7 @@ export function startDesignerReview({ register, broadcast, data, window, provide
         const draft = join(store.folderOf(id), `reference-${newId()}`);
         try {
           const reading = await read(reference.source, draft);
-          // The copy in use only goes away once the new one is complete.
-          await rm(store.referenceOf(id), { recursive: true, force: true });
-          await rename(draft, store.referenceOf(id));
-          await rm(join(store.folderOf(id), 'previews'), { recursive: true, force: true });
-          return await store.change(id, (project) => {
+          const project = await store.replaceReference(id, draft, (project) => {
             const known = new Set(project.screens.map(({ boardId }) => boardId));
             const scales = new Map(project.reference.boards.map(({ id: board, scale }) => [board, scale]));
             const boards = reading.boards.map((board) => {
@@ -227,7 +242,7 @@ export function startDesignerReview({ register, broadcast, data, window, provide
             // Follows the size of the board, unless the user chose another one.
             const screens = project.screens.map((screen) => {
               const [old, now] = [before.get(screen.boardId), sizes.get(screen.boardId)];
-              return old && now && screen.width === old.width && screen.height === windowHeight(old) ? { ...screen, width: now.width, height: windowHeight(now) } : screen;
+              return old && now && screen.width === sideOf(old.width) && screen.height === windowHeight(old) ? { ...screen, width: sideOf(now.width), height: windowHeight(now) } : screen;
             });
             return {
               ...project,
@@ -235,6 +250,8 @@ export function startDesignerReview({ register, broadcast, data, window, provide
               screens: [...screens, ...boards.filter((board) => !known.has(board.id)).map((board) => screenFor(board, project.target.url))],
             };
           });
+          await rm(join(store.folderOf(id), 'previews'), { recursive: true, force: true });
+          return project;
         } finally {
           await rm(draft, { recursive: true, force: true }).catch(() => {});
         }
@@ -274,7 +291,7 @@ export function startDesignerReview({ register, broadcast, data, window, provide
         return {
           ...project,
           reference: { ...project.reference, boards: project.reference.boards.map((candidate) => (candidate === board ? next : candidate)) },
-          screens: project.screens.map((screen) => (screen.boardId === boardId && screen.width === board.width ? { ...screen, width: next.width, height: next.height } : screen)),
+          screens: project.screens.map((screen) => (screen.boardId === boardId && screen.width === sideOf(board.width) ? { ...screen, width: sideOf(next.width), height: sideOf(next.height) } : screen)),
         };
       });
       await rm(join(store.folderOf(id), 'previews'), { recursive: true, force: true });
@@ -312,12 +329,13 @@ export function startDesignerReview({ register, broadcast, data, window, provide
       return pictureOf(path);
     },
 
-    async decide(id, rawKey, value) {
-      const key = valid.key.parse(rawKey);
-      const decision = valid.decision.nullable().parse(value);
+    async decide(id, screenId, rawKey, value) {
+      const key = decisionKey(valid.id.parse(screenId), valid.key.parse(rawKey));
+      const change = valid.decisionChange.parse(value);
       return store.change(id, (project) => {
-        const { [key]: _, ...others } = project.decisions;
-        return { ...project, decisions: decision ? { ...others, [key]: decision } : others };
+        const { [key]: before, ...others } = project.decisions;
+        const next = { ...{ status: 'open' as const, comment: '' }, ...before, ...change };
+        return { ...project, decisions: next.status === 'open' && !next.comment.trim() ? others : { ...others, [key]: next } };
       });
     },
 
@@ -330,7 +348,7 @@ export function startDesignerReview({ register, broadcast, data, window, provide
           onRecorded,
           visible: {
             title: `${project.name}: gravando os passos`,
-            onClosed: () => tell({ type: 'review-recording-closed' }),
+            onClosed: () => void endRecording(true).then((kept) => tell({ type: 'review-recording-closed', project: kept }), () => {}),
           },
         });
         try {
@@ -339,16 +357,11 @@ export function startDesignerReview({ register, broadcast, data, window, provide
           target.close();
           throw error;
         }
-        recording = { target, steps: [] };
-        window()?.once('closed', () => target.close());
+        recording = { projectId: project.id, screenId: screen.id, target, steps: [] };
+        window()?.once('closed', () => void endRecording(true).catch(() => {}));
       });
     },
-    async stopRecording() {
-      const steps = recording?.steps ?? [];
-      recording?.target.close();
-      recording = null;
-      return steps;
-    },
+    stopRecording: (keep) => endRecording(keep === true),
 
     async navigate(id, screenId, rawGoal, rawAi) {
       const project = await store.read(id);
@@ -359,7 +372,7 @@ export function startDesignerReview({ register, broadcast, data, window, provide
         const target = await openTarget(project, screen, signal);
         try {
           await target.open(screen.url);
-          return await navigate({
+          const steps = await navigate({
             target,
             goal,
             newId,
@@ -367,6 +380,7 @@ export function startDesignerReview({ register, broadcast, data, window, provide
             consent: (step, why) => confirm(`A IA quer: ${inSentence(step)}`, `${why}\n\nPermita só se isso não causar nada que você não queira.`, 'Permitir'),
             onStep: (step) => say(`A IA fez: ${inSentence(step)}`),
           });
+          return steps.length ? await keepSteps(id, screen.id, steps) : project;
         } finally {
           target.close();
         }
@@ -384,7 +398,7 @@ export function startDesignerReview({ register, broadcast, data, window, provide
       const screens = [...new Set(screenIds)].map((screenId) => findScreen(project, screenId));
       if (!screens.length) throw new Error('Escolha pelo menos uma tela.');
       return busy('Abrindo as telas', async (signal, say) => {
-        const risky = screens.flatMap(({ title, steps }) => steps.filter((step) => step.risky).map((step) => `${title}: ${describeStep(step)}`));
+        const risky = screens.flatMap(({ title, steps, referenceSteps }) => [...steps, ...(project.reference.kind === 'site' ? referenceSteps : [])].filter((step) => step.risky).map((step) => `${title}: ${describeStep(step)}`));
         if (risky.length && !(await confirm('Estes passos podem comprar, apagar ou sair da conta. Repetir?', risky.slice(0, 15).join('\n'), 'Repetir os passos'))) return null;
         const last = new Map<string, ScreenResult>();
         for (const { id: runId } of await store.runs(id)) {
@@ -453,7 +467,7 @@ export function startDesignerReview({ register, broadcast, data, window, provide
   return {
     dispose: async () => {
       work?.controller.abort();
-      recording?.target.close();
+      await endRecording(true).catch(() => {});
     },
   };
 }

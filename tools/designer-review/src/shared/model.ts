@@ -104,6 +104,7 @@ export interface Project {
   /** Where the application is. Only sites, for now. */
   target: { kind: 'site'; url: string };
   screens: Screen[];
+  /** By `decisionKey`. */
   decisions: Record<string, Decision>;
   createdAt: number;
   updatedAt: number;
@@ -197,9 +198,12 @@ export interface RunSummary {
 /** What is kept of a finding when deciding about it. */
 export const measured = ({ expected, actual }: Pick<Finding, 'expected' | 'actual'>) => `${expected ?? ''} → ${actual ?? ''}`;
 
+/** The same defect on two screens is decided twice: what is wrong in one may be fine in the other. */
+export const decisionKey = (screenId: string, key: string) => `${screenId}/${key}`;
+
 /** What the user decided about a finding. Ignoring a text holds for whatever is written there; anything else comes back when it changes. */
-export function statusOf(finding: Finding, decisions: Record<string, Decision>): DecisionStatus {
-  const decision = decisions[finding.key];
+export function statusOf(screenId: string, finding: Finding, decisions: Record<string, Decision>): DecisionStatus {
+  const decision = decisions[decisionKey(screenId, finding.key)];
   if (!decision) return 'open';
   if (decision.status === 'ignored' && finding.property !== 'text' && decision.measured !== measured(finding)) return 'open';
   return decision.status;

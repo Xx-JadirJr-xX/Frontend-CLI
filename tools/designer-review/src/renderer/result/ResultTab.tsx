@@ -56,9 +56,9 @@ function Result({ project, screen, runId }: { project: Project; screen: Screen; 
 
   const groups = useMemo(() => {
     const all: Record<Filter, Finding[]> = { open: [], accepted: [], ignored: [], resolved: result.resolved };
-    for (const finding of [...result.findings].sort((a, b) => ORDER[a.severity] - ORDER[b.severity])) all[statusOf(finding, project.decisions)].push(finding);
+    for (const finding of [...result.findings].sort((a, b) => ORDER[a.severity] - ORDER[b.severity])) all[statusOf(screen.id, finding, project.decisions)].push(finding);
     return all;
-  }, [result, project.decisions]);
+  }, [result, screen.id, project.decisions]);
   const shown = groups[filter];
   const marksOf = (side: 'reference' | 'target'): Mark[] =>
     // Where something was, on a picture where it no longer is, would point at nothing.
@@ -106,7 +106,7 @@ function Result({ project, screen, runId }: { project: Project; screen: Screen; 
         {result.summary && <p className="summary">{result.summary}</p>}
         <div className="finding-list">
           {shown.map((finding, index) => (
-            <FindingCard key={finding.key} finding={finding} number={index + 1} project={project} pictures={pictures} isResolved={filter === 'resolved'} isSelected={finding.key === selected} />
+            <FindingCard key={finding.key} finding={finding} number={index + 1} project={project} screenId={screen.id} pictures={pictures} isResolved={filter === 'resolved'} isSelected={finding.key === selected} />
           ))}
           {!shown.length && (
             <p className="muted">{filter !== 'open' ? 'Nada aqui.' : groups.accepted.length || groups.ignored.length ? 'Nenhum achado em aberto.' : 'Nenhuma diferença. A tela está igual ao protótipo.'}</p>

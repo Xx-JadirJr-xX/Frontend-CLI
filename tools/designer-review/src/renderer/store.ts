@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import { attempt, tell } from '@platform/renderer/notices';
 import type { DesignerReviewEvent, ProjectSummary } from '@tool/shared/ipc';
-import { measured, type Decision, type DecisionStatus, type Finding, type Project, type Run, type RunSummary, type Screen, type ScreenResult, type Step } from '@tool/shared/model';
+import { measured, type DecisionStatus, type Finding, type Project, type Run, type RunSummary, type Screen, type ScreenResult, type Step } from '@tool/shared/model';
 
 export type Tab = 'result' | 'steps' | 'setup';
 
@@ -17,11 +17,13 @@ interface State {
   /** The key of the finding being looked at. */
   selected: string | null;
   work: { text: string; waits: boolean } | null;
+  /** Whether comparing everything also tests the links between the screens. */
+  links: boolean;
   /** The steps of the recording that is going on, and of which screen. */
   recording: { screenId: string; steps: Step[] } | null;
 }
 
-export const useReview = create<State>()(() => ({ projects: null, creating: false, project: null, runs: [], results: {}, screenId: null, tab: 'result', selected: null, work: null, recording: null }));
+export const useReview = create<State>()(() => ({ projects: null, creating: false, project: null, runs: [], results: {}, screenId: null, tab: 'result', selected: null, work: null, links: true, recording: null }));
 const { getState: get, setState: set } = useReview;
 
 export async function loadProjects(): Promise<void> {
@@ -40,15 +42,26 @@ export async function openProject(id: string): Promise<void> {
   set({ project, runs, results, screenId: project.screens[0]?.id ?? null, tab: 'result', selected: null, creating: false });
 }
 
+/** A field is saved when it loses the focus, and one that disappears from the page never tells that it did. */
+const leaveField = () => document.activeElement instanceof HTMLElement && document.activeElement.blur();
+
 export function goHome(): void {
+  leaveField();
   set({ project: null, creating: false, selected: null });
   attempt(loadProjects());
 }
 
-export const openScreen = (screenId: string, tab: Tab = get().tab) => set({ screenId, tab, selected: null });
+export function openScreen(screenId: string, tab: Tab = get().tab): void {
+  leaveField();
+  set({ screenId, tab, selected: null });
+}
 export const openTab = (tab: Tab) => set({ tab });
+export const setLinks = (links: boolean) => set({ links });
 export const select = (selected: string | null) => set({ selected });
-export const startCreating = () => set({ creating: true, project: null });
+export function startCreating(): void {
+  leaveField();
+  set({ creating: true, project: null });
+}
 
 /** Shows a project that came back changed, unless the user already went to another one. */
 export function showProject(project: Project): void {
@@ -94,12 +107,13 @@ export async function judgeScreen(screenId: string, ai: Parameters<typeof window
   if (result && get().project?.id === project.id) set((state) => ({ results: { ...state.results, [screenId]: { runId: run.id, result } } }));
 }
 
-export async function decide(finding: Finding, change: { status?: DecisionStatus; comment?: string }): Promise<void> {
-  const { project } = get();
-  if (!project) return;
-  const before = project.decisions[finding.key];
-  const next: Decision = { status: before?.status ?? 'open', comment: before?.comment ?? '', ...change, measured: measured(finding) };
-  showProject(await window.app.decide(project.id, finding.key, next.status === 'open' && !next.comment.trim() ? null : next));
+/** `projectId` and `screenId` are the ones of the finding: by the time a comment is saved, the user may be somewhere else. */
+export async function decide(projectId: string, screenId: string, finding: Finding, change: { status?: DecisionStatus; comment?: string }): Promise<void> {
+  showProject(await window.app.decide(projectId, screenId, finding.key, { ...change, measured: measured(finding) }));
+}
+
+export async function searchSteps(projectId: string, screenId: string, goal: string, ai: Parameters<typeof window.app.navigate>[3]): Promise<void> {
+  showProject(await window.app.navigate(projectId, screenId, goal, ai));
 }
 
 // ---- Recording
@@ -113,11 +127,9 @@ export async function startRecording(screenId: string): Promise<void> {
 
 /** Ends the recording. `keep` puts the steps in the screen, in place of the ones it had. */
 export async function finishRecording(keep: boolean): Promise<void> {
-  const { recording } = get();
-  if (!recording) return;
-  const steps = await window.app.stopRecording();
+  const project = await window.app.stopRecording(keep);
   set({ recording: null });
-  if (keep && steps.length) await changeScreen(recording.screenId, { steps });
+  if (project) showProject(project);
 }
 
 export function followReview(): void {
@@ -125,8 +137,10 @@ export function followReview(): void {
     if (event.type === 'review-work') set({ work: event.work });
     else if (event.type === 'review-recorded') set(({ recording }) => ({ recording: recording && { ...recording, steps: event.steps } }));
     else if (event.type === 'review-recording-closed') {
-      if (get().recording) tell('A janela foi fechada, e os passos até ali foram guardados.');
-      attempt(finishRecording(true));
+      set({ recording: null });
+      if (!event.project) return;
+      showProject(event.project);
+      tell('A janela foi fechada, e os passos até ali foram guardados.');
     }
   });
 }

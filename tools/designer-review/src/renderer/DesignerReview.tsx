@@ -13,14 +13,14 @@ import { goHome, openScreen, runScreens, select, startCreating, useReview } from
 /** Goes to the next open finding of the screen, or to the one before. */
 function step(direction: 1 | -1): void {
   const { project, results, screenId, selected } = useReview.getState();
-  const open = (screenId && project && results[screenId]?.result.findings.filter((finding) => statusOf(finding, project.decisions) === 'open')) || [];
+  const open = (screenId && project && results[screenId]?.result.findings.filter((finding) => statusOf(screenId, finding, project.decisions) === 'open')) || [];
   if (!open.length) return;
   const at = open.findIndex(({ key }) => key === selected);
   select(open[at < 0 ? (direction > 0 ? 0 : open.length - 1) : (at + direction + open.length) % open.length]!.key);
 }
 
 export function DesignerReview() {
-  const { project, creating, work, screenId, recording } = useReview();
+  const { project, creating, work, screenId, recording, links } = useReview();
   useAiStatuses();
   useActivity(work ? { text: work.text.slice(0, 200), tone: work.waits ? 'warn' : 'info' } : recording ? { text: 'Gravando os passos', tone: 'info' } : null);
   const commands: Command[] = [
@@ -29,7 +29,7 @@ export function DesignerReview() {
       ? [
           { id: 'home', title: 'Todas as revisões', shortcut: 'Alt+Home', run: goHome },
           { id: 'run', title: 'Comparar esta tela', shortcut: 'F5', run: () => screenId && attempt(runScreens([screenId], false)) },
-          { id: 'run-all', title: 'Comparar todas as telas e testar as ligações', shortcut: 'Shift+F5', run: () => attempt(runScreens(project.screens.map(({ id }) => id), true)) },
+          { id: 'run-all', title: `Comparar todas as telas${links ? ' e testar as ligações' : ''}`, shortcut: 'Shift+F5', run: () => attempt(runScreens(project.screens.map(({ id }) => id), links)) },
           { id: 'next', title: 'Próximo achado', shortcut: 'F8', run: () => step(1) },
           { id: 'previous', title: 'Achado anterior', shortcut: 'Shift+F8', run: () => step(-1) },
           ...project.screens.map(({ id, title }) => ({ id: `screen-${id}`, title: `Ir para a tela ${title}`, run: () => openScreen(id) })),

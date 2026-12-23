@@ -1,14 +1,21 @@
 import { z } from 'zod';
 import type { AiChoice, NewProject } from '@tool/shared/ipc';
 import type { Decision, Project, Run, Screen, Step } from '@tool/shared/model';
+import { MAX_SIDE } from '@tool/shared/screens';
+import { hasCredentials } from '@tool/shared/address';
 import { isSite } from './browser/sessions';
 import { locator } from './browser/schema';
 
 /** The page renders text written by others, so everything it sends is checked. The same goes for what is read back from the disk. */
 export const id = z.string().regex(/^[\w-]{1,60}$/);
 const short = z.string().trim().min(1).max(200);
-export const address = z.string().max(2000).refine(isSite, 'Use um endereço que comece com http:// ou https://.');
-const side = z.number().int().min(40).max(20_000);
+export const address = z
+  .string()
+  .max(2000)
+  .refine(isSite, 'Use um endereço que comece com http:// ou https://.')
+  // It would be written to the disk with the rest of the review.
+  .refine((url) => !isSite(url) || !hasCredentials(url), 'Use o endereço sem o usuário e a senha.');
+const side = z.number().int().min(1).max(MAX_SIDE);
 const position = z.number().finite();
 const rect = z.object({ x: position, y: position, width: z.number().positive(), height: z.number().positive() });
 
@@ -30,7 +37,8 @@ const steps = z.array(step).max(200);
 const screen: z.ZodType<Screen> = z.object({ id, title: short, boardId: z.string().max(2000), width: side, height: side, referenceSteps: steps, url: address, steps, ignored: z.array(rect).max(100) });
 export const screens = z.array(screen).max(500);
 
-export const decision: z.ZodType<Decision> = z.object({ status: z.enum(['open', 'accepted', 'ignored']), comment: z.string().max(5000), measured: z.string().max(3000) });
+const decision = z.object({ status: z.enum(['open', 'accepted', 'ignored']), comment: z.string().max(5000), measured: z.string().max(3000) }) satisfies z.ZodType<Decision>;
+export const decisionChange = decision.partial({ status: true, comment: true });
 export const key = z.string().min(1).max(500);
 
 export const changes = z.object({ name: short.optional(), target: address.optional(), online: z.boolean().optional(), screens: screens.optional() }).strict();

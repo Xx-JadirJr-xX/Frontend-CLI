@@ -17,6 +17,15 @@ async function replaceFile(path: string, content: string): Promise<void> {
   });
 }
 
+/** What would be saved, as long as it can be read again: otherwise the review would disappear from the list. */
+function readable(project: Project): Project {
+  const { success, data, error } = valid.project.safeParse(project);
+  if (success) return data;
+  const [issue] = error.issues;
+  if (issue?.code === 'too_big' && issue.path.join() === 'screens') throw new Error(`São telas demais para uma revisão. O limite é ${issue.maximum}.`);
+  throw new Error(`Isto não pode ser guardado: ${issue?.path.join('.')}. ${issue?.message}`);
+}
+
 /** Projects of review as folders: `project.json`, a copy of the prototype, and one folder for each run. */
 export class Store {
   /** Changes to the same project go one at a time, so none undoes another. */
@@ -43,16 +52,35 @@ export class Store {
   }
 
   async create(project: Project): Promise<void> {
+    const content = JSON.stringify(readable(project), null, 2);
     await mkdir(this.folderOf(project.id), { recursive: true });
-    await replaceFile(join(this.folderOf(project.id), 'project.json'), JSON.stringify(project, null, 2));
+    await replaceFile(join(this.folderOf(project.id), 'project.json'), content);
   }
 
   change(id: string, change: (project: Project) => Project): Promise<Project> {
     return this.inOrder(id, async () => {
-      const next = { ...change(await this.read(id)), id, updatedAt: Date.now() };
+      const next = readable({ ...change(await this.read(id)), id, updatedAt: Date.now() });
       await replaceFile(join(this.folderOf(id), 'project.json'), JSON.stringify(next, null, 2));
       return next;
     });
+  }
+
+  /** Puts another copy of the prototype in place of the one in use, which comes back if anything goes wrong. */
+  async replaceReference(id: string, draft: string, change: (project: Project) => Project): Promise<Project> {
+    const current = this.referenceOf(id);
+    const old = `${draft}-old`;
+    await rename(current, old);
+    let project: Project;
+    try {
+      await rename(draft, current);
+      project = await this.change(id, change);
+    } catch (error) {
+      await rm(current, { recursive: true, force: true });
+      await rename(old, current);
+      throw error;
+    }
+    await rm(old, { recursive: true, force: true }).catch(() => {});
+    return project;
   }
 
   private inOrder<T>(id: string, work: () => Promise<T>): Promise<T> {

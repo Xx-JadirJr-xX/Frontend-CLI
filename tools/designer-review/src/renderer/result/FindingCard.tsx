@@ -1,6 +1,6 @@
 import { attempt } from '@platform/renderer/notices';
 import { useEffect, useRef, useState } from 'react';
-import { PROPERTIES, SEVERITIES, statusOf, type Finding, type Project } from '@tool/shared/model';
+import { decisionKey, PROPERTIES, SEVERITIES, statusOf, type DecisionStatus, type Finding, type Project } from '@tool/shared/model';
 import { decide, select } from '../store';
 import type { Pictures } from './pictures';
 import { Piece } from './Shot';
@@ -11,26 +11,31 @@ interface Props {
   finding: Finding;
   number: number;
   project: Project;
+  screenId: string;
   pictures: Pictures | null;
   isResolved: boolean;
   isSelected: boolean;
 }
 
-export function FindingCard({ finding, number, project, pictures, isResolved, isSelected }: Props) {
+export function FindingCard({ finding, number, project, screenId, pictures, isResolved, isSelected }: Props) {
   const card = useRef<HTMLElement>(null);
-  const status = statusOf(finding, project.decisions);
-  const saved = project.decisions[finding.key]?.comment ?? '';
+  const status = statusOf(screenId, finding, project.decisions);
+  const decision = project.decisions[decisionKey(screenId, finding.key)];
+  const saved = decision?.comment ?? '';
   const [comment, setComment] = useState(saved);
   useEffect(() => {
     if (isSelected) card.current?.scrollIntoView({ block: 'nearest' });
   }, [isSelected]);
+  // One that was ignored and came back is open. A comment must not send it away again.
+  const cameBack = decision !== undefined && decision.status !== status;
+  const save = (change: { status?: DecisionStatus; comment: string }) => attempt(decide(project.id, screenId, finding, { ...(cameBack && { status }), ...change }));
   // Whatever closes the card, what was typed is kept.
-  const latest = useRef({ comment, saved, finding });
-  latest.current = { comment, saved, finding };
+  const latest = useRef({ comment, saved, save });
+  latest.current = { comment, saved, save };
   useEffect(
     () => () => {
-      const { comment: typed, saved: before, finding: about } = latest.current;
-      if (typed !== before) attempt(decide(about, { comment: typed }));
+      const { comment: typed, saved: before, save: keep } = latest.current;
+      if (typed !== before) keep({ comment: typed });
     },
     [],
   );
@@ -65,20 +70,20 @@ export function FindingCard({ finding, number, project, pictures, isResolved, is
           )}
           {!isResolved && (
             <>
-              <textarea className="field" aria-label="Comentário" placeholder="Comentário" rows={2} maxLength={5000} value={comment} onChange={(event) => setComment(event.target.value)} onBlur={() => comment !== saved && attempt(decide(finding, { comment }))} />
+              <textarea className="field" aria-label="Comentário" placeholder="Comentário" rows={2} maxLength={5000} value={comment} onChange={(event) => setComment(event.target.value)} onBlur={() => comment !== saved && save({ comment })} />
               <div className="form-actions">
                 {status !== 'accepted' && (
-                  <button className="button" onClick={() => attempt(decide(finding, { status: 'accepted', comment }))}>
+                  <button className="button" onClick={() => save({ status: 'accepted', comment })}>
                     Aceitar, é para corrigir
                   </button>
                 )}
                 {status !== 'ignored' && (
-                  <button className="button" onClick={() => attempt(decide(finding, { status: 'ignored', comment }))}>
+                  <button className="button" onClick={() => save({ status: 'ignored', comment })}>
                     Ignorar
                   </button>
                 )}
                 {status !== 'open' && (
-                  <button className="button" onClick={() => attempt(decide(finding, { status: 'open', comment }))}>
+                  <button className="button" onClick={() => save({ status: 'open', comment })}>
                     Reabrir
                   </button>
                 )}

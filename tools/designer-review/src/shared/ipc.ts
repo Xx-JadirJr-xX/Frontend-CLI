@@ -48,13 +48,18 @@ export interface DesignerReviewApi {
   deleteProject(id: string): Promise<void>;
   /** The board as a `data:` address. */
   boardPicture(id: string, boardId: string): Promise<string>;
-  decide(id: string, key: string, decision: Decision | null): Promise<Project>;
+  /** Changes only what is given. A finding that is open and has no comment is no longer kept. */
+  decide(id: string, screenId: string, key: string, change: Partial<Decision> & Pick<Decision, 'measured'>): Promise<Project>;
 
   /** Opens the application and follows what the user does. Resolves once it is open. */
   startRecording(id: string, screenId: string): Promise<void>;
-  stopRecording(): Promise<Step[]>;
-  /** The AI finds its way to what is described. */
-  navigate(id: string, screenId: string, goal: string, ai: AiChoice): Promise<Step[]>;
+  /**
+   * `keep` puts the steps in the screen that was being recorded, in place of the ones it had. null when
+   * there was nothing to keep.
+   */
+  stopRecording(keep: boolean): Promise<Project | null>;
+  /** The AI finds its way to what is described, and the steps are kept in the screen. */
+  navigate(id: string, screenId: string, goal: string, ai: AiChoice): Promise<Project>;
   /** Forgets what the application under review kept: sign-in, cart, preferences. */
   forgetSite(id: string): Promise<void>;
 
@@ -99,6 +104,6 @@ export type DesignerReviewEvent =
   /** What is being done. null when nothing is. `waits` when only the user can go on. */
   | { type: 'review-work'; work: { text: string; waits: boolean } | null }
   | { type: 'review-recorded'; steps: Step[] }
-  /** The user closed the window of the application. */
-  | { type: 'review-recording-closed' };
+  /** The user closed the window of the application. What was recorded is already kept, in the project given. */
+  | { type: 'review-recording-closed'; project: Project | null };
 

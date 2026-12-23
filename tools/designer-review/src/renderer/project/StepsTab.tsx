@@ -3,9 +3,9 @@ import { ConfirmDialog } from '@platform/renderer/ui/ConfirmDialog';
 import { ArrowDown, ArrowUp, Circle, Sparkles, Trash2, TriangleAlert } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import type { Locator, Project, Screen, Step, StepAction } from '@tool/shared/model';
-import { newId } from '@tool/shared/screens';
+import { ACTIONS, newId, stateOf } from '@tool/shared/screens';
 import { describeStep, KEY_NAMES, labelOf } from '@tool/shared/steps';
-import { changeScreen, changeScreens, finishRecording, openScreen, startRecording, useReview } from '../store';
+import { changeScreen, changeScreens, finishRecording, openScreen, searchSteps, startRecording, useReview } from '../store';
 import { toUrl } from '../url';
 import { AiPicker, useAi, useAiReady } from './AiPicker';
 
@@ -54,7 +54,7 @@ export function StepsTab({ project, screen }: { project: Project; screen: Screen
         <h2>No protótipo</h2>
         <p className="hint">O que fazer no protótipo antes de olhar, como abrir um menu.</p>
         <StepList steps={screen.referenceSteps} empty="Nenhum passo. A tela é vista como abre." onChange={(referenceSteps) => attempt(changeScreen(screen.id, { referenceSteps }))} />
-        <NewState screen={screen} />
+        <NewState screen={screen} isSite={project.reference.kind === 'site'} />
       </section>
       {replacing && (
         <ConfirmDialog title="Trocar os passos desta tela?" action="Trocar" onClose={() => setReplacing(null)} onConfirm={replacing}>
@@ -203,12 +203,7 @@ function AskForSteps({ project, screen, disabled, onAsk }: { project: Project; s
   const choice = useAi((state) => state.choice);
   const ready = useAiReady();
   const start = () =>
-    attempt(
-      window.app.navigate(project.id, screen.id, goal, choice).then(async (steps) => {
-        await changeScreen(screen.id, { steps });
-        setGoal('');
-      }),
-    );
+    attempt(searchSteps(project.id, screen.id, goal, choice).then(() => setGoal('')));
   return (
     <section>
       <h2>Pedir a uma IA</h2>
@@ -224,10 +219,8 @@ function AskForSteps({ project, screen, disabled, onAsk }: { project: Project; s
   );
 }
 
-const ACTIONS = { hover: 'Mouse em cima', focus: 'Com o foco', click: 'Depois do clique' } as const;
-
 /** Another screen, the same as this one but with something done on both sides: a menu open, or the mouse over a button. */
-function NewState({ screen }: { screen: Screen }) {
+function NewState({ screen, isSite }: { screen: Screen; isSite: boolean }) {
   const controls = useReview((state) => state.results[screen.id]?.result.controls) ?? [];
   const [action, setAction] = useState<keyof typeof ACTIONS>('hover');
   const [at, setAt] = useState('0');
@@ -236,10 +229,7 @@ function NewState({ screen }: { screen: Screen }) {
   const add = () => {
     const on: Locator | undefined = controls[Number(at)];
     if (!on) return;
-    const step = (): Step => ({ do: action, on, id: newId(), risky: false });
-    // In the application the same thing is found by its role and name. Its place is another.
-    const there = (): Step => ({ do: action, on: { ...on, path: '' }, id: newId(), risky: false });
-    const state: Screen = { ...screen, id: newId(), title: `${screen.title}: ${ACTIONS[action].toLowerCase()} em ${labelOf(on)}`.slice(0, 200), referenceSteps: [...screen.referenceSteps, step()], steps: [...screen.steps, there()] };
+    const state = stateOf(screen, action, on, isSite);
     attempt(changeScreens((all) => all.flatMap((item) => (item.id === screen.id ? [item, state] : [item]))).then(() => openScreen(state.id, 'steps')));
   };
   return (

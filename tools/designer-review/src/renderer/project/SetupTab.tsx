@@ -2,7 +2,7 @@ import { attempt } from '@platform/renderer/notices';
 import { ConfirmDialog } from '@platform/renderer/ui/ConfirmDialog';
 import { useState } from 'react';
 import type { Project, Screen } from '@tool/shared/model';
-import { isUntouched, newId } from '@tool/shared/screens';
+import { MAX_SIDE, isUntouched, newId } from '@tool/shared/screens';
 import { changeScreen, changeScreens, openScreen, useReview } from '../store';
 
 const PRESETS = [
@@ -99,9 +99,9 @@ function SizeField({ label, value, onChange }: { label: string; value: number; o
   const [typed, setTyped] = useState(String(value));
   const save = () => {
     const next = Math.round(Number(typed));
-    if (next >= 40 && next <= 20_000) {
+    if (next >= 1 && next <= MAX_SIDE) {
       if (next !== value) onChange(next);
     } else setTyped(String(value));
   };
-  return <input className="field size" type="number" min={40} max={20_000} aria-label={label} value={typed} onChange={(event) => setTyped(event.target.value)} onBlur={save} onKeyDown={(event) => event.key === 'Enter' && save()} />;
+  return <input className="field size" type="number" min={1} max={MAX_SIDE} aria-label={label} value={typed} onChange={(event) => setTyped(event.target.value)} onBlur={save} onKeyDown={(event) => event.key === 'Enter' && save()} />;
 }

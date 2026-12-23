@@ -30,8 +30,8 @@ export function NewReview() {
   const create = async (event: FormEvent) => {
     event.preventDefault();
     const [from, to] = [toUrl(referenceUrl), toUrl(target)];
-    if (source === 'url' ? !from : !choice) return setError(source === 'url' ? 'Escreva o endereço do protótipo.' : 'Escolha o protótipo.');
-    if (!to) return setError('Escreva o endereço da aplicação, como localhost:3000.');
+    if (source === 'url' ? !from : !choice) return setError(source === 'url' ? 'Escreva o endereço do protótipo, sem usuário e senha.' : 'Escolha o protótipo.');
+    if (!to) return setError('Escreva o endereço da aplicação, como localhost:3000, sem usuário e senha.');
     setError(null);
     try {
       const project = await window.app.createProject({ name: name.trim() || new URL(to).host, reference: source === 'url' ? { url: from! } : { choice: choice!.id }, target: to });

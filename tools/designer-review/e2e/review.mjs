@@ -92,6 +92,14 @@ try {
 
   // An area to leave out, drawn over the prototype.
   site.broken = true;
+  await compare();
+  await page.getByRole('radio', { name: /Abertos/ }).click();
+  // Leaving in the middle of a comment keeps it.
+  await finding('O espaço até').getByRole('button').first().click();
+  await page.getByLabel('Comentário').fill('Conferir com o time');
+  await page.keyboard.press('Alt+Home');
+  await page.getByRole('button', { name: /^Minha loja/ }).click();
+  await finding('O espaço até').getByText('Tem comentário').waitFor();
   await page.getByRole('button', { name: 'Ignorar uma área' }).click();
   const box = await page.locator('.sides .shot').first().boundingBox();
   await page.mouse.move(box.x + 2, box.y + 2);

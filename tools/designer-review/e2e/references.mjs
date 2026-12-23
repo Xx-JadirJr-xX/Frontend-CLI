@@ -78,6 +78,13 @@ try {
   assert.ok(seen.findings.length > 0 && seen.findings.every(({ property }) => property === 'visual'));
   site.broken = false;
   assert.deepEqual(sizes(await call('setScale', pictures.id, 'Lista.png', 1)), ['Lista 2560×1600']);
+  // Smaller than any window, and still there the next time the program is opened.
+  const icon = newFolder();
+  const drawn = await app.evaluate(({ nativeImage }) => nativeImage.createFromBitmap(Buffer.alloc(24 * 24 * 4, 255), { width: 24, height: 24 }).toPNG().toString('base64'));
+  writeFileSync(join(icon, 'Icone.png'), Buffer.from(drawn, 'base64'));
+  const small = await create(icon, `${site.address}/pedidos`);
+  assert.deepEqual(sizes((await call('openProject', small.id)).project), ['Icone 24×24']);
+  assert.equal((await last(small, small.screens[0])).error, null);
   console.log('ok imagens, com a escala da exportação');
 
   // The prototype is a stranger too.

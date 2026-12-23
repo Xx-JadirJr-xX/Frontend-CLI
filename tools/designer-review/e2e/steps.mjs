@@ -81,6 +81,28 @@ try {
   await shot('states');
   console.log('ok estados com clique, foco e mouse, nos dois lados');
 
+  // The shortcut does what the page says: without testing the links, nothing is clicked.
+  await page.getByLabel('Testar as ligações entre telas').uncheck();
+  const visited = site.visits();
+  await page.keyboard.press('Shift+F5');
+  await page.locator('.work-bar').waitFor();
+  await page.locator('.work-bar').waitFor({ state: 'detached' });
+  assert.equal(site.visits() - visited, 4);
+
+  // Going away does not lose what is being recorded.
+  await page.locator('.screen-row').first().click();
+  await page.getByRole('tab', { name: 'Passos' }).click();
+  const other = await siteWindow(() => page.getByRole('button', { name: 'Gravar navegando' }).click());
+  await page.getByRole('heading', { name: 'Gravando' }).waitFor();
+  await other.getByRole('button', { name: 'Conta' }).click();
+  await page.locator('.steps li').waitFor();
+  await page.keyboard.press('Alt+Home');
+  await page.getByRole('button', { name: /^Loja/ }).waitFor();
+  await other.close();
+  await page.getByText('os passos até ali foram guardados').waitFor();
+  assert.deepEqual((await call('openProject', project.id)).project.screens[0].steps.map((step) => step.on.name), ['Conta']);
+  console.log('ok gravação guardada mesmo depois de sair da revisão');
+
   // A step that no longer works says which one, and nothing is left open.
   const [first] = (await call('openProject', project.id)).project.screens;
   const gone = { do: 'click', id: 'x', risky: false, on: { role: 'button', name: 'Sumiu', text: 'Sumiu', path: 'main > button', x: 1, y: 1 } };
