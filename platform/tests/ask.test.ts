@@ -54,6 +54,14 @@ describe('uma pergunta', () => {
     const gone = setup((emit) => emit({ type: 'closed', error: 'caiu' }));
     await expect(ask(gone.provider, { cwd: '.', prompt: 'x' })).rejects.toThrow('caiu');
 
+    // Given up on while the CLI was still starting.
+    const starting = setup(() => {});
+    const early = new AbortController();
+    vi.mocked(starting.provider.start).mockImplementation(async () => (early.abort(new Error('desistiu')), starting.session));
+    await expect(ask(starting.provider, { cwd: '.', prompt: 'x', signal: early.signal })).rejects.toThrow('desistiu');
+    expect(starting.session.send).not.toHaveBeenCalled();
+    expect(starting.session.close).toHaveBeenCalled();
+
     const slow = setup(() => {});
     const control = new AbortController();
     const waiting = ask(slow.provider, { cwd: '.', prompt: 'x', signal: control.signal });

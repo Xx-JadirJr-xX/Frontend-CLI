@@ -59,10 +59,10 @@ export class Installer {
   }
 
   /** Removes what an update or an interruption left behind. Not what is still in use, which Windows refuses to remove. */
-  async tidy(isRunning: (id: string) => boolean): Promise<void> {
+  async tidy(isBusy: (id: string) => boolean, isArriving: (name: string) => boolean = () => false): Promise<void> {
     for (const entry of await readdir(this.folder, { withFileTypes: true }).catch(() => [])) {
-      if (/\.(download|partial)$/.test(entry.name)) await rm(join(this.folder, entry.name), { recursive: true, force: true }).catch(() => {});
-      if (!entry.isDirectory() || isRunning(entry.name)) continue;
+      if (/\.(download|partial)$/.test(entry.name) && !isArriving(entry.name)) await rm(join(this.folder, entry.name), { recursive: true, force: true }).catch(() => {});
+      if (!entry.isDirectory() || isBusy(entry.name)) continue;
       const current = await this.find(entry.name);
       const old = (await this.versions(entry.name)).filter((item) => current && compareVersions(item, current.version) < 0);
       for (const item of old) await rm(join(this.folder, entry.name, item), { recursive: true, force: true }).catch(() => {});

@@ -11,6 +11,7 @@ import { z } from 'zod';
 import { WORKSTATION_CHANNELS, type ToolList, type ToolState, type WorkstationApi, type WorkstationEvent } from '@tool/shared/ipc';
 import { catalogAddress, CatalogClient } from './catalog';
 import { Installer } from './installer';
+import { Runtime } from './runtime';
 
 const known = z.enum(TOOL_IDS);
 const LOOK_EVERY = 1500;
@@ -27,7 +28,10 @@ export function startTools({ root, broadcast, register }: AppHost): RunningApp {
   const catalog = new CatalogClient(catalogAddress(app.commandLine.getSwitchValue(CATALOG_SWITCH)), join(root, 'tools', 'catalog.json'));
   const installer = new Installer(root);
   const downloads = new Map<ToolId, { progress: number; abort: AbortController }>();
+  const runtime = new Runtime(root, app.getVersion());
   const isRunning = (id: string) => id in readRunning(root);
+  /** What an update left behind, except what is on its way now. */
+  const tidy = () => installer.tidy((id) => isRunning(id) || downloads.has(id as ToolId), (name) => [...downloads.keys()].some((id) => name.startsWith(`${id}-`)));
 
   const list = async (): Promise<ToolList> => {
     const running = readRunning(root);
@@ -93,7 +97,9 @@ export function startTools({ root, broadcast, register }: AppHost): RunningApp {
         downloads.delete(id);
         await tell();
       }
-      void installer.tidy(isRunning);
+      void tidy();
+      // Ready by the time the user opens it.
+      void runtime.find().catch(() => {});
     },
     async cancelInstall(value) {
       downloads.get(known.parse(value))?.abort.abort();
@@ -107,10 +113,11 @@ export function startTools({ root, broadcast, register }: AppHost): RunningApp {
     async openTool(value) {
       const id = known.parse(value);
       if (!localTool(id) && !(await installer.find(id))) throw new Error('Esta ferramenta não está instalada.');
-      openTool(id);
+      openTool(id, await runtime.find());
     },
   });
-  void installer.tidy(isRunning);
+  void tidy();
+  void runtime.tidy();
   void catalog.refresh().then(tell);
 
   return {

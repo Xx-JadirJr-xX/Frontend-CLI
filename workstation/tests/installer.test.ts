@@ -9,6 +9,7 @@ import { ZipFile } from 'yazl';
 import { RUNTIME, type ToolPackage } from '@platform/shared/package';
 import { catalogAddress, newest, readCatalog } from '@tool/main/catalog';
 import { Installer } from '@tool/main/installer';
+import { Runtime } from '@tool/main/runtime';
 import { unpack } from '@tool/main/unpack';
 
 let root: string;
@@ -58,6 +59,9 @@ describe('instalação', () => {
     await installer.tidy(() => true);
     expect(readdirSync(join(root, 'tools', 'video')).sort()).toEqual(['0.10.0', '0.9.0']);
     writeFileSync(join(root, 'tools', 'video-1.0.0.download'), 'resto');
+    // Another tool may be arriving meanwhile.
+    await installer.tidy(() => false, (name) => name.startsWith('video-'));
+    expect(readdirSync(join(root, 'tools')).sort()).toEqual(['video', 'video-1.0.0.download']);
     await installer.tidy(() => false);
     expect(readdirSync(join(root, 'tools'))).toEqual(['video']);
     expect(readdirSync(join(root, 'tools', 'video'))).toEqual(['0.10.0']);
@@ -119,5 +123,31 @@ describe('catálogo', () => {
     expect(() => read({ ...item, id: '../fora' })).toThrow();
     expect(() => read({ ...item, version: '1.0' })).toThrow();
     expect(() => catalogAddress('https://exemplo.com/catalog.json')).toThrow('deste computador');
+  });
+});
+
+describe('motor das ferramentas', () => {
+  it('a versão portátil guarda uma cópia de si, uma vez', async () => {
+    const temporary = join(root, 'temp');
+    mkdirSync(join(temporary, 'resources'), { recursive: true });
+    writeFileSync(join(temporary, 'Dev Workstation.exe'), 'programa');
+    writeFileSync(join(temporary, 'resources', 'app.asar'), 'app');
+    const executable = join(temporary, 'Dev Workstation.exe');
+    // The installed version already stays where it is.
+    expect(await new Runtime(root, '0.3.0', executable, false).find()).toBe(executable);
+    expect(existsSync(join(root, 'runtime'))).toBe(false);
+
+    const runtime = new Runtime(root, '0.3.0', executable, true);
+    const [one, other] = await Promise.all([runtime.find(), runtime.find()]);
+    expect(one).toBe(join(root, 'runtime', '0.3.0', 'Dev Workstation.exe'));
+    expect(other).toBe(one);
+    // The temporary folder goes away when the workstation closes.
+    rmSync(temporary, { recursive: true });
+    expect(readFileSync(join(root, 'runtime', '0.3.0', 'resources', 'app.asar'), 'utf8')).toBe('app');
+    expect(await new Runtime(root, '0.3.0', executable, true).find()).toBe(one);
+
+    mkdirSync(join(root, 'runtime', '0.2.9'));
+    await new Runtime(root, '0.3.0', executable, true).tidy();
+    expect(readdirSync(join(root, 'runtime'))).toEqual(['0.3.0']);
   });
 });

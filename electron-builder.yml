@@ -24,4 +24,6 @@ nsis:
   installerLanguages: pt_BR
   artifactName: Dev-Workstation-${version}-instalador.${ext}
 portable:
+  # A folder of its own each time it opens. A shared one would be emptied under a workstation that is already open.
+  unpackDirName: false
   artifactName: Dev-Workstation-${version}-portatil.${ext}

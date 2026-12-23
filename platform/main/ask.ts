@@ -58,6 +58,8 @@ export async function ask(provider: AgentProvider, { cwd, prompt, attachments = 
   const stop = () => reject(signal!.reason);
   signal?.addEventListener('abort', stop, { once: true });
   try {
+    // It may have been given up on while the session was starting.
+    signal?.throwIfAborted();
     await session.send(prompt, attachments);
     await promise;
     if (!text() && failure) throw new Error(failure);

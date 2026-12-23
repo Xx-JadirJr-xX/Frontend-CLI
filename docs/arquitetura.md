@@ -17,6 +17,8 @@ tools/<ferramenta>/  uma pasta para cada ferramenta, com tudo que é só dela
 
 O pacote não traz um Electron próprio, que tem mais de 100 MB. O executável da workstation serve de motor para todas: `Dev Workstation.exe --tool=ia-desktop`. A partir daí, quem manda é o código da ferramenta. Vantagens: downloads pequenos, um programa só para o TI liberar, e uma ferramenta que trava não derruba as outras nem a workstation.
 
+A versão portátil se extrai em uma pasta temporária, apagada quando ela fecha. Por isso ela guarda uma cópia de si em `runtime`, na primeira ferramenta baixada, e é essa cópia que abre as ferramentas.
+
 O custo é uma dependência: um pacote feito para o Electron 45 só abre em uma workstation com o Electron 45. Esse número é o `RUNTIME`, em `platform/shared/package.ts`. O catálogo guarda pacotes de todos os motores, e cada workstation só oferece os que consegue abrir.
 
 ## Regras do código
@@ -59,6 +61,7 @@ Tudo fica em `%APPDATA%\Dev Workstation`:
 | `common.db` | Pastas confiáveis e recentes |
 | `tools\<ferramenta>\<versão>` | Os programas instalados |
 | `data\<ferramenta>` | Os dados de cada uma. Desinstalar não os apaga |
+| `runtime\<versão>` | Só na versão portátil: o motor das ferramentas |
 | `running` | Quais estão abertas e o que estão fazendo |
 
 O IA Desktop de quem já o usava continua com os dados onde estavam. Eles não são movidos, porque o Git guarda o caminho completo de cada cópia de projeto.

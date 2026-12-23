@@ -10,14 +10,18 @@ function program(): string[] {
   return [basename(dirname(folder)) === 'tools' ? join(folder, '..', '..', 'workstation') : folder];
 }
 
-function start(args: string[]): void {
+/** What is only of this process: the page being developed, and the temporary place of the portable version. */
+const OWN = /^(?:ELECTRON_RENDERER_URL|PORTABLE_EXECUTABLE_\w+)$/i;
+
+function start(args: string[], executable = process.execPath): void {
   const passed = [ROOT_SWITCH, CATALOG_SWITCH].flatMap((name) => (app.commandLine.hasSwitch(name) ? [`--${name}=${app.commandLine.getSwitchValue(name)}`] : []));
   // Independent of this one: closing the workstation leaves the tools open, and the other way around.
-  spawn(process.execPath, [...program(), ...args, ...passed], { detached: true, stdio: 'ignore', windowsHide: false }).unref();
+  const env = Object.fromEntries(Object.entries(process.env).filter(([name]) => !OWN.test(name)));
+  spawn(executable, [...program(), ...args, ...passed], { env, detached: true, stdio: 'ignore', windowsHide: false }).unref();
 }
 
 /** Opens the workstation, or brings it to the front. */
 export const openWorkstation = () => start([]);
 
-/** Opens a tool in a process of its own, or brings it to the front. */
-export const openTool = (id: string) => start([`--tool=${id}`]);
+/** Opens a tool in a process of its own, or brings it to the front. `executable` is a workstation, not always this one. */
+export const openTool = (id: string, executable?: string) => start([`--tool=${id}`], executable);

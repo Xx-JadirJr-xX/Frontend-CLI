@@ -36,5 +36,6 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - run: node scripts/install-tools.mjs "$env:TOOL"
       - run: npm run check -- "$env:TOOL"
+      - run: npm run e2e -- "$env:TOOL"
       - run: npm run pack -- "$env:TOOL"
       - run: node scripts/publish.mjs "$env:TOOL"
