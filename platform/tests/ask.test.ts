@@ -24,7 +24,7 @@ describe('uma pergunta', () => {
     });
     const seen: string[] = [];
     const answer = await ask(provider, { cwd: 'C:\\vazia', prompt: 'Cor?', settings: { model: 'm' }, onText: (text) => seen.push(text) });
-    expect(answer).toMatchObject({ text: 'Azul claro', usage });
+    expect(answer).toMatchObject({ text: 'Azul claro', usage, error: null });
     expect(seen).toEqual(['Azul', 'Azul claro']);
     // Only reads, unless it is told otherwise.
     expect(options().settings).toEqual({ model: 'm', effort: null, permission: 'plan' });
@@ -51,6 +51,15 @@ describe('uma pergunta', () => {
       emit({ type: 'turn-ended' });
     });
     await expect(ask(failed.provider, { cwd: '.', prompt: 'x' })).rejects.toThrow('Limite atingido');
+
+    // What had already arrived is kept, and said not to be all of it.
+    const cut = setup((emit) => {
+      emit({ type: 'text', id: 'a', delta: 'Metade' });
+      emit({ type: 'item', item: { kind: 'notice', id: 'n', tone: 'error', text: 'Limite atingido' } });
+      emit({ type: 'turn-ended' });
+    });
+    expect(await ask(cut.provider, { cwd: '.', prompt: 'x' })).toMatchObject({ text: 'Metade', error: 'Limite atingido' });
+
     const gone = setup((emit) => emit({ type: 'closed', error: 'caiu' }));
     await expect(ask(gone.provider, { cwd: '.', prompt: 'x' })).rejects.toThrow('caiu');
 

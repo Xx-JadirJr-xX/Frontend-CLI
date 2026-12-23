@@ -17,6 +17,8 @@ export interface Answer {
   usage: TokenUsage | null;
   /** How long it took, in milliseconds. */
   took: number;
+  /** Why the text stops short, when the agent failed after it had begun to answer. */
+  error: string | null;
 }
 
 /**
@@ -63,7 +65,7 @@ export async function ask(provider: AgentProvider, { cwd, prompt, attachments = 
     await session.send(prompt, attachments);
     await promise;
     if (!text() && failure) throw new Error(failure);
-    return { text: text(), usage, took: Date.now() - started };
+    return { text: text(), usage, took: Date.now() - started, error: failure };
   } finally {
     signal?.removeEventListener('abort', stop);
     if (signal?.aborted) await session.interrupt().catch(() => {});
