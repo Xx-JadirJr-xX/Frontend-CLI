@@ -30,11 +30,13 @@ Compilação, sem alterações: ${SOURCE.url}
 SHA-256 do arquivo:         ${SOURCE.sha256}
 
 Código-fonte correspondente, de graça e para qualquer pessoa:
+  Cópia guardada por nós, com as bibliotecas:
+                     https://github.com/Xx-JadirJr-xX/Frontend-CLI/releases/tag/ffmpeg-9.1-codigo-fonte
   FFmpeg ${VERSION}: https://ffmpeg.org/releases/ffmpeg-${VERSION}.tar.xz
                      https://github.com/FFmpeg/FFmpeg/commit/74e4393595
   Bibliotecas incluídas e as versões delas: README.txt, nesta pasta
   x264:              https://code.videolan.org/videolan/x264
-  x265:              https://bitbucket.org/multicoreware/x265_git
+  x265:              https://github.com/Multicorewareinc/x265
   Como foi compilado: a configuração aparece com "ffmpeg -version"
                       https://www.gyan.dev/ffmpeg/builds/
 `;

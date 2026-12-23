@@ -5,19 +5,20 @@ A estação de trabalho do desenvolvedor, para Windows. Você instala um program
 | Ferramenta | O que faz | Situação |
 |---|---|---|
 | [IA Desktop](tools/ia-desktop/README.md) | Claude Code e Codex trabalhando nos seus projetos, com editor, terminal e Git | Pronta |
-| [Designer Review](tools/designer-review/README.md) | Compara a aplicação de verdade com o protótipo e aponta o que ficou diferente | Em desenvolvimento |
-| [Vídeo](tools/video/README.md) | Corte, edição e conversão de vídeos | Em desenvolvimento |
-| [Imagem](tools/image/README.md) | Edição e conversão de imagens | Em desenvolvimento |
-| [AI Compare](tools/ai-compare/README.md) | O mesmo pedido em vários modelos, com os resultados lado a lado | Em desenvolvimento |
-| [AI Test Generator](tools/ai-test-generator/README.md) | Cenários de teste gerados a partir do seu projeto | Em desenvolvimento |
-| [SVG e ícones](tools/svg-icons/README.md) | Criação de SVGs e de ícones nos tamanhos que cada sistema pede | Em desenvolvimento |
+| [Designer Review](tools/designer-review/README.md) | Compara a aplicação de verdade com o protótipo e aponta o que ficou diferente | Primeira versão |
+| [Vídeo](tools/video/README.md) | Corte, edição e conversão de vídeos | Primeira versão |
+| [Imagem](tools/image/README.md) | Edição e conversão de imagens | Primeira versão |
+| [AI Compare](tools/ai-compare/README.md) | O mesmo pedido em vários modelos, com os resultados lado a lado | Primeira versão |
+| [AI Test Generator](tools/ai-test-generator/README.md) | Cenários de teste gerados a partir do seu projeto | Primeira versão |
+| [SVG e ícones](tools/svg-icons/README.md) | Criação de SVGs e de ícones nos tamanhos que cada sistema pede | Primeira versão |
 
-> A versão 0.2.0, publicada, ainda traz o IA Desktop embutido. A central que baixa ferramentas chega na 0.3.0.
+> A partir da 0.3.0 o programa é a central, e cada ferramenta é baixada por ela. A 0.2.0 trazia só o IA Desktop, embutido.
 
 ## Baixar e testar
 
 1. Abra a página de [versões](https://github.com/Xx-JadirJr-xX/Frontend-CLI/releases) e baixe o arquivo `portatil`, que roda sem instalar, ou o `instalador`. Não é preciso ter conta no GitHub.
 2. Abra o programa. Ele não é assinado, então o Windows pode mostrar um aviso: **Mais informações → Executar assim mesmo**.
+3. Na central, clique em **Baixar** na ferramenta que quiser usar.
 
 O build mais recente, ainda sem versão publicada, fica nos [builds aprovados da `main`](https://github.com/Xx-JadirJr-xX/Frontend-CLI/actions/workflows/build.yml?query=branch%3Amain+is%3Asuccess), em **Artifacts**. Esse download exige login.
 

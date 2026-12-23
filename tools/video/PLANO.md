@@ -38,7 +38,7 @@ Várias trilhas, transições, legendas automáticas, gravação de tela, forma 
 - **gyan.dev, e não BtbN.** Os dois são [indicados pelo próprio FFmpeg](https://ffmpeg.org/download.html#build-windows). O gyan.dev publica [versões numeradas no GitHub](https://github.com/GyanD/codexffmpeg/releases), que continuam lá desde a 4. O BtbN [apaga as compilações diárias em 14 dias e as mensais em 2 anos](https://github.com/BtbN/FFmpeg-Builds#release-retention-policy), e um build antigo da ferramenta deixaria de funcionar.
 - **Patentes.** H.264, H.265 e AAC têm patentes em alguns países. O FFmpeg [avisa que não dá garantia sobre isso](https://ffmpeg.org/legal.html). Para uso interno e gratuito o risco é baixo. Antes de vender o programa, vale consultar um advogado.
 
-Antes de publicar para mais gente, é mais seguro guardar uma cópia do código-fonte do FFmpeg e das bibliotecas junto da versão publicada, para não depender dos outros endereços.
+Uma cópia do código-fonte do FFmpeg e das bibliotecas que ele traz fica em [uma versão à parte](https://github.com/Xx-JadirJr-xX/Frontend-CLI/releases/tag/ffmpeg-9.1-codigo-fonte), para não depender dos outros endereços. Trocar o FFmpeg pede uma cópia nova.
 
 **Como chega ao pacote:** `scripts/ffmpeg.mjs` baixa a versão fixa, confere o SHA-256 e preenche a pasta `ffmpeg`, fora do Git. Ele roda sozinho no `npm install` da ferramenta e antes de cada build. Sem o FFmpeg o build para com uma mensagem clara.
 
