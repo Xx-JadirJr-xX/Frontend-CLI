@@ -30,7 +30,7 @@ export class ReferenceView {
   /** Opens a board and waits for it to be drawn. */
   async open(board: Board, size: Size): Promise<WebPage> {
     const allows = (url: string) => (this.served ? url.startsWith(`${SCHEME}:`) || url.startsWith('data:text/html') : isSite(url));
-    const page = await WebPage.open({ session: this.session, size, allows, signal: this.signal });
+    const page = await WebPage.open({ session: this.session, size, scale: board.kind === 'image' ? board.scale : 1, allows, signal: this.signal });
     try {
       if (board.kind === 'image') {
         const { width, height } = board;

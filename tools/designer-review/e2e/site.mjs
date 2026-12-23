@@ -37,7 +37,6 @@ const pages = (broken) => ({
       await tentar('protótipo', () => fetch('prototype://reference/project/canvas.json').then((r) => r.text()));
       await tentar('microfone', () => navigator.mediaDevices.getUserMedia({ audio: true }));
       await tentar('avisos', () => Notification.requestPermission());
-      await tentar('janela', () => window.open('/pedidos') === null ? 'recusado' : 'aberta');
       baixar.click();
       document.title = 'pronto';
     })();

@@ -7,6 +7,7 @@ import type { AppHost, RunningApp } from '@platform/main/app/run';
 import type { Attachment } from '@platform/shared/session';
 import { DESIGNER_REVIEW_CHANNELS, type AiChoice, type DesignerReviewApi, type DesignerReviewEvent } from '@tool/shared/ipc';
 import type { Board, Project, Reference, Screen, ScreenResult, Step } from '@tool/shared/model';
+import { newId, screenFor, windowHeight } from '@tool/shared/screens';
 import { addStep, describeStep } from '@tool/shared/steps';
 import { judge } from './ai/judge';
 import { navigate } from './ai/navigate';
@@ -23,11 +24,6 @@ import { Store } from './store';
 import { openSite, type Target } from './target';
 import * as valid from './validation';
 
-/** How tall a window usually is. A page longer than that scrolls. */
-const windowHeight = ({ width, height, scrolls }: Board) => (scrolls ? Math.min(height, width < 600 ? 844 : width < 1000 ? 1024 : 900) : height);
-const newId = () => randomUUID().slice(0, 8);
-
-const screenOf = (board: Board, url: string): Screen => ({ id: newId(), title: (board.title || board.id).slice(0, 200), boardId: board.id, width: board.width, height: windowHeight(board), referenceSteps: [], url, steps: [], ignored: [] });
 const siteBoard = (url: string): Board => ({ id: url, title: new URL(url).pathname === '/' ? new URL(url).host : decodeURIComponent(new URL(url).pathname), page: null, kind: 'page', scrolls: true, scale: 1, ...PAGE_SIZE });
 
 /** What is being done. One thing at a time: the windows, the AI and the user cannot be shared. */
@@ -114,8 +110,10 @@ export function startDesignerReview({ register, broadcast, data, window, provide
   }
 
   async function openTarget(project: Project, screen: Screen, signal: AbortSignal, visible = false): Promise<Target> {
+    const board = project.reference.boards.find(({ id }) => id === screen.boardId);
     return openSite(siteSession(project.id), screen, {
       signal,
+      scale: board?.scale ?? 1,
       ...(visible && {
         visible: {
           title: `${project.name}: aplicação`,
@@ -187,7 +185,7 @@ export function startDesignerReview({ register, broadcast, data, window, provide
             name,
             reference: { ...reading, source, online: false, readAt: now },
             target: { kind: 'site', url: target },
-            screens: reading.boards.map((board) => screenOf(board, target)),
+            screens: reading.boards.map((board) => screenFor(board, target)),
             decisions: {},
             createdAt: now,
             updatedAt: now,
@@ -229,7 +227,7 @@ export function startDesignerReview({ register, broadcast, data, window, provide
             return {
               ...project,
               reference: { ...project.reference, ...reading, boards, readAt: Date.now() },
-              screens: [...screens, ...boards.filter((board) => !known.has(board.id)).map((board) => screenOf(board, project.target.url))],
+              screens: [...screens, ...boards.filter((board) => !known.has(board.id)).map((board) => screenFor(board, project.target.url))],
             };
           });
         } finally {
@@ -257,7 +255,7 @@ export function startDesignerReview({ register, broadcast, data, window, provide
         if (project.reference.kind !== 'site') throw new Error('Só quando o protótipo é um site.');
         if (project.reference.boards.some((board) => board.id === url)) throw new Error('Este endereço já está na lista.');
         const board = siteBoard(url);
-        return { ...project, reference: { ...project.reference, boards: [...project.reference.boards, board] }, screens: [...project.screens, screenOf(board, project.target.url)] };
+        return { ...project, reference: { ...project.reference, boards: [...project.reference.boards, board] }, screens: [...project.screens, screenFor(board, project.target.url)] };
       });
     },
 

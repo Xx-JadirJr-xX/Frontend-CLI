@@ -1,4 +1,4 @@
-import { BrowserWindow, screen, type Session } from 'electron';
+import { BrowserWindow, nativeImage, screen, type Session } from 'electron';
 import { z } from 'zod';
 import type { Look } from '@tool/shared/look';
 import type { Locator, Size, Step, StepAction } from '@tool/shared/model';
@@ -21,6 +21,11 @@ export interface Capture {
 export interface PageOptions {
   session: Session;
   size: Size;
+  /**
+   * How many pixels are drawn for each one of the screen. The capture always comes back in the size of
+   * the screen, but letters made smaller are smoother than letters drawn small, so both sides use the same.
+   */
+  scale?: number;
   /** A window for the user, in place of one that nobody sees. */
   visible?: { title: string; onClosed: () => void };
   /** Follows what the user does. */
@@ -127,7 +132,7 @@ export class WebPage {
   }
 
   private async exactSize(): Promise<void> {
-    await this.send('Emulation.setDeviceMetricsOverride', { ...this.options.size, deviceScaleFactor: 1, mobile: false });
+    await this.send('Emulation.setDeviceMetricsOverride', { ...this.options.size, deviceScaleFactor: this.options.scale ?? 1, mobile: false });
     await this.send('Emulation.setScrollbarsHidden', { hidden: true });
   }
 
@@ -315,7 +320,9 @@ export class WebPage {
       if (!quiet) notes.push('A página não parou de mudar. O que se mexe pode aparecer como diferença.');
       if (full) notes.push('A página tem elementos demais, e só os primeiros foram medidos.');
       if (size.height > MAX_HEIGHT) notes.push(`A página é mais alta que ${MAX_HEIGHT} px, e só o começo entrou na imagem.`);
-      return { png: Buffer.from(data, 'base64'), size: { width: this.options.size.width, height }, looks, notes };
+      const drawn = { width: this.options.size.width, height };
+      const png = Buffer.from(data, 'base64');
+      return { png: (this.options.scale ?? 1) === 1 ? png : nativeImage.createFromBuffer(png).resize({ ...drawn, quality: 'best' }).toPNG(), size: drawn, looks, notes };
     } finally {
       await webContents.removeInsertedCSS(css).catch(() => {});
       if (this.options.visible) await this.fitWindow().catch(() => {});
