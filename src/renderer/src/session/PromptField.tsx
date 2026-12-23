@@ -17,6 +17,8 @@ interface Props {
   placeholder: string;
   rows: number;
   disabled?: boolean;
+  /** False for the one of two conversations that the user is not in. */
+  autoFocus?: boolean;
   field?: RefObject<HTMLTextAreaElement | null>;
   onSubmit: () => void;
   onEscape?: () => void;
@@ -27,7 +29,7 @@ interface Props {
 const NONE: never[] = [];
 
 /** Where messages are written, in a new conversation and in one under way. */
-export function PromptField({ draft, cwd, provider, committedOnly = false, label, placeholder, rows, disabled, field: given, onSubmit, onEscape, children }: Props) {
+export function PromptField({ draft, cwd, provider, committedOnly = false, label, placeholder, rows, disabled, autoFocus = true, field: given, onSubmit, onEscape, children }: Props) {
   const text = useApp((state) => state.drafts[draft] ?? '');
   const attachments = useApp((state) => state.attachments[draft] ?? NONE);
   const { setDraft, addAttachments, removeAttachment, attempt } = useApp.getState();
@@ -71,7 +73,7 @@ export function PromptField({ draft, cwd, provider, committedOnly = false, label
       <AttachmentList attachments={attachments} onRemove={(id) => removeAttachment(draft, id)} />
       <textarea
         ref={field}
-        autoFocus
+        autoFocus={autoFocus}
         rows={rows}
         aria-label={label}
         placeholder={placeholder}
@@ -80,9 +82,9 @@ export function PromptField({ draft, cwd, provider, committedOnly = false, label
         onChange={(event) => setDraft(draft, event.target.value)}
         role="combobox"
         aria-expanded={completion.open}
-        aria-controls="completions"
+        aria-controls={completion.id}
         aria-autocomplete="list"
-        aria-activedescendant={completion.open ? `completion-${completion.active}` : undefined}
+        aria-activedescendant={completion.open ? `${completion.id}-${completion.active}` : undefined}
         onSelect={completion.onSelect}
         onPaste={onPaste}
         onKeyDown={onKeyDown}

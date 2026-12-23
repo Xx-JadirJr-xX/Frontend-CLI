@@ -197,6 +197,10 @@ b[data-provider] {
   background: var(--bg);
 }
 
+.project li[data-beside] {
+  background: var(--bg);
+}
+
 .project li[data-active] {
   background: var(--accent-soft);
 }

@@ -7,7 +7,7 @@ import { PromptField } from './PromptField';
 import { SettingsFields } from './SettingsFields';
 import { useModels } from './useModels';
 
-export function Composer({ session }: { session: SessionSnapshot }) {
+export function Composer({ session, focused }: { session: SessionSnapshot; focused: boolean }) {
   const [error, setError] = useState<string | null>(null);
   const models = useModels(session.provider);
   const { id, running } = session;
@@ -52,6 +52,7 @@ export function Composer({ session }: { session: SessionSnapshot }) {
         placeholder={lost ? 'Conversa encerrada' : running ? 'Acrescente uma instrução' : 'Continue a conversa'}
         rows={2}
         disabled={lost}
+        autoFocus={focused}
         onSubmit={() => void send()}
         onEscape={() => running && stop()}
       >

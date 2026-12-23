@@ -29,7 +29,7 @@ function closeFocusedFile(cwd: string): boolean {
 
 /** Everything that can be done from the keyboard, for what is on the screen now. */
 export function useCommands(): Command[] {
-  const { view, sessions, projects, show, closeSession, updateSettings, attempt } = useApp();
+  const { view, sessions, projects, pair, show, showBeside, closeSide, closeSession, updateSettings, attempt } = useApp();
   const { toggle, openTab } = useLayout();
   const openPalette = usePalette((state) => state.open);
 
@@ -51,6 +51,8 @@ export function useCommands(): Command[] {
       { id: 'next', title: 'Próxima conversa', shortcut: 'Ctrl+Tab', everywhere: true, run: () => step(1) },
       { id: 'previous', title: 'Conversa anterior', shortcut: 'Ctrl+Shift+Tab', everywhere: true, run: () => step(-1) },
       current !== undefined && { id: 'close', title: 'Fechar esta conversa ou o arquivo em edição', shortcut: 'Ctrl+W', run: () => (closeFocusedFile(current.cwd) ? undefined : attempt(closeSession(current.id))) },
+      current !== undefined && pair?.includes(current.id) === true && { id: 'unsplit', title: 'Desfazer a divisão da tela', run: () => closeSide(pair.find((id) => id !== current.id)!) },
+      current !== undefined && pair?.includes(current.id) === true && { id: 'other-side', title: 'Ir para a outra conversa na tela', shortcut: 'Ctrl+Alt+S', run: () => show({ screen: 'session', id: pair.find((id) => id !== current.id)! }) },
       current?.running === true && { id: 'stop', title: 'Parar a resposta', run: () => attempt(window.app.interruptSession(current.id)) },
       { id: 'sidebar', title: 'Mostrar ou esconder a barra lateral', shortcut: 'Ctrl+B', run: () => toggle('sidebar') },
       current !== undefined && { id: 'panel', title: 'Mostrar ou esconder o painel do projeto', shortcut: 'Ctrl+J', run: () => toggle('panel') },
@@ -72,8 +74,13 @@ export function useCommands(): Command[] {
         title: `Ir para: ${session.title} (${PROVIDERS[session.provider].name})`,
         run: () => show({ screen: 'session', id: session.id }),
       })),
+      ...(current ? order.filter(({ id }) => id !== current.id) : []).map((session): Command => ({
+        id: `beside-${session.id}`,
+        title: `Abrir ao lado: ${session.title} (${PROVIDERS[session.provider].name})`,
+        run: () => showBeside(session.id),
+      })),
       ...groups.map(({ path }): Command => ({ id: `git-${path}`, title: `Git: ${folderName(path)}`, run: () => show({ screen: 'git', cwd: path }) })),
     ];
     return commands.filter((command) => command !== false);
-  }, [view, sessions, projects, show, closeSession, updateSettings, attempt, toggle, openTab, openPalette]);
+  }, [view, sessions, projects, pair, show, showBeside, closeSide, closeSession, updateSettings, attempt, toggle, openTab, openPalette]);
 }

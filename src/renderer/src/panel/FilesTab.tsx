@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { SessionSnapshot } from '@shared/session';
 import type { DirectoryEntry } from '@shared/workspace';
 import { checkDisk, close, filesOf, mount, openFile, reportSave, selectedLines, settle, show, useEditor, type OpenFile } from '../editor/documents';
+import { focusComposer } from '../session/focus';
 import { useApp } from '../store';
 import { ConfirmDialog } from '../ui/ConfirmDialog';
 import { errorText } from '../ui/format';
@@ -70,7 +71,7 @@ function Editor({ file, sessionId }: { file: OpenFile; sessionId: string }) {
     const selection = selectedLines();
     const place = !selection ? `Em ${path}: ` : selection.from === selection.to ? `Em ${path}, linha ${selection.from}: ` : `Em ${path}, linhas ${selection.from} a ${selection.to}: `;
     setDraft(sessionId, (draft) => [draft.trimEnd(), place].filter(Boolean).join('\n'));
-    document.querySelector<HTMLTextAreaElement>('.composer textarea')?.focus();
+    focusComposer();
   };
   return (
     <div

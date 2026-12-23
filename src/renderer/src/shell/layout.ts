@@ -8,6 +8,9 @@ interface Layout {
   sidebar: boolean;
   panel: boolean;
   tab: PanelTab;
+  /** The panel was closed to make room for a second conversation, and comes back after it. */
+  makingRoom: boolean;
+  setSplit: (split: boolean) => void;
   /** Also opens the panel. Asking for the tab that is showing closes it. */
   openTab: (tab: PanelTab) => void;
   toggle: (area: 'sidebar' | 'panel') => void;
@@ -30,6 +33,11 @@ export const useLayout = create<Layout>()((set, get) => ({
   sidebar: true,
   panel: true,
   tab: 'changes',
+  makingRoom: false,
+  setSplit(split) {
+    if (split && get().panel) set({ panel: false, makingRoom: true });
+    else if (!split && get().makingRoom) set({ panel: true, makingRoom: false });
+  },
   openTab(tab) {
     const showing = get().panel && get().tab === tab;
     set({ tab });
@@ -37,8 +45,9 @@ export const useLayout = create<Layout>()((set, get) => ({
   },
   ...saved(),
   toggle(area) {
-    set({ [area]: !get()[area] });
-    const { sidebar, panel } = get();
-    localStorage.setItem(STORAGE_KEY, JSON.stringify({ sidebar, panel }));
+    set({ [area]: !get()[area], ...(area === 'panel' && { makingRoom: false }) });
+    const { sidebar, panel, makingRoom } = get();
+    // Closed only to make room is not what the user chose.
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ sidebar, panel: panel || makingRoom }));
   },
 }));

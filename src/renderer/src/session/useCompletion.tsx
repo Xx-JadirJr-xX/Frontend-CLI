@@ -1,4 +1,4 @@
-import { useEffect, useState, type KeyboardEvent, type RefObject } from 'react';
+import { useEffect, useId, useState, type KeyboardEvent, type RefObject } from 'react';
 import { fuzzyFilter } from '@shared/fuzzy';
 import type { ProviderId } from '@shared/provider';
 import { complete, findTrigger, mention, type Trigger } from './completion';
@@ -36,6 +36,8 @@ async function suggest({ kind, query }: Trigger, { provider, cwd, committedOnly 
 
 /** Suggestions for what is being typed at the caret, and the keys that choose one. */
 export function useCompletion(field: RefObject<HTMLTextAreaElement | null>, text: string, { cwd, provider, committedOnly }: Context, onChange: (text: string) => void) {
+  /** Two conversations on the screen each have their own list. */
+  const id = useId();
   const [caret, setCaret] = useState(0);
   const [found, setFound] = useState<{ for: string; list: Suggestion[] } | null>(null);
   const [active, setActive] = useState(0);
@@ -88,16 +90,17 @@ export function useCompletion(field: RefObject<HTMLTextAreaElement | null>, text
     return true;
   };
   return {
+    id,
     open,
     active,
     onKeyDown,
     onSelect: () => setCaret(field.current?.selectionStart ?? 0),
     list: open && (
-      <ul className="completions" id="completions" role="listbox" aria-label="Sugestões para completar">
+      <ul className="completions" id={id} role="listbox" aria-label="Sugestões para completar">
         {suggestions.map((suggestion, index) => (
           <li
             key={suggestion.insert}
-            id={`completion-${index}`}
+            id={`${id}-${index}`}
             role="option"
             aria-selected={index === active}
             onPointerMove={() => index !== active && setActive(index)}

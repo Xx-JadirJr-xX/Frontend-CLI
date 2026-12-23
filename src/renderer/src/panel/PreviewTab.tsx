@@ -2,6 +2,7 @@ import { ArrowLeft, Camera, CircleAlert, ExternalLink, RotateCw } from 'lucide-r
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { PREVIEW_PARTITION, toUrl } from '@shared/preview';
 import type { SessionSnapshot } from '@shared/session';
+import { focusComposer } from '../session/focus';
 import { useApp } from '../store';
 import { previewKey, setPreviewUrl, usePreviews, watchOutput } from './previews';
 
@@ -119,11 +120,11 @@ function Site({ cwd, url, sessionId }: { cwd: string; url: string; sessionId: st
     // The page has no Node, and with it no `toPNG`.
     const encoded = atob(image.toDataURL().split(',')[1]!);
     addAttachments(sessionId, [await window.app.attachImage('previa.png', Uint8Array.from(encoded, (char) => char.charCodeAt(0)))]);
-    document.querySelector<HTMLTextAreaElement>('.composer textarea')?.focus();
+    focusComposer();
   };
   const quoteErrors = () => {
     setDraft(sessionId, (draft) => [draft.trimEnd(), `Erros no console em ${url}:\n${errors.map((error) => `- ${error}`).join('\n')}`].filter(Boolean).join('\n\n'));
-    document.querySelector<HTMLTextAreaElement>('.composer textarea')?.focus();
+    focusComposer();
   };
   return (
     <>

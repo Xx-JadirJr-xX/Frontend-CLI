@@ -134,7 +134,7 @@ function ProjectGroup({ group, attempt }: { group: ReturnType<typeof groupByProj
 type Attempt = (action: Promise<void>) => void;
 
 function OpenSession({ session, attempt }: { session: SessionSnapshot; attempt: Attempt }) {
-  const { view, show, closeSession, updateConversation } = useApp();
+  const { view, pair, show, showBeside, closeSession, updateConversation } = useApp();
   const [renaming, setRenaming] = useState(false);
   const { id, title, provider, nativeId } = session;
   const status = sessionStatus(session);
@@ -145,7 +145,7 @@ function OpenSession({ session, attempt }: { session: SessionSnapshot; attempt: 
     if (nativeId) await updateConversation({ provider, nativeId }, { archived: true });
   };
   return (
-    <li data-active={active || undefined}>
+    <li data-active={active || undefined} data-beside={(view.screen === 'session' && pair?.includes(view.id) && pair.includes(id) && !active) || undefined}>
       <button className="session-link" aria-current={active} onClick={() => show({ screen: 'session', id })}>
         <span className="status-dot" data-status={status} role="img" aria-label={STATUS_LABEL[status]} />
         <span className="session-name">{title}</span>
@@ -155,6 +155,7 @@ function OpenSession({ session, attempt }: { session: SessionSnapshot; attempt: 
       <Menu
         label={`Ações de ${title}`}
         items={[
+          { label: 'Abrir ao lado', run: () => showBeside(id) },
           { label: 'Renomear', run: () => setRenaming(true) },
           ...(nativeId ? [{ label: 'Fechar e arquivar', run: () => attempt(archive()) }] : []),
         ]}
@@ -182,6 +183,7 @@ function PastSession({ entry, attempt }: { entry: HistoryEntry; attempt: Attempt
       <Menu
         label={`Ações de ${title}`}
         items={[
+          { label: 'Abrir ao lado', run: () => attempt(openHistory(entry, true)) },
           { label: 'Renomear', run: () => setRenaming(true) },
           { label: pinned ? 'Desafixar' : 'Fixar no topo', run: () => change({ pinned: !pinned }) },
           { label: archived ? 'Tirar do arquivo' : 'Arquivar', run: () => change({ archived: !archived }) },

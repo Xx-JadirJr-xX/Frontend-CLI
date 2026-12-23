@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { errorText } from './ui/format';
 import { assertSaved, closeAll } from './editor/documents';
 import { closeTerminal } from './panel/terminals';
+import { useLayout } from './shell/layout';
 import type { AppEvent, NewSession } from '@shared/ipc';
 import type { ProviderId } from '@shared/provider';
 import type { ConversationChange, HistoryEntry, Project } from '@shared/workspace';
@@ -33,6 +34,12 @@ interface AppState {
   removeAttachment: (id: string, attachment: string) => void;
   /** Empties the field and returns what was in it, to put back if sending fails. */
   takeDraft: (id: string) => { text: string; attachments: Attachment[] };
+  /** Two conversations side by side, left and right. `view` says which one has the focus. */
+  pair: [string, string] | null;
+  /** Keeps the current conversation on the screen and puts this one next to it. */
+  showBeside: (id: string) => void;
+  /** Leaves only the other side. */
+  closeSide: (id: string) => void;
   show: (view: View) => void;
   /** Resolves to false when the user declined to trust the folder. */
   createSession: (session: NewSession) => Promise<boolean>;
@@ -43,7 +50,7 @@ interface AppState {
   /** Shows why something failed, for actions with no place of their own to say it. */
   attempt: (action: Promise<unknown>) => void;
   dismiss: () => void;
-  openHistory: (entry: HistoryEntry) => Promise<void>;
+  openHistory: (entry: HistoryEntry, beside?: boolean) => Promise<void>;
   loadProjects: () => Promise<void>;
   updateConversation: (entry: Pick<HistoryEntry, 'provider' | 'nativeId'>, change: ConversationChange) => Promise<void>;
   removeProject: (path: string) => Promise<void>;
@@ -95,12 +102,33 @@ export const useApp = create<AppState>()((set, get) => ({
   async updateSettings(changes) {
     set({ settings: await window.app.updateSettings(changes) });
   },
-  show: (view) => set({ view }),
+  pair: null,
+  showBeside(id) {
+    const { view, pair } = get();
+    const current = view.screen === 'session' ? view.id : null;
+    if (!current || current === id) return get().show({ screen: 'session', id });
+    // With two already there, the other side is the one that changes.
+    set({ pair: pair?.[0] === current || !pair?.includes(current) ? [current, id] : [id, current], view: { screen: 'session', id } });
+  },
+  closeSide(id) {
+    const { pair } = get();
+    if (!pair?.includes(id)) return;
+    const other = pair.find((side) => side !== id);
+    if (other) set({ pair: null, view: { screen: 'session', id: other } });
+  },
+  show(view) {
+    const { view: before, pair } = get();
+    if (view.screen !== 'session' || !pair || pair.includes(view.id)) return set({ view });
+    // Another conversation takes the place of the one that had the focus.
+    const focused = before.screen === 'session' && pair.includes(before.id) ? before.id : null;
+    set({ view, pair: focused ? (pair.map((side) => (side === focused ? view.id : side)) as [string, string]) : null });
+  },
   async createSession(session) {
     const snapshot = await window.app.createSession(session);
     if (!snapshot) return false;
     const current = catchUp(snapshot);
-    set({ sessions: { ...get().sessions, [current.id]: current }, view: { screen: 'session', id: current.id } });
+    set({ sessions: { ...get().sessions, [current.id]: current } });
+    get().show({ screen: 'session', id: current.id });
     void get().loadProjects();
     return true;
   },
@@ -108,6 +136,7 @@ export const useApp = create<AppState>()((set, get) => ({
     closed.add(id);
     closeTerminal(id);
     const { [id]: _, ...sessions } = get().sessions;
+    get().closeSide(id);
     const { view } = get();
     set({ sessions, view: view.screen === 'session' && view.id === id ? { screen: 'new' } : view });
     await window.app.closeSession(id);
@@ -131,12 +160,14 @@ export const useApp = create<AppState>()((set, get) => ({
       set({ message: { text, tone: 'info' } });
     }
   },
-  async openHistory(entry) {
+  async openHistory(entry, beside = false) {
     const snapshot = await window.app.openHistory(entry);
     if (!snapshot) return;
     // It may already be open here, with events the snapshot does not have yet.
     const current = get().sessions[snapshot.id] ?? catchUp(snapshot);
-    set({ sessions: { ...get().sessions, [current.id]: current }, view: { screen: 'session', id: current.id } });
+    set({ sessions: { ...get().sessions, [current.id]: current } });
+    if (beside) get().showBeside(current.id);
+    else get().show({ screen: 'session', id: current.id });
   },
   async loadProjects() {
     const load = ++latestLoad;
@@ -190,3 +221,7 @@ export async function connect(): Promise<void> {
     sessions: { ...Object.fromEntries(open.map((session) => [session.id, catchUp(session)])), ...state.sessions },
   }));
 }
+
+useApp.subscribe(({ pair }, before) => {
+  if (Boolean(pair) !== Boolean(before.pair)) useLayout.getState().setSplit(pair !== null);
+});

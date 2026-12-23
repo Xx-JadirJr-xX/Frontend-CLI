@@ -60,6 +60,32 @@ try {
   assert.ok(!existsSync(join(project, 'claude.txt')), 'o projeto não pode mudar antes de integrar');
   console.log('ok duas IAs em paralelo');
 
+  // Both on the screen. The panel and the shortcuts follow the one with the focus.
+  await page.locator('.project li', { hasText: 'Oi' }).first().hover();
+  await page.getByRole('button', { name: 'Ações de Oi', exact: true }).click();
+  await page.getByRole('menuitem', { name: 'Abrir ao lado' }).click();
+  const sides = page.locator('.session');
+  assert.equal(await sides.count(), 2);
+  assert.equal(await page.locator('.session[data-focused] h1').innerText(), 'Oi');
+  assert.equal(await page.locator('.panel').count(), 0);
+  await page.screenshot({ path: join(shots, 'split.png') });
+  await sides.nth(0).getByLabel('Mensagem', { exact: true }).click();
+  assert.equal(await page.locator('.session[data-focused] h1').innerText(), 'Escreva um arquivo');
+  await page.keyboard.press('Control+Alt+s');
+  assert.ok(await page.evaluate(() => document.querySelector('.session[data-focused]').contains(document.activeElement)), 'o teclado segue o destaque');
+  assert.equal(await page.locator('.session[data-focused] h1').innerText(), 'Oi');
+  // Leaving and coming back by the left one keeps the choice.
+  await page.getByRole('button', { name: 'Configurações' }).click();
+  await page.locator('.project li', { hasText: 'Escreva um arquivo' }).first().locator('.session-link').click();
+  assert.equal(await sides.count(), 2);
+  await page.waitForTimeout(200);
+  assert.equal(await page.locator('.session[data-focused] h1').innerText(), 'Escreva um arquivo');
+  await page.getByRole('button', { name: 'Tirar Oi da tela' }).click();
+  assert.equal(await sides.count(), 1);
+  assert.equal(await page.locator('.panel').count(), 1);
+  assert.equal(await page.locator('.session h1').innerText(), 'Escreva um arquivo');
+  console.log('ok tela dividida');
+
   // Codex reviews, and the result returns to Claude.
   await page.getByRole('button', { name: 'Pedir revisão ao Codex' }).click();
   await page.getByText('Revisão de “Escreva um arquivo”.').waitFor();

@@ -31,6 +31,7 @@ export function App() {
   const view = useApp((state) => state.view);
   const show = useApp((state) => state.show);
   const sessions = useApp((state) => state.sessions);
+  const pair = useApp((state) => state.pair);
   const { textSize, codeSize, welcomed } = useApp((state) => state.settings);
   const greeted = useRef(false);
 
@@ -71,6 +72,9 @@ export function App() {
   }, []);
 
   const session = view.screen === 'session' ? sessions[view.id] : undefined;
+  const at = session && pair ? pair.indexOf(session.id) : -1;
+  const other = at >= 0 ? sessions[pair![1 - at]!] : undefined;
+  const beside = other ? { session: other, side: at === 0 ? ('right' as const) : ('left' as const) } : null;
   return (
     <div className="app">
       <TitleBar plain={!welcomed} />
@@ -90,7 +94,7 @@ export function App() {
             </>
           )}
           {session ? (
-            <SessionScreen key={session.id} session={session} statuses={environment.statuses} />
+            <SessionScreen session={session} beside={beside} statuses={environment.statuses} />
           ) : view.screen === 'git' ? (
             <GitScreen key={view.cwd} cwd={view.cwd} statuses={environment.statuses} />
           ) : view.screen === 'environment' ? (
