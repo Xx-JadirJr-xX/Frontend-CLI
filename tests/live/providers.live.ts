@@ -2,12 +2,12 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { isReady, type ProviderId } from '@shared/provider';
-import type { PermissionLevel, SessionSnapshot, TimelineItem } from '@shared/session';
-import { Attachments } from '../../src/main/attachments';
-import { createWorktree } from '../../src/main/workspace/worktrees';
-import { conflictPrompt } from '../../src/renderer/src/git/conflictPrompt';
-import { handoffPrompt } from '../../src/renderer/src/session/handoff';
+import { isReady, type ProviderId } from '@platform/shared/provider';
+import type { PermissionLevel, SessionSnapshot, TimelineItem } from '@platform/shared/session';
+import { Attachments } from '@platform/main/attachments';
+import { createWorktree } from '@tools/ia-desktop/main/workspace/worktrees';
+import { conflictPrompt } from '@tools/ia-desktop/renderer/git/conflictPrompt';
+import { handoffPrompt } from '@tools/ia-desktop/renderer/session/handoff';
 import { CHEAP, cleanup, finish, manager, project, providers, snapshot, usage } from './harness';
 
 const dirs: string[] = [];
@@ -25,6 +25,7 @@ beforeAll(async () => {
 });
 afterAll(async () => {
   await manager.dispose();
+  Object.values(providers).forEach((provider) => provider.dispose());
   await new Promise((resolve) => setTimeout(resolve, 1500));
   dirs.forEach(cleanup);
 });

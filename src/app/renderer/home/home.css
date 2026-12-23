@@ -1,0 +1,138 @@
+.home {
+  display: grid;
+  grid-template-columns: 232px minmax(0, 1fr);
+  min-height: 0;
+  border-top: 1px solid var(--line);
+}
+
+.home > main {
+  overflow: auto;
+  background: var(--bg);
+}
+
+.home-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 12px;
+  border-right: 1px solid var(--line);
+  background: var(--surface);
+}
+
+.home-nav button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  text-align: left;
+}
+
+.home-nav button:hover {
+  background: var(--bg);
+}
+
+.home-nav button[aria-current='true'] {
+  background: var(--accent-soft);
+}
+
+.home-nav .badge {
+  margin-left: auto;
+}
+
+.catalog {
+  padding: 40px max(32px, calc((100% - 920px) / 2));
+}
+
+.catalog h1 {
+  margin-bottom: 20px;
+  font-size: 24px;
+  line-height: 1.25;
+}
+
+.catalog h2 {
+  margin: 40px 0 4px;
+  font-size: 15px;
+}
+
+.catalog ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.catalog-ready {
+  display: grid;
+  gap: 12px;
+}
+
+.catalog-ready button {
+  display: grid;
+  width: 100%;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 18px;
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  text-align: left;
+}
+
+.catalog-ready button:hover {
+  border-color: var(--accent);
+}
+
+.catalog-ready button > svg:last-child {
+  color: var(--muted);
+}
+
+.catalog-ready button:hover > svg:last-child {
+  color: var(--accent);
+}
+
+.catalog-ready b {
+  display: block;
+  font-size: 17px;
+}
+
+.catalog-activity {
+  display: block;
+  margin-top: 4px;
+  color: var(--accent);
+}
+
+.catalog-activity[data-tone='warn'] {
+  color: var(--warn);
+}
+
+.catalog-planned {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  column-gap: 32px;
+}
+
+.catalog-planned li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-content: start;
+  column-gap: 14px;
+  padding: 16px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.catalog-planned svg {
+  grid-row: span 2;
+  margin-top: 2px;
+  color: var(--muted);
+}
+
+.catalog-planned h3 {
+  font-size: 14px;
+}
+
+.catalog-planned p {
+  color: var(--muted);
+}

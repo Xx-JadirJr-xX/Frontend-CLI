@@ -20,7 +20,7 @@ const app = await _electron.launch({
 const page = await app.firstWindow();
 page.setDefaultTimeout(60_000);
 try {
-  assert.equal(await page.title(), 'IA Desktop');
+  assert.equal(await page.title(), 'Workstation');
   const project = mkdtempSync(join(tmpdir(), 'loja-'));
   await app.evaluate(({ dialog }, path) => {
     dialog.showOpenDialog = async () => ({ filePaths: [path] });
