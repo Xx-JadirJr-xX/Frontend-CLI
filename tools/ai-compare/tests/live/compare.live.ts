@@ -11,7 +11,10 @@ import { temporary } from '../fakes';
 // These tests may themselves run inside a Claude Code session.
 for (const key of Object.keys(process.env)) if (/^(CLAUDE|ANTHROPIC_BASE_URL|CODEX_COMPANION)/.test(key)) delete process.env[key];
 
-/** The cheapest model there is, against itself. Three questions in all. */
+/**
+ * The cheapest model there is, against itself. The plan asks for two efforts, so one of the three
+ * questions goes above `low`, to the next one.
+ */
 const luna = (effort: string) => ({ provider: 'codex' as const, model: 'gpt-6-luna', modelName: 'GPT-6 Luna', effort });
 
 it('compara dois esforços do Codex real e pede uma avaliação às cegas', async (context) => {

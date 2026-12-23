@@ -40,7 +40,7 @@ beforeEach(() => {
   finished = [];
   judgeSays = opinion;
   codex = fakeProvider('codex', play);
-  runner = new Runner({ providers: { codex: codex.provider, claude: fakeProvider('claude', (asked) => say(asked, 'Sou o Claude', 30, 0.01)).provider }, store, folder: join(place.folder, 'work'), broadcast: (event) => events.push(event), onFinished: (_, text) => finished.push(text) });
+  runner = new Runner({ providers: { codex: codex.provider, claude: fakeProvider('claude', (asked) => say(asked, 'Sou o Claude', 30, 0.01)).provider }, store, folder: join(place.folder, 'work'), broadcast: (event) => events.push(event), onFinished: (_, text) => finished.push(text), saveEvery: 50 });
 });
 afterEach(async () => {
   await runner.dispose();
@@ -125,6 +125,11 @@ describe('rodar uma comparação', () => {
     await expect(runner.retry(id, answers[1]!.id)).rejects.toThrow('já foi avaliada');
   });
 
+  it('guarda o que chegou mesmo que nada mais chegue', async () => {
+    const { id } = await start([slow, quick]);
+    await expect.poll(() => store.get(id).answers[0]).toMatchObject({ status: 'running', text: 'Metade' });
+  });
+
   it('sair guarda o que chegou', async () => {
     const { id } = await start([slow, quick]);
     await expect.poll(() => runner.get(id).answers[0]!.text).toBe('Metade');
@@ -167,7 +172,7 @@ describe('o julgamento às cegas', () => {
     const { prompt, options } = codex.asked.at(-1)!;
     // Whoever was shown as A has the marks of A.
     const shown = answers.find((answer) => answer.id === judgement!.order[0])!;
-    expect(prompt).toMatch(new RegExp(`<resposta A \\w+>\n${shown.provider === 'claude' ? 'Sou o \\[nome oculto\\]' : 'Resposta de rapido'}\n`));
+    expect(prompt).toMatch(new RegExp(`<resposta A \\w+>\n${shown.provider === 'claude' ? 'Sou o \\[nome oculto\\]' : 'Resposta de \\[nome oculto\\]'}\n`));
     expect(prompt).not.toMatch(/claude/i);
     expect(judgement).toMatchObject({ best: shown.id, reason: 'A está certa.', criteria: ['Correção', 'Clareza'] });
     expect(judgement!.marks[shown.id]).toEqual([9, 8]);

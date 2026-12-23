@@ -33,6 +33,8 @@ interface Services {
   broadcast: (event: AiCompareEvent) => void;
   /** Everyone has answered, or the judge has decided. */
   onFinished?: (comparison: string, text: string) => void;
+  /** Milliseconds a new piece of an answer may wait to be saved. */
+  saveEvery?: number;
 }
 
 const spentOf = (usage: TokenUsage | null): Spent | null => usage && { input: usage.input, cached: usage.cached, output: usage.output, costUsd: usage.costUsd };
@@ -197,7 +199,7 @@ export class Runner {
   }
 
   private async askOne({ id: comparison, prompt }: Comparison, answer: Answer, { cwd, files }: { cwd: string; files: Attachment[] }): Promise<void> {
-    const { store, broadcast, providers } = this.services;
+    const { store, broadcast, providers, saveEvery = SAVE_EVERY } = this.services;
     const control = new AbortController();
     this.work!.stops.set(answer.id, control);
     const started = Date.now();
@@ -205,9 +207,9 @@ export class Runner {
     broadcast({ type: 'answer', comparison, answer: { ...answer } });
     let shown = '';
     let timer: NodeJS.Timeout | null = null;
-    let savedAt = started;
+    let saving: NodeJS.Timeout | null = null;
     const save = () => {
-      savedAt = Date.now();
+      saving = null;
       try {
         store.saveAnswer(answer);
       } catch (error) {
@@ -220,16 +222,18 @@ export class Runner {
       const from = answer.text.startsWith(shown) ? shown.length : 0;
       shown = answer.text;
       broadcast({ type: 'answer-text', comparison, answer: answer.id, from, text: shown.slice(from) });
-      if (Date.now() - savedAt >= SAVE_EVERY) save();
     };
     const onText = (text: string) => {
       if (answer.status !== 'running' || text === answer.text) return;
       answer.firstWord ??= Date.now() - started;
       answer.text = text;
       timer ??= setTimeout(show, SHOW_EVERY);
+      // Has a clock of its own: the next piece may take long, or never come.
+      saving ??= setTimeout(save, saveEvery);
     };
     const finish = (changes: Partial<Answer>) => {
       if (timer) clearTimeout(timer);
+      if (saving) clearTimeout(saving);
       Object.assign(answer, { took: Date.now() - started, ...changes });
       this.work?.stops.delete(answer.id);
       save();

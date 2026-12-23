@@ -6,6 +6,7 @@ import { isJudgeable, KIND_IDS, KINDS, titleOf, type Comparison, type Kind } fro
 import { formatDate } from '@tool/shared/format';
 import { AnswerColumn } from './AnswerColumn';
 import { Differences } from './Differences';
+import { losesDraft } from './draft';
 import { Files } from './Files';
 import { Judge } from './Judge';
 import type { Models } from './participants';
@@ -23,7 +24,7 @@ function Loaded({ comparison, models }: { comparison: Comparison; models: Models
   const { id, createdAt, prompt, kind, attachments, answers, verdict, judgements } = comparison;
   const look = useApp((state) => state.look);
   const work = useApp((state) => state.work);
-  const draft = useApp((state) => state.draft.prompt);
+  const draft = useApp((state) => state.draft);
   const [asking, setAsking] = useState<'delete' | 'repeat' | null>(null);
   const { box, onScroll } = useScrollTogether(look.together);
   const running = work?.comparison === id;
@@ -71,7 +72,7 @@ function Loaded({ comparison, models }: { comparison: Comparison; models: Models
               <Square size={11} aria-hidden /> Parar todas
             </button>
           )}
-          <button className="icon-button" aria-label="Repetir" title="Repetir: volta para o formulário com este pedido e estes participantes" onClick={() => (draft.trim() && draft !== prompt ? setAsking('repeat') : attempt(repeat(comparison)))}>
+          <button className="icon-button" aria-label="Repetir" title="Repetir: volta para o formulário com este pedido e estes participantes" onClick={() => (losesDraft(draft, comparison) ? setAsking('repeat') : attempt(repeat(comparison)))}>
             <Repeat size={15} />
           </button>
           <button className="icon-button" aria-label="Exportar" title="Exportar em Markdown (Ctrl+E)" onClick={() => attempt(exportOpen())}>
@@ -113,8 +114,8 @@ function Loaded({ comparison, models }: { comparison: Comparison; models: Models
         </ConfirmDialog>
       )}
       {asking === 'repeat' && (
-        <ConfirmDialog title="Trocar o pedido que você estava escrevendo?" action="Trocar" onConfirm={() => attempt(repeat(comparison))} onClose={() => setAsking(null)}>
-          <p>O formulário tem um pedido que ainda não foi enviado. Repetir esta comparação põe o pedido dela no lugar.</p>
+        <ConfirmDialog title="Trocar o que você estava preparando?" action="Trocar" onConfirm={() => attempt(repeat(comparison))} onClose={() => setAsking(null)}>
+          <p>O formulário tem um pedido ou anexos que ainda não foram enviados. Repetir esta comparação põe os dela no lugar.</p>
         </ConfirmDialog>
       )}
     </main>

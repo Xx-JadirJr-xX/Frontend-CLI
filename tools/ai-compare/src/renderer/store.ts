@@ -5,6 +5,7 @@ import type { EnvStatus, ProviderId } from '@platform/shared/provider';
 import { MAX_ATTACHMENTS } from '@platform/shared/session';
 import { DEFAULT_CRITERIA, type Comparison, type Draft, type Summary, type Work } from '@tool/shared/comparison';
 import type { AiCompareEvent } from '@tool/shared/ipc';
+import { afterSending } from './draft';
 
 export type View = { screen: 'new' } | { screen: 'comparison'; id: string } | { screen: 'scoreboard' } | { screen: 'environment' };
 
@@ -140,7 +141,7 @@ export async function compare(): Promise<void> {
   try {
     const { prompt, kind, participants, attachments } = draft;
     const comparison = await window.app.startComparison({ prompt, kind, participants, attachments: attachments.map(({ id }) => id) });
-    changeDraft({ prompt: '', attachments: [] });
+    changeDraft(afterSending(get().draft, draft));
     set({ view: { screen: 'comparison', id: comparison.id }, open: comparison });
     changeLook({ differences: false });
     // It may have moved on since it was sent.
