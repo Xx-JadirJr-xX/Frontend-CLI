@@ -16,12 +16,55 @@ Quem precisa cobrir uma funcionalidade e não quer partir do zero. Serve para qu
 6. **Rodar:** o comando de teste do projeto, depois de o usuário confirmar, com o resultado ligado a cada cenário.
 7. **Histórico** por projeto, com o que já foi coberto.
 
-## Como fazer
+**Fica para depois:** requisitos em PDF ou Word, escolher uma pasta inteira como alvo, projetos com várias configurações de teste em subpastas, medir a cobertura de linhas.
 
-- `ask`, em `@platform/main/ask`, com `cwd` no projeto e permissão `plan`, que só lê. Pedir JSON e validar com zod. Se vier fora do formato, pedir uma correção uma vez.
-- `window.app.pickFolder` e `recentFolders` cuidam da escolha e da confiança nas pastas.
-- Para descobrir como o projeto testa: `package.json`, `pytest.ini`, `pom.xml`, `*.csproj` e testes que já existem.
-- A IA propõe o conteúdo dos arquivos, e a ferramenta grava. Assim nada é escrito sem o usuário ver.
+## Decisões
+
+### O conteúdo vai no pedido, com linhas numeradas
+
+Os arquivos escolhidos e o diff do Git vão escritos no pedido, até 120 mil caracteres. A IA ainda pode ler o resto do projeto. Motivos: ela cita linhas certas quando as vê numeradas, e o resultado não depende de ela conseguir usar as próprias ferramentas de leitura. O que não couber vai só pelo nome, e a tela diz quais foram.
+
+Arquivos que costumam guardar chaves, como `.env` e `*.pem`, não são oferecidos nem enviados.
+
+### Resposta em JSON, conferida item a item
+
+Cada cenário é validado sozinho. Se algum vier errado, a ferramenta pede uma correção, uma vez. Depois disso os bons ficam, e a tela diz quantos foram descartados. Se nada se aproveita, a resposta original fica à vista e os cenários que já existiam não mudam.
+
+### Todo cenário tem um código, e o código liga o teste ao cenário
+
+O código, como `CT-12`, é único no projeto e nunca é reaproveitado. O teste gerado tem de trazê-lo no nome (`CT-12` ou `ct_12`, onde o nome é um identificador). Ligar pelo título quebraria na primeira edição, e ligar por arquivo e linha quebraria no primeiro ajuste. A prévia avisa quando falta um teste com o código de um cenário.
+
+### O resultado vem de um relatório, não do texto da tela
+
+Cada executor escreve o texto de um jeito, e ele muda entre versões. Quase todos sabem gravar um relatório: JUnit XML (`node --test`, pytest, Playwright, Maven, Gradle), JSON (Vitest, Jest, Mocha) ou TRX (.NET). O comando mostrado traz `{relatorio}`, que vira um arquivo temporário fora do projeto. Sem relatório, a ferramenta mostra a saída e o código de término, e diz que não sabe o resultado de cada cenário. Ela nunca adivinha.
+
+### Parar encerra tudo
+
+`taskkill /T` segue de pai para filho. Um processo cujo pai já terminou escapa, e isso acontece com servidores iniciados por testes. O comando roda dentro de um Job Object do Windows, criado por um PowerShell que o antecede: quando ele termina, por qualquer motivo, o Windows encerra tudo o que nasceu ali. Medido: um neto solto do pai é encerrado, a 0,9 s de custo por execução. Onde o PowerShell for bloqueado, vale o `taskkill`.
+
+### Rodar sempre passa por uma janela do sistema
+
+O comando roda código do projeto. A página não consegue responder a essa pergunta. Quem repete o mesmo comando pode dispensá-la até fechar a ferramenta.
+
+### Gravar testes
+
+- A IA só propõe. A ferramenta grava, um arquivo por vez, só os marcados.
+- Um arquivo novo é criado com a opção que falha se ele já existir. Um que já existe só é gravado se for igual, byte a byte, ao que foi lido para a prévia.
+- O destino é conferido depois de seguir os links, pasta por pasta.
+- Arquivos que existem só podem ser alterados se forem testes. Pastas ocultas e `node_modules` são recusadas.
+- A proposta fica guardada até ser gravada ou descartada, com o que o usuário mudou nela.
+
+### As referências são conferidas toda vez que aparecem
+
+O projeto muda depois da geração. A IA devolve também o texto da linha, então a ferramenta acha o trecho mesmo que ele tenha mudado de lugar. O que não existe mais é marcado, e o cenário continua na lista.
+
+### O que se escreve é salvo na hora
+
+Não há botão de salvar nos cenários. O texto é guardado enquanto se digita. O que não puder ser salvo, como um cenário sem título, continua na tela com o motivo, e a saída do programa avisa.
+
+### CSV com ponto e vírgula
+
+O Excel em português separa colunas por ponto e vírgula, e só reconhece os acentos com a marca de UTF-8 no começo. Células que começam como fórmula ganham um apóstrofo, porque o texto vem de uma IA e o Excel a executaria.
 
 ## Cuidados
 
