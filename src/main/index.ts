@@ -3,6 +3,7 @@ import { app, BrowserWindow, Menu, nativeTheme, Notification, shell, type MenuIt
 import { EVENT_CHANNEL, type AppEvent } from '@shared/ipc';
 import type { ProviderId } from '@shared/provider';
 import type { SessionSnapshot, SessionStatus, UsageLimit } from '@shared/session';
+import { Attachments } from './attachments';
 import { registerIpc } from './ipc';
 import { notice } from './notifications';
 import { ClaudeProvider } from './providers/claude';
@@ -11,6 +12,7 @@ import { RepositoryGuard } from './sessions/guard';
 import { SessionManager } from './sessions/manager';
 import { SettingsFile } from './settings';
 import { Store } from './store';
+import { shrinkImage } from './shrink-image';
 import { isWebUrl } from './validation';
 import { followTheme, windowColors } from './window-colors';
 import { Terminals } from './workspace/terminals';
@@ -60,6 +62,8 @@ function startServices(settings: SettingsFile): () => Promise<void> {
     claude: new ClaudeProvider(onLimit('claude')),
     codex: new CodexProvider(app.getVersion(), onLimit('codex')),
   };
+  const attachments = new Attachments(join(app.getPath('userData'), 'attachments'), shrinkImage);
+  void attachments.removeOld();
   const guard = new RepositoryGuard();
   const sessions = new SessionManager({
     providers,
@@ -76,7 +80,7 @@ function startServices(settings: SettingsFile): () => Promise<void> {
   });
   // A page that loads again no longer knows which terminals it had.
   app.on('browser-window-created', (_, created) => created.webContents.on('did-navigate', () => terminals.dispose()));
-  registerIpc({ window: () => window, providers, sessions, store, limits, terminals, guard, settings, worktreeHome: join(app.getPath('userData'), 'worktrees') });
+  registerIpc({ window: () => window, providers, sessions, store, limits, terminals, guard, settings, attachments, worktreeHome: join(app.getPath('userData'), 'worktrees') });
   return async () => {
     terminals.dispose();
     await sessions.dispose();

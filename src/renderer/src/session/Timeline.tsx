@@ -4,6 +4,7 @@ import type { TimelineItem, ToolItem, ToolKind } from '@shared/session';
 import { DiffStat, FileDiff } from '../ui/Diff';
 import { shortPath } from '../ui/format';
 import { Markdown } from '../ui/Markdown';
+import { AttachmentList } from './AttachmentList';
 
 type Block = { kind: 'item'; item: Exclude<TimelineItem, ToolItem> } | { kind: 'tools'; id: string; tools: ToolItem[] };
 
@@ -31,7 +32,12 @@ export const Timeline = memo(function Timeline({ items, cwd }: { items: Timeline
 const Message = memo(function Message({ item }: { item: Exclude<TimelineItem, ToolItem> }) {
   switch (item.kind) {
     case 'user':
-      return <div className="message-user">{item.text}</div>;
+      return (
+        <div className="message-user">
+          {item.attachments && <AttachmentList attachments={item.attachments} />}
+          {item.text}
+        </div>
+      );
     case 'assistant':
       return <Markdown text={item.text} />;
     case 'reasoning':

@@ -3,15 +3,16 @@ import { useState } from 'react';
 import type { SessionSnapshot } from '@shared/session';
 import { useApp } from '../store';
 import { errorText } from '../ui/format';
+import { PromptField } from './PromptField';
 import { SettingsFields } from './SettingsFields';
 import { useModels } from './useModels';
 
 export function Composer({ session }: { session: SessionSnapshot }) {
-  const text = useApp((state) => state.drafts[session.id] ?? '');
-  const setDraft = useApp((state) => state.setDraft);
   const [error, setError] = useState<string | null>(null);
   const models = useModels(session.provider);
   const { id, running } = session;
+  /** Nothing to send, or something still on its way in. */
+  const empty = useApp((state) => Boolean(state.attaching[id]) || (!state.drafts[id]?.trim() && !state.attachments[id]?.length));
   // Without an id there is nothing the CLI could resume.
   const lost = session.closed && !session.nativeId;
 
@@ -26,11 +27,13 @@ export function Composer({ session }: { session: SessionSnapshot }) {
     }
   };
   const send = async () => {
-    const message = text.trim();
-    if (!message || lost) return;
-    setDraft(id, '');
+    if (empty || lost) return;
+    const { takeDraft, setDraft, addAttachments } = useApp.getState();
+    const { text, attachments } = takeDraft(id);
+    if (await attempt(() => window.app.sendMessage(id, text, attachments.map((item) => item.id)))) return;
     // A message that was not delivered goes back to where the user can retry it.
-    if (!(await attempt(() => window.app.sendMessage(id, message)))) setDraft(id, (current) => current || message);
+    setDraft(id, (current) => current || text);
+    addAttachments(id, attachments);
   };
   const stop = () => void attempt(() => window.app.interruptSession(id));
 
@@ -41,42 +44,32 @@ export function Composer({ session }: { session: SessionSnapshot }) {
           {error}
         </p>
       )}
-      <div className="composer-box">
-        <textarea
-          autoFocus
-          rows={2}
-          aria-label="Mensagem"
-          placeholder={lost ? 'Conversa encerrada' : running ? 'Acrescente uma instrução' : 'Continue a conversa'}
+      <PromptField
+        draft={id}
+        label="Mensagem"
+        placeholder={lost ? 'Conversa encerrada' : running ? 'Acrescente uma instrução' : 'Continue a conversa'}
+        rows={2}
+        disabled={lost}
+        onSubmit={() => void send()}
+        onEscape={() => running && stop()}
+      >
+        <SettingsFields
+          settings={session.settings}
+          models={models}
           disabled={lost}
-          value={text}
-          onChange={(event) => setDraft(id, event.target.value)}
-          onKeyDown={(event) => {
-            if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
-              event.preventDefault();
-              void send();
-            }
-            if (event.key === 'Escape' && running) stop();
-          }}
+          onChange={(changes) => void attempt(() => window.app.updateSession(id, changes))}
         />
-        <div className="composer-row">
-          <SettingsFields
-            settings={session.settings}
-            models={models}
-            disabled={lost}
-            onChange={(changes) => void attempt(() => window.app.updateSession(id, changes))}
-          />
-          <div className="composer-actions">
-            {running && (
-              <button className="button" onClick={stop}>
-                <Square size={12} aria-hidden /> Parar
-              </button>
-            )}
-            <button className="button" data-kind="primary" aria-label="Enviar" disabled={lost || !text.trim()} onClick={() => void send()}>
-              <ArrowUp size={16} />
+        <div className="composer-actions">
+          {running && (
+            <button className="button" onClick={stop}>
+              <Square size={12} aria-hidden /> Parar
             </button>
-          </div>
+          )}
+          <button className="button" data-kind="primary" aria-label="Enviar" disabled={lost || empty} onClick={() => void send()}>
+            <ArrowUp size={16} />
+          </button>
         </div>
-      </div>
+      </PromptField>
     </div>
   );
 }

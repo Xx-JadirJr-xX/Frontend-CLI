@@ -5,7 +5,7 @@ import type { AppEvent, NewSession } from '@shared/ipc';
 import type { ProviderId } from '@shared/provider';
 import type { HistoryEntry, Project } from '@shared/workspace';
 import { DEFAULT_SETTINGS, type AppSettings, type SettingsChange } from '@shared/settings';
-import { applyEvent, type SessionSnapshot, type UsageLimit } from '@shared/session';
+import { applyEvent, MAX_ATTACHMENTS, type Attachment, type SessionSnapshot, type UsageLimit } from '@shared/session';
 
 type SessionMessage = Extract<AppEvent, { type: 'session' }>;
 
@@ -23,6 +23,15 @@ interface AppState {
   repositoryChanged: () => void;
   /** Unsent text of each conversation, kept while the user looks at another one. */
   drafts: Record<string, string>;
+  /** What goes along with each unsent message. */
+  attachments: Record<string, Attachment[]>;
+  addAttachments: (id: string, added: Attachment[]) => void;
+  /** Additions still being read, for each message. */
+  attaching: Record<string, number>;
+  setAttaching: (id: string, change: 1 | -1) => void;
+  removeAttachment: (id: string, attachment: string) => void;
+  /** Empties the field and returns what was in it, to put back if sending fails. */
+  takeDraft: (id: string) => { text: string; attachments: Attachment[] };
   show: (view: View) => void;
   /** Resolves to false when the user declined to trust the folder. */
   createSession: (session: NewSession) => Promise<boolean>;
@@ -57,6 +66,28 @@ export const useApp = create<AppState>()((set, get) => ({
   repositoryVersion: 0,
   repositoryChanged: () => set({ repositoryVersion: get().repositoryVersion + 1 }),
   drafts: {},
+  attachments: {},
+  attaching: {},
+  setAttaching(id, change) {
+    const { attaching } = get();
+    set({ attaching: { ...attaching, [id]: (attaching[id] ?? 0) + change } });
+  },
+  addAttachments(id, added) {
+    const { attachments } = get();
+    const all = [...(attachments[id] ?? []), ...added];
+    set({ attachments: { ...attachments, [id]: all.slice(0, MAX_ATTACHMENTS) } });
+    if (all.length > MAX_ATTACHMENTS) set({ message: { text: `Cada mensagem leva até ${MAX_ATTACHMENTS} anexos. Os demais ficaram de fora.`, tone: 'error' } });
+  },
+  removeAttachment(id, attachment) {
+    const { attachments } = get();
+    set({ attachments: { ...attachments, [id]: (attachments[id] ?? []).filter((item) => item.id !== attachment) } });
+  },
+  takeDraft(id) {
+    const { drafts, attachments } = get();
+    const taken = { text: (drafts[id] ?? '').trim(), attachments: attachments[id] ?? [] };
+    set({ drafts: { ...drafts, [id]: '' }, attachments: { ...attachments, [id]: [] } });
+    return taken;
+  },
   view: { screen: 'new' },
   settings: DEFAULT_SETTINGS,
   async updateSettings(changes) {

@@ -3,6 +3,7 @@ import type { ProviderId } from '@shared/provider';
 import {
   applyEvent,
   sessionStatus,
+  type Attachment,
   type Origin,
   type RequestAnswer,
   type SessionEvent,
@@ -17,6 +18,7 @@ type Place = Pick<SessionSnapshot, 'provider' | 'settings' | 'cwd' | 'project' |
 
 export interface CreateSession extends Place {
   prompt: string;
+  attachments: Attachment[];
   /** Taken from the prompt when absent. */
   title?: string;
   origin: Origin | null;
@@ -76,12 +78,12 @@ export class SessionManager {
     return this.find(id).snapshot;
   }
 
-  async create({ prompt, title = titleFrom(prompt), ...details }: CreateSession): Promise<SessionSnapshot> {
+  async create({ prompt, attachments, title = titleFrom(prompt) || attachments[0]?.name || 'Sem título', ...details }: CreateSession): Promise<SessionSnapshot> {
     const entry = this.add({ ...details, title, nativeId: null });
     const { id } = entry.snapshot;
     try {
       await this.connect(entry);
-      await this.send(id, prompt);
+      await this.send(id, prompt, attachments);
     } catch (error) {
       this.entries.delete(id);
       await entry.agent?.close().catch(() => {});
@@ -103,14 +105,14 @@ export class SessionManager {
     return entry.snapshot;
   }
 
-  async send(id: string, text: string): Promise<void> {
+  async send(id: string, text: string, attachments: Attachment[] = []): Promise<void> {
     const entry = this.find(id);
     entry.sending += 1;
     try {
       await this.options.beforeWork?.(entry.snapshot.cwd);
       const agent = await this.connect(entry);
-      this.emit(entry, { type: 'item', item: { kind: 'user', id: randomUUID(), text } });
-      await agent.send(text);
+      this.emit(entry, { type: 'item', item: { kind: 'user', id: randomUUID(), text, ...(attachments.length && { attachments }) } });
+      await agent.send(text, attachments);
     } finally {
       entry.sending -= 1;
     }

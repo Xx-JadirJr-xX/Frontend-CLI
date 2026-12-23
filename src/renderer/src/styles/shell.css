@@ -279,6 +279,72 @@ b[data-provider] {
   resize: none;
 }
 
+.composer-box[data-dragging] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.attachments {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 10px 12px 0;
+  list-style: none;
+}
+
+.message-user .attachments {
+  padding: 0 0 6px;
+}
+
+.attachments li {
+  position: relative;
+  max-width: 100%;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--surface);
+}
+
+.attachments img {
+  display: block;
+  max-width: 100%;
+  max-height: 96px;
+}
+
+.message-user .attachments img {
+  max-height: 240px;
+}
+
+.attachment-file {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 34px 5px 10px;
+  font-size: 13px;
+}
+
+.message-user .attachment-file {
+  padding-right: 10px;
+}
+
+.attachments .icon-button {
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  width: 22px;
+  height: 22px;
+  background: var(--raised);
+}
+
+.composer-row > .icon-button:first-child {
+  flex: none;
+}
+
+.composer-row > :nth-child(2) {
+  margin-right: auto;
+}
+
 .composer-row {
   display: flex;
   align-items: center;

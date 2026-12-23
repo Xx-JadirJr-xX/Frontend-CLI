@@ -35,7 +35,8 @@ export function mapCodexHistory(turns: CodexThread['turns']): SessionEvent[] {
   return turns.flatMap(({ items }) =>
     items.flatMap((item): SessionEvent[] => {
       if (item.type === 'userMessage') {
-        const text = item.content.map((part) => part.text ?? '').join('\n').trim();
+        const pictured = item.content.some(({ type }) => type === 'localImage' || type === 'image');
+        const text = item.content.map((part) => part.text ?? '').join('\n').trim() || (pictured ? '[imagem]' : '');
         return text ? [{ type: 'item', item: { kind: 'user', id: item.id, text } }] : [];
       }
       const mapped = mapItem(item);

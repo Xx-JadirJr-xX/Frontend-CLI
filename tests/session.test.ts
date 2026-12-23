@@ -67,7 +67,7 @@ describe('SessionManager', () => {
     const recordUsage = vi.fn();
     const onStatus = vi.fn();
     const manager = new SessionManager({ providers: { claude: provider as never, codex: provider }, broadcast, recordUsage, onStatus, ...(beforeWork && { beforeWork }) });
-    const create = () => manager.create({ provider: 'codex', cwd: 'C:\\copia', project: 'C:\\p', worktree: null, origin: null, settings: empty.settings, prompt: 'Oi\nmais' });
+    const create = () => manager.create({ provider: 'codex', cwd: 'C:\\copia', project: 'C:\\p', worktree: null, origin: null, attachments: [], settings: empty.settings, prompt: 'Oi\nmais' });
     return { manager, create, session, provider, broadcast, recordUsage, onStatus, emit: (event: SessionEvent) => emit(event) };
   }
 

@@ -31,7 +31,9 @@ export function mapClaudeHistory(messages: SessionMessage[]): SessionEvent[] {
   for (const { type, uuid, message, parent_tool_use_id } of messages) {
     if (type === 'system') continue;
     if (type === 'user' && !parent_tool_use_id) {
-      const text = userText((message as { content?: unknown }).content);
+      const { content } = message as { content?: unknown };
+      const pictured = Array.isArray(content) && content.some((part) => part?.type === 'image');
+      const text = userText(content) || (pictured ? '[imagem]' : '');
       if (text) events.push({ type: 'item', item: { kind: 'user', id: uuid, text } });
     }
     mapper.handle({ type, message, parent_tool_use_id } as SDKMessage);

@@ -47,8 +47,18 @@ export interface ToolItem {
   files: FileChange[];
 }
 
+export const MAX_ATTACHMENTS = 20;
+
+export interface Attachment {
+  id: string;
+  name: string;
+  /** Images are shown to the agent. Of other files it gets the path. */
+  kind: 'image' | 'file';
+  path: string;
+}
+
 export type TimelineItem =
-  | { kind: 'user'; id: string; text: string }
+  | { kind: 'user'; id: string; text: string; attachments?: Attachment[] }
   | { kind: 'assistant'; id: string; text: string }
   | { kind: 'reasoning'; id: string; text: string }
   | { kind: 'notice'; id: string; tone: 'info' | 'error'; text: string }

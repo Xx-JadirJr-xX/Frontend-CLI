@@ -87,7 +87,10 @@ const methods = {
   'turn/steer': () => {
     throw new Error('turn/steer em um turno encerrado');
   },
-  'turn/start': ({ threadId, input }) => {
+  'turn/start': ({ threadId, input: parts }) => {
+    const pictures = parts.filter(({ type }) => type === 'localImage' && require('node:fs').existsSync(parts[0].path)).length;
+    const text = parts.find(({ type }) => type === 'text')?.text ?? '';
+    const input = [{ text: pictures ? `${text} [${pictures} imagem recebida]` : text }];
     const replyTo = current;
     if (/instant/i.test(input[0].text)) {
       // The reply and the end of the turn reach the app in a single read.

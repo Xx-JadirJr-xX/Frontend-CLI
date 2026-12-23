@@ -1,4 +1,5 @@
-import type { FileChange, ModelOption, PermissionLevel, RequestAnswer, SessionSettings, UsageLimit } from '@shared/session';
+import type { Attachment, FileChange, ModelOption, PermissionLevel, RequestAnswer, SessionSettings, UsageLimit } from '@shared/session';
+import { withFiles } from '../../attachments';
 import { locateCli } from '../../cli/locate';
 import { checkEnvironment } from '../environment';
 import type { AgentProvider, AgentSession, StartOptions } from '../types';
@@ -54,8 +55,12 @@ class CodexSession implements AgentSession {
     options.emit({ type: 'native-id', id: threadId });
   }
 
-  async send(text: string): Promise<void> {
-    const input = [{ type: 'text', text, text_elements: [] }];
+  async send(text: string, attachments: Attachment[]): Promise<void> {
+    const full = withFiles(text, attachments);
+    const input = [
+      ...attachments.filter(({ kind }) => kind === 'image').map(({ path }) => ({ type: 'localImage', path })),
+      ...(full ? [{ type: 'text', text: full, text_elements: [] }] : []),
+    ];
     await this.starting?.catch(() => {});
     if (this.turnId) {
       await this.rpc.request('turn/steer', { threadId: this.threadId, expectedTurnId: this.turnId, input });

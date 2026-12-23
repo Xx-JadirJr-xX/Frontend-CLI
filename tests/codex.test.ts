@@ -105,7 +105,7 @@ describe('Store', () => {
 
 describe('validação', () => {
   it('recusa entradas fora do contrato', () => {
-    const session = { provider: 'codex', cwd: 'C:\\p', prompt: 'oi', isolate: false, origin: null, settings: { model: null, effort: null, permission: 'ask' } };
+    const session = { provider: 'codex', cwd: 'C:\\p', prompt: 'oi', attachments: [], isolate: false, origin: null, settings: { model: null, effort: null, permission: 'ask' } };
     expect(newSession.safeParse(session).success).toBe(true);
     expect(newSession.safeParse({ ...session, settings: { ...session.settings, permission: 'bypass' } }).success).toBe(false);
     expect(newSession.safeParse({ ...session, prompt: '  ' }).success).toBe(false);

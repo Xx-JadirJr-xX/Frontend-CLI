@@ -1,5 +1,5 @@
 import type { EnvStatus, ProviderId } from '@shared/provider';
-import type { ModelOption, RequestAnswer, SessionEvent, SessionSettings } from '@shared/session';
+import type { Attachment, ModelOption, RequestAnswer, SessionEvent, SessionSettings } from '@shared/session';
 import type { HistoryEntry } from '@shared/workspace';
 
 export interface StartOptions {
@@ -13,7 +13,7 @@ export interface StartOptions {
 /** One live conversation. Everything it has to say arrives through `emit`. */
 export interface AgentSession {
   /** While a turn is running, the message is added to it. */
-  send(text: string): Promise<void>;
+  send(text: string, attachments: Attachment[]): Promise<void>;
   answer(requestId: string, answer: RequestAnswer): void;
   interrupt(): Promise<void>;
   updateSettings(changes: Partial<SessionSettings>): Promise<void>;

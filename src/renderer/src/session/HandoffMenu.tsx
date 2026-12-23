@@ -29,6 +29,7 @@ export function HandoffMenu({ session, ready }: { session: SessionSnapshot; read
         // A reviewer has no reason to write, so anything it tries to change is asked first.
         settings: { ...preferred, permission: kind === 'review' ? 'ask' : session.settings.permission },
         prompt: handoffPrompt(session, kind),
+        attachments: [],
         isolate: false,
         origin: { sessionId: session.id, kind },
       });

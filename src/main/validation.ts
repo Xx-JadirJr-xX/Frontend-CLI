@@ -1,6 +1,8 @@
 import { z } from 'zod';
 import { MAX_COMMITS } from '@shared/git';
 import { PROVIDER_IDS } from '@shared/provider';
+import { MAX_ATTACHMENTS } from '@shared/session';
+import { MAX_INPUT } from './attachments';
 
 /** The interface renders text written by the models, so nothing it sends is taken on trust. */
 const text = z.string().trim().min(1).max(1_000_000);
@@ -9,6 +11,10 @@ const option = z.string().min(1).max(200).nullable();
 export const provider = z.enum(PROVIDER_IDS as ['claude', 'codex']);
 export const id = z.string().min(1).max(200);
 export const message = text;
+/** Empty only when something is attached. */
+export const messageText = z.string().trim().max(1_000_000);
+export const attachmentIds = z.array(z.uuid()).max(MAX_ATTACHMENTS);
+export const imageData = z.instanceof(Uint8Array).refine(({ length }) => length <= MAX_INPUT, 'A imagem é grande demais.');
 export const path = z.string().max(4096);
 
 export const settings = z.object({
@@ -19,7 +25,9 @@ export const settings = z.object({
 
 export const origin = z.object({ sessionId: id, kind: z.enum(['review', 'continue']) });
 
-export const newSession = z.object({ provider, cwd: z.string().min(1).max(4096), settings, prompt: text, isolate: z.boolean(), origin: origin.nullable() });
+export const newSession = z
+  .object({ provider, cwd: z.string().min(1).max(4096), settings, prompt: messageText, attachments: attachmentIds, isolate: z.boolean(), origin: origin.nullable() })
+  .refine((session) => session.prompt !== '' || session.attachments.length > 0, 'Escreva uma mensagem.');
 
 export const terminalData = z.string().max(1_000_000);
 export const terminalSize = z.number().int().min(1).max(1000);

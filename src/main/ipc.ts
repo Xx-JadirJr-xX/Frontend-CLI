@@ -1,10 +1,11 @@
 import { stat } from 'node:fs/promises';
 import { isAbsolute } from 'node:path';
 import { dialog, ipcMain, shell, type BrowserWindow, type IpcMainInvokeEvent } from 'electron';
-import { CHANNELS, type AppApi } from '@shared/ipc';
+import { ATTACH_PATH_CHANNEL, CHANNELS, type AppApi } from '@shared/ipc';
 import { PROVIDER_IDS, type ProviderId } from '@shared/provider';
-import type { ModelOption, UsageLimit } from '@shared/session';
+import { MAX_ATTACHMENTS, type Attachment, type ModelOption, type UsageLimit } from '@shared/session';
 import type { Project, Worktree } from '@shared/workspace';
+import type { Attachments } from './attachments';
 import { gitApi } from './git-api';
 import type { AgentProvider } from './providers/types';
 import type { RepositoryGuard } from './sessions/guard';
@@ -26,6 +27,7 @@ export interface IpcContext {
   terminals: Terminals;
   guard: RepositoryGuard;
   settings: SettingsFile;
+  attachments: Attachments;
   /** Where the copies of projects are kept. */
   worktreeHome: string;
 }
@@ -57,7 +59,7 @@ async function confirmTrust({ store, window }: IpcContext, cwd: string): Promise
 }
 
 export function registerIpc(context: IpcContext): void {
-  const { providers, sessions, limits, store, terminals } = context;
+  const { providers, sessions, limits, store, terminals, attachments } = context;
   /** Files, Git and terminals are only for folders the user has already trusted. */
   const trusted = (value: string): string => {
     const cwd = valid.path.parse(value);
@@ -103,24 +105,25 @@ export function registerIpc(context: IpcContext): void {
     async createSession(value) {
       const session = valid.newSession.parse(value);
       const { provider, settings, prompt, origin } = session;
+      const attached = attachments.get(session.attachments);
       if (origin) {
         const { cwd, project, worktree, title } = sessions.get(origin.sessionId);
         const prefix = origin.kind === 'review' ? 'Revisão' : 'Continuação';
-        return sessions.create({ provider, settings, prompt, origin, cwd, project, worktree, title: `${prefix}: ${title}` });
+        return sessions.create({ provider, settings, prompt, attachments: attached, origin, cwd, project, worktree, title: `${prefix}: ${title}` });
       }
       // A conversation started from the Git screen of a copy belongs to that copy.
       const copy = store.worktreeAt(session.cwd);
-      if (copy) return sessions.create({ provider, settings, prompt, origin, cwd: copy.cwd, project: copy.project, worktree: copy });
+      if (copy) return sessions.create({ provider, settings, prompt, attachments: attached, origin, cwd: copy.cwd, project: copy.project, worktree: copy });
       const project = session.cwd;
       if (!isAbsolute(project) || !(await isFolder(project))) throw new Error('A pasta escolhida não existe.');
       if (!(await confirmTrust(context, project))) return null;
-      const worktree = session.isolate ? await createWorktree(project, prompt, context.worktreeHome) : null;
+      const worktree = session.isolate ? await createWorktree(project, prompt || 'imagem', context.worktreeHome) : null;
       if (worktree) {
         store.addWorktree(worktree);
         store.trust(worktree.cwd);
       }
       try {
-        const snapshot = await sessions.create({ provider, settings, prompt, origin, cwd: worktree?.cwd ?? project, project, worktree });
+        const snapshot = await sessions.create({ provider, settings, prompt, attachments: attached, origin, cwd: worktree?.cwd ?? project, project, worktree });
         store.touchProject(project);
         return snapshot;
       } catch (error) {
@@ -129,7 +132,24 @@ export function registerIpc(context: IpcContext): void {
         throw error;
       }
     },
-    sendMessage: async (id, text) => sessions.send(valid.id.parse(id), valid.message.parse(text)),
+    async sendMessage(id, value, ids) {
+      const text = valid.messageText.parse(value);
+      const attached = attachments.get(valid.attachmentIds.parse(ids));
+      if (!text && !attached.length) throw new Error('Escreva uma mensagem.');
+      await sessions.send(valid.id.parse(id), text, attached);
+    },
+    attachImage: async (name, data) => attachments.addImage(valid.id.parse(name), Buffer.from(valid.imageData.parse(data))),
+    async pickAttachments() {
+      const parent = context.window();
+      const options = { title: 'Anexar arquivos', properties: ['openFile' as const, 'multiSelections' as const] };
+      const { filePaths } = await (parent ? dialog.showOpenDialog(parent, options) : dialog.showOpenDialog(options));
+      if (filePaths.length > MAX_ATTACHMENTS) throw new Error(`Escolha até ${MAX_ATTACHMENTS} arquivos por mensagem.`);
+      const added: Attachment[] = [];
+      // One at a time, so a batch of large pictures is never all in memory.
+      for (const path of filePaths) added.push(await attachments.addFile(path));
+      return added;
+    },
+    previewAttachment: async (id) => attachments.preview(valid.id.parse(id)),
     answerRequest: async (id, requestId, answer) =>
       sessions.answer(valid.id.parse(id), valid.id.parse(requestId), valid.answer.parse(answer)),
     interruptSession: async (id) => sessions.interrupt(valid.id.parse(id)),
@@ -197,6 +217,10 @@ export function registerIpc(context: IpcContext): void {
   };
 
   const isTrusted = (event: IpcMainInvokeEvent) => event.senderFrame === context.window()?.webContents.mainFrame;
+  ipcMain.handle(ATTACH_PATH_CHANNEL, (event, path: unknown) => {
+    if (!isTrusted(event)) throw new Error('Origem não autorizada.');
+    return attachments.addFile(valid.path.parse(path));
+  });
   for (const [method, channel] of Object.entries(CHANNELS)) {
     const handler = api[method as keyof AppApi] as (...args: unknown[]) => Promise<unknown>;
     ipcMain.handle(channel, (event, ...args: unknown[]) => {

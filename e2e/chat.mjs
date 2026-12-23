@@ -63,6 +63,29 @@ try {
   await page.getByText('Você disse: E agora?').waitFor();
   console.log('ok turno que termina antes da resposta');
 
+  // A screenshot from the clipboard, and a file that is only pointed to.
+  const paste = (type, data) =>
+    page.getByLabel('Mensagem').evaluate(
+      (field, [mime, bytes]) => {
+        const transfer = new DataTransfer();
+        transfer.items.add(new File([new Uint8Array(bytes)], 'image.png', { type: mime }));
+        field.dispatchEvent(new ClipboardEvent('paste', { clipboardData: transfer, bubbles: true, cancelable: true }));
+      },
+      [type, data],
+    );
+  await paste('image/png', [...readFileSync(new URL('../build/icon.png', import.meta.url))]);
+  await page.locator('.composer .attachments img').waitFor();
+  await page.getByLabel('Mensagem').fill('Veja este print');
+  await page.screenshot({ path: join(shots, 'attachment.png') });
+  await page.keyboard.press('Enter');
+  await page.getByText('Você disse: Veja este print [1 imagem recebida]').waitFor();
+  await page.locator('.message-user img').waitFor();
+  assert.equal(await page.locator('.composer .attachments').count(), 0);
+  await paste('image/png', [1, 2, 3]);
+  await page.getByText('não é uma imagem').waitFor();
+  await page.getByRole('button', { name: 'Fechar aviso' }).click();
+  console.log('ok anexos');
+
   await say('Algo demorado');
   await status('Trabalhando');
   await page.getByRole('button', { name: 'Parar' }).click();

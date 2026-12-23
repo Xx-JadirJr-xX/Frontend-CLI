@@ -51,6 +51,7 @@ function AskAgent({ git, progress, statuses }: Props) {
         cwd: git.cwd,
         settings: { ...useApp.getState().settings.defaults[provider], permission: 'edits' },
         prompt: conflictPrompt(progress),
+        attachments: [],
         isolate: false,
         origin: null,
       });

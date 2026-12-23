@@ -3,11 +3,14 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { PROVIDER_IDS, PROVIDERS, isReady, type EnvStatus, type ProviderId } from '@shared/provider';
 import { PERMISSIONS, sessionStatus, type SessionSettings } from '@shared/session';
 import { loadChoices, saveChoices, type Choices } from './choices';
+import { PromptField } from './session/PromptField';
 import { SettingsFields } from './session/SettingsFields';
 import { useModels } from './session/useModels';
 import { useApp } from './store';
 import { Suggestions } from './welcome/Suggestions';
 import { errorText, folderName, samePath } from './ui/format';
+
+const DRAFT = 'new';
 
 export function NewSessionScreen({ statuses }: { statuses: Partial<Record<ProviderId, EnvStatus>> }) {
   const createSession = useApp((state) => state.createSession);
@@ -16,7 +19,9 @@ export function NewSessionScreen({ statuses }: { statuses: Partial<Record<Provid
   /** null while the folder is being checked. */
   const [canIsolate, setCanIsolate] = useState<boolean | null>(null);
   const [choices, setChoices] = useState(loadChoices);
-  const [prompt, setPrompt] = useState('');
+  const prompt = useApp((state) => state.drafts[DRAFT] ?? '');
+  const attaching = useApp((state) => Boolean(state.attaching[DRAFT]));
+  const attached = useApp((state) => (state.attachments[DRAFT]?.length ?? 0) > 0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -30,7 +35,7 @@ export function NewSessionScreen({ statuses }: { statuses: Partial<Record<Provid
   const models = useModels(provider, ready(provider));
   // Starting before the check is over could ignore the user's wish for a separate copy.
   const checkingFolder = choices.isolate && canIsolate === null;
-  const canStart = !checkingFolder && ready(provider) && choices.cwd !== null && prompt.trim() !== '' && !busy;
+  const canStart = !checkingFolder && !attaching && ready(provider) && choices.cwd !== null && (prompt.trim() !== '' || attached) && !busy;
 
   const { cwd } = choices;
   useEffect(() => {
@@ -55,7 +60,7 @@ export function NewSessionScreen({ statuses }: { statuses: Partial<Record<Provid
   const field = useRef<HTMLTextAreaElement>(null);
   const suggest = (text: string, inPlace: boolean) => {
     if (inPlace && choices.isolate) update({ isolate: false });
-    setPrompt(text);
+    useApp.getState().setDraft(DRAFT, text);
     field.current?.focus();
   };
   const start = async () => {
@@ -63,7 +68,10 @@ export function NewSessionScreen({ statuses }: { statuses: Partial<Record<Provid
     setBusy(true);
     setError(null);
     try {
-      await createSession({ provider, cwd: choices.cwd, settings, prompt, isolate, origin: null });
+      const ids = (useApp.getState().attachments[DRAFT] ?? []).map(({ id }) => id);
+      const started = await createSession({ provider, cwd: choices.cwd, settings, prompt, attachments: ids, isolate, origin: null });
+      // Kept when the user did not trust the folder, to try again.
+      if (started) useApp.getState().takeDraft(DRAFT);
     } catch (reason) {
       setError(errorText(reason));
     } finally {
@@ -94,36 +102,19 @@ export function NewSessionScreen({ statuses }: { statuses: Partial<Record<Provid
             </button>
           )}
         </fieldset>
-        <div className="composer-box">
-          <textarea
-            autoFocus
-            rows={5}
-            ref={field}
-            aria-label="Tarefa"
-            placeholder="Descreva a tarefa"
-            value={prompt}
-            onChange={(event) => setPrompt(event.target.value)}
-            onKeyDown={(event) => {
-              if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
-                event.preventDefault();
-                void start();
-              }
-            }}
-          />
-          <div className="composer-row">
-            <button
-              type="button"
-              className="button"
-              title={choices.cwd ?? undefined}
-              onClick={() => void window.app.pickFolder().then((cwd) => cwd && update({ cwd }))}
-            >
-              <FolderOpen size={15} aria-hidden /> {choices.cwd ? folderName(choices.cwd) : 'Escolher pasta'}
-            </button>
-            <button className="button" data-kind="primary" disabled={!canStart}>
-              {busy ? 'Iniciando…' : 'Iniciar'}
-            </button>
-          </div>
-        </div>
+        <PromptField draft={DRAFT} label="Tarefa" placeholder="Descreva a tarefa" rows={5} disabled={busy} field={field} onSubmit={() => void start()}>
+          <button
+            type="button"
+            className="button"
+            title={choices.cwd ?? undefined}
+            onClick={() => void window.app.pickFolder().then((folder) => folder && update({ cwd: folder }))}
+          >
+            <FolderOpen size={15} aria-hidden /> {choices.cwd ? folderName(choices.cwd) : 'Escolher pasta'}
+          </button>
+          <button className="button" data-kind="primary" disabled={!canStart}>
+            {busy ? 'Iniciando…' : 'Iniciar'}
+          </button>
+        </PromptField>
         {!prompt && <Suggestions onChoose={suggest} />}
         <SettingsFields
           settings={settings}

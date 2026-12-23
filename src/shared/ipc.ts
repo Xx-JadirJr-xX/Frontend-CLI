@@ -2,13 +2,15 @@ import type { CommitDetails, CommitFile, ConflictText, GitCommit, GitOverview, G
 import type { EnvStatus, ProviderId } from './provider';
 import type { ChangedFile, DirectoryEntry, FileContent, HistoryEntry, Project, RepositorySummary, UsageRow, WorkspaceChanges } from './workspace';
 import type { AppSettings, SettingsChange } from './settings';
-import type { ModelOption, Origin, RequestAnswer, SessionEvent, SessionSettings, SessionSnapshot, UsageLimit } from './session';
+import type { Attachment, ModelOption, Origin, RequestAnswer, SessionEvent, SessionSettings, SessionSnapshot, UsageLimit } from './session';
 
 export interface NewSession {
   provider: ProviderId;
   cwd: string;
   settings: SessionSettings;
   prompt: string;
+  /** Ids given by `attachImage` and the like. */
+  attachments: string[];
   /** Works on a copy of the project, on its own branch. */
   isolate: boolean;
   /** Works where another conversation works. `cwd` and `isolate` are then ignored. */
@@ -68,7 +70,12 @@ export interface AppApi extends GitApi {
   listSessions(): Promise<SessionSnapshot[]>;
   /** null when the user declined to trust the folder. */
   createSession(session: NewSession): Promise<SessionSnapshot | null>;
-  sendMessage(sessionId: string, text: string): Promise<void>;
+  sendMessage(sessionId: string, text: string, attachments: string[]): Promise<void>;
+
+  attachImage(name: string, data: Uint8Array): Promise<Attachment>;
+  /** Lets the user choose. Empty when they give up. */
+  pickAttachments(): Promise<Attachment[]>;
+  previewAttachment(id: string): Promise<string | null>;
   answerRequest(sessionId: string, requestId: string, answer: RequestAnswer): Promise<void>;
   interruptSession(sessionId: string): Promise<void>;
   updateSession(sessionId: string, changes: Partial<SessionSettings>): Promise<void>;
@@ -112,6 +119,9 @@ export const CHANNELS = {
   listSessions: 'session:list',
   createSession: 'session:create',
   sendMessage: 'session:send',
+  attachImage: 'attachment:image',
+  pickAttachments: 'attachment:pick',
+  previewAttachment: 'attachment:preview',
   answerRequest: 'session:answer',
   interruptSession: 'session:interrupt',
   updateSession: 'session:settings',
@@ -179,7 +189,15 @@ export type AppEvent =
 
 export const EVENT_CHANNEL = 'app:event';
 
+/** Used by the preload script only, which finds out the path. Never offered to the page. */
+export const ATTACH_PATH_CHANNEL = 'attachment:path';
+
 export interface AppBridge extends AppApi {
   /** Returns a function that stops listening. */
   onEvent(listener: (event: AppEvent) => void): () => void;
+  /**
+   * Adds a file the user dropped. null for one that is not on disk, like a picture from the
+   * clipboard. Takes the `File` itself: the page can hold one only if the user gave it.
+   */
+  attachFile(file: File): Promise<Attachment | null>;
 }
