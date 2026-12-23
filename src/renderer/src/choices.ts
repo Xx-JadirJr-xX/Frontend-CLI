@@ -1,21 +1,20 @@
 import type { ProviderId } from '@shared/provider';
-import type { SessionSettings } from '@shared/session';
+import type { SettingsChange } from '@shared/settings';
 
 export interface Choices {
   provider: ProviderId;
   cwd: string | null;
   isolate: boolean;
-  settings: Record<ProviderId, SessionSettings>;
 }
 
 const STORAGE_KEY = 'ia-desktop.last-choices';
-const initial: SessionSettings = { model: null, effort: null, permission: 'ask' };
 
-/** What the user picked last time, so starting a conversation takes one step. */
+/** Where the user left off, so starting a conversation takes one step. */
 export function loadChoices(): Choices {
-  const fallback: Choices = { provider: 'claude', cwd: null, isolate: false, settings: { claude: initial, codex: initial } };
+  const fallback: Choices = { provider: 'claude', cwd: null, isolate: false };
   try {
-    return { ...fallback, ...(JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '{}') as Partial<Choices>) };
+    const { provider, cwd, isolate } = { ...fallback, ...(JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '{}') as Partial<Choices>) };
+    return { provider, cwd, isolate };
   } catch {
     return fallback;
   }
@@ -23,4 +22,16 @@ export function loadChoices(): Choices {
 
 export function saveChoices(choices: Choices): void {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(choices));
+}
+
+/** What version 0.1.0 kept here about models and permissions, once. */
+export function takeOldDefaults(): SettingsChange['defaults'] | null {
+  try {
+    const { settings, ...rest } = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '{}') as { settings?: SettingsChange['defaults'] };
+    if (!settings) return null;
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(rest));
+    return settings;
+  } catch {
+    return null;
+  }
 }

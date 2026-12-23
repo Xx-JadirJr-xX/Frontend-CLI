@@ -1,6 +1,8 @@
 import { ArrowDown, ArrowUp, LoaderCircle, Plus, RefreshCw } from 'lucide-react';
-import { useState } from 'react';
+import { useState, type CSSProperties } from 'react';
 import type { EnvStatus, ProviderId } from '@shared/provider';
+import { Splitter } from '../shell/Splitter';
+import { useStored } from '../shell/useStored';
 import { folderName } from '../ui/format';
 import { BranchForm } from './BranchForm';
 import { BranchList } from './BranchList';
@@ -10,6 +12,9 @@ import { ConflictView } from './ConflictView';
 import { GitNotices } from './GitNotices';
 import { LocalChanges } from './LocalChanges';
 import { useGit, type GitTool } from './useGit';
+
+const BRANCHES_WIDTH = 200;
+const DETAILS_WIDTH = 440;
 
 interface Props {
   cwd: string;
@@ -21,6 +26,8 @@ export function GitScreen({ cwd, statuses }: Props) {
   const { overview, commits, changes } = git;
   /** null shows the uncommitted changes. */
   const [selected, setSelected] = useState<string | null>(null);
+  const [branches, setBranches] = useStored('git-branches', BRANCHES_WIDTH);
+  const [details, setDetails] = useStored('git-details', DETAILS_WIDTH);
   const pending = changes?.files.length ?? 0;
   const progress = git.state?.progress ?? null;
   const conflicts = progress?.conflicts.length ?? 0;
@@ -41,8 +48,9 @@ export function GitScreen({ cwd, statuses }: Props) {
   return (
     <main className="git">
       <Toolbar git={git} onShowConflicts={() => setSelected(null)} />
-      <div className="git-body">
+      <div className="git-body" style={{ '--branches': `${branches}px`, '--details': `${details}px` } as CSSProperties}>
         <BranchList git={git} onSelect={select} />
+        <Splitter label="Largura das branches" side="left" keep={240} min={140} max={420} value={branches} onChange={setBranches} onReset={() => setBranches(BRANCHES_WIDTH)} />
         <div className="git-history">
           <button className="commit commit-local" aria-current={selected === null} onClick={() => setSelected(null)}>
             {conflicts > 0 ? `${conflicts === 1 ? '1 arquivo' : `${conflicts} arquivos`} em conflito` : pending === 0 ? 'Nenhuma alteração sem commit' : pending === 1 ? '1 arquivo alterado, sem commit' : `${pending} arquivos alterados, sem commit`}
@@ -54,6 +62,7 @@ export function GitScreen({ cwd, statuses }: Props) {
             </button>
           )}
         </div>
+        <Splitter label="Largura dos detalhes" side="right" keep={240} min={280} max={1100} value={details} onChange={setDetails} onReset={() => setDetails(DETAILS_WIDTH)} />
         <section className="git-details" aria-label="Detalhes">
           {selected ? <CommitView key={selected} sha={selected} git={git} onSelect={select} /> : progress ? <ConflictView git={git} progress={progress} statuses={statuses} /> : <LocalChanges git={git} />}
         </section>

@@ -1,6 +1,9 @@
 import { ChevronRight } from 'lucide-react';
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import type { CommitFile } from '@shared/git';
+import { Tokens } from '../code/Code';
+import { useDiffColours } from '../code/diffTokens';
+import { languageOfFile } from '../code/highlight';
 import { parseDiff, type DiffLine } from '../panel/diff';
 import { errorText } from '../ui/format';
 
@@ -34,12 +37,12 @@ export function FileRow({ file, load, children }: Props) {
           )}
         </button>
       </div>
-      {open && <FileDiff load={load} />}
+      {open && <FileDiff load={load} path={file.path} />}
     </li>
   );
 }
 
-function FileDiff({ load }: { load: () => Promise<string> }) {
+function FileDiff({ load, path }: { load: () => Promise<string>; path: string }) {
   const [lines, setLines] = useState<DiffLine[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   useEffect(() => {
@@ -52,6 +55,8 @@ function FileDiff({ load }: { load: () => Promise<string> }) {
       current = false;
     };
   }, [load]);
+  const language = useMemo(() => languageOfFile(path), [path]);
+  const colours = useDiffColours(lines, language);
   if (error) return <p className="error panel-note">{error}</p>;
   if (!lines) return null;
   if (lines.length === 0) return <p className="panel-note">Sem linhas para mostrar.</p>;
@@ -67,7 +72,7 @@ function FileDiff({ load }: { load: () => Promise<string> }) {
         ) : (
           <div key={index} className="review-line" data-line={line.kind}>
             <span className="line-number">{line.number}</span>
-            <code>{line.text || ' '}</code>
+            <code>{colours[index] ? <Tokens tokens={colours[index]} /> : line.text || ' '}</code>
           </div>
         ),
       )}

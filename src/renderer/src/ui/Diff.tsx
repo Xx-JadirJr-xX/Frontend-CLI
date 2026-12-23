@@ -1,4 +1,8 @@
-import { memo } from 'react';
+import { memo, useMemo } from 'react';
+import { Tokens } from '../code/Code';
+import { useDiffColours } from '../code/diffTokens';
+import { languageOfFile } from '../code/highlight';
+import type { DiffLine } from '../panel/diff';
 import type { FileChange } from '@shared/session';
 import { countLines, shortPath } from './format';
 
@@ -14,7 +18,11 @@ export function DiffStat({ diff }: { diff: string }) {
   );
 }
 
-export const DiffLines = memo(function DiffLines({ diff }: { diff: string }) {
+/** Shows the marks as they are, because an edit about to happen has no line numbers yet. */
+export const DiffLines = memo(function DiffLines({ diff, path }: { diff: string; path: string }) {
+  const lines = useMemo(() => looseLines(diff), [diff]);
+  const language = useMemo(() => languageOfFile(path), [path]);
+  const colours = useDiffColours(lines, language);
   return (
     <pre className="diff">
       {diff.split('\n').map((line, index) => {
@@ -23,7 +31,14 @@ export const DiffLines = memo(function DiffLines({ diff }: { diff: string }) {
         const kind = line.startsWith('@@') ? 'hunk' : line.startsWith('+') ? 'add' : line.startsWith('-') ? 'del' : undefined;
         return (
           <span key={index} data-line={kind}>
-            {line || ' '}
+            {colours[index] && kind !== 'hunk' ? (
+              <>
+                {kind ? line[0] : ' '}
+                <Tokens tokens={colours[index]} />
+              </>
+            ) : (
+              line || ' '
+            )}
             {'\n'}
           </span>
         );
@@ -31,6 +46,19 @@ export const DiffLines = memo(function DiffLines({ diff }: { diff: string }) {
     </pre>
   );
 });
+
+/** One entry for each line of the text, so positions match. Headers count as marks. */
+function looseLines(diff: string): DiffLine[] {
+  let inside = false;
+  return diff.split('\n').map((line): DiffLine => {
+    if (line.startsWith('diff --git ')) inside = false;
+    // Inside a hunk, `+++ x` is the added line `++ x`.
+    const header = !inside || line.startsWith('@@') || line.startsWith('\\');
+    if (line.startsWith('@@')) inside = true;
+    const kind = header ? 'hunk' : line.startsWith('+') ? 'add' : line.startsWith('-') ? 'del' : 'same';
+    return { kind, text: line.slice(1), number: null };
+  });
+}
 
 export function FileDiff({ file, cwd }: { file: FileChange; cwd: string }) {
   return (
@@ -40,7 +68,7 @@ export function FileDiff({ file, cwd }: { file: FileChange; cwd: string }) {
         <span className="muted">{KIND[file.kind]}</span>
         <DiffStat diff={file.diff} />
       </div>
-      {file.diff && <DiffLines diff={file.diff} />}
+      {file.diff && <DiffLines diff={file.diff} path={file.path} />}
     </div>
   );
 }

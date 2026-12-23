@@ -1,6 +1,6 @@
-import { Check, CircleAlert, Copy, LoaderCircle, RefreshCw, TriangleAlert } from 'lucide-react';
-import { useState } from 'react';
+import { Check, CircleAlert, LoaderCircle, RefreshCw, TriangleAlert } from 'lucide-react';
 import { PROVIDER_IDS, PROVIDERS, isReady, type EnvStatus, type ProviderId } from '@shared/provider';
+import { CopyButton } from './ui/CopyButton';
 import type { EnvironmentState } from './useEnvironment';
 
 export function EnvironmentScreen({ statuses, checking, refresh }: EnvironmentState) {
@@ -37,7 +37,7 @@ export function EnvironmentScreen({ statuses, checking, refresh }: EnvironmentSt
   );
 }
 
-function ProviderRow({ id, status }: { id: ProviderId; status: EnvStatus | undefined }) {
+export function ProviderRow({ id, status }: { id: ProviderId; status: EnvStatus | undefined }) {
   const provider = PROVIDERS[id];
   return (
     <section className="provider" data-provider={id} data-testid={`provider-${id}`}>
@@ -121,18 +121,10 @@ function NextStep({ id, status }: { id: ProviderId; status: EnvStatus | undefine
 }
 
 function CopyableCommand({ command }: { command: string }) {
-  const [copied, setCopied] = useState(false);
-  const copy = async () => {
-    await navigator.clipboard.writeText(command);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 1600);
-  };
   return (
     <div className="command">
       <code>{command}</code>
-      <button className="icon-button" onClick={() => void copy()} aria-label={copied ? 'Copiado' : 'Copiar comando'}>
-        {copied ? <Check size={15} /> : <Copy size={15} />}
-      </button>
+      <CopyButton text={command} label="Copiar comando" />
     </div>
   );
 }

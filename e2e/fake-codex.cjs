@@ -1,6 +1,17 @@
 // A stand-in for the Codex CLI that follows a script, chosen by words in the prompt.
 const args = process.argv.slice(2);
 if (args.includes('--version')) return console.log('codex-cli 0.166.0');
+if (args[0] === 'mcp') {
+  // Kept in a file, as the real one does.
+  const fs = require('node:fs');
+  const file = require('node:path').join(process.env.USERPROFILE, 'mcp.json');
+  const servers = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : [];
+  if (args[1] === 'list') return console.log(JSON.stringify(servers));
+  const rest = args.slice(args.indexOf('--') + 1);
+  if (args[1] === 'add') servers.push({ name: args[2], enabled: true, transport: { type: 'stdio', command: rest[0], args: rest.slice(1) }, auth_status: 'unsupported' });
+  fs.writeFileSync(file, JSON.stringify(args[1] === 'remove' ? servers.filter(({ name }) => name !== args[2]) : servers));
+  return;
+}
 if (args[0] === 'login') return console.error('Logged in using ChatGPT');
 
 const send = (message) => process.stdout.write(`${JSON.stringify(message)}\n`);
@@ -37,6 +48,8 @@ async function turn(threadId, prompt) {
     await say('Mantive os dois lados.');
   } else if (/^Revise o trabalho/.test(prompt)) {
     await say('- **claude.txt:1**: falta uma linha final.');
+  } else if (/bloco de c.digo/i.test(prompt)) {
+    await say('Veja:\n\n```ts\nconst frete = calcular("SP"); // por região\n```\n');
   } else if (/arquivo/i.test(prompt)) {
     const change = { path: 'C:\\projeto\\ola.txt', kind: { type: 'add' }, diff: 'oi\n' };
     const item = { type: 'fileChange', id: `file-${turnId}`, changes: [change], status: 'inProgress' };
@@ -73,6 +86,16 @@ const methods = {
     data: [{ id: 'modelo-a', displayName: 'Modelo A', description: '', hidden: false, isDefault: true, supportedReasoningEfforts: [{ reasoningEffort: 'low' }, { reasoningEffort: 'high' }] }],
   }),
   'thread/start': ({ cwd }) => ((folder = cwd), { thread: { id: `thread-${++threads}` }, model: 'modelo-a' }),
+  'skills/list': () => ({ data: [{ cwd: '', errors: [], skills: [{ name: 'revisar-pr', description: 'Revisa uma PR', path: 'C:\\s\\SKILL.md', enabled: true }, { name: 'desligada', description: '', path: 'x', enabled: false }] }] }),
+  'thread/compact/start': ({ threadId }) => {
+    setTimeout(() => {
+      const turn = { id: `turn-${++turns}`, status: 'completed', error: null };
+      send({ method: 'turn/started', params: { threadId, turn } });
+      send({ method: 'item/completed', params: { threadId, turnId: turn.id, item: { type: 'contextCompaction', id: `c-${turns}` } } });
+      send({ method: 'turn/completed', params: { threadId, turn } });
+    }, 10);
+    return {};
+  },
   'thread/list': () => ({
     data: ['Conversa feita no terminal', 'B', 'C', 'D', 'E', 'F', 'G'].map((name, index) => ({ id: `old-${index}`, name, preview: '', updatedAt: 1797000000 - index })),
   }),
@@ -85,7 +108,11 @@ const methods = {
   'turn/steer': () => {
     throw new Error('turn/steer em um turno encerrado');
   },
-  'turn/start': ({ threadId, input }) => {
+  'turn/start': ({ threadId, input: parts }) => {
+    const pictures = parts.filter(({ type }) => type === 'localImage' && require('node:fs').existsSync(parts[0].path)).length;
+    const text = parts.find(({ type }) => type === 'text')?.text ?? '';
+    const skill = parts.find(({ type }) => type === 'skill');
+    const input = [{ text: skill ? `skill ${skill.name}: ${text}` : pictures ? `${text} [${pictures} imagem recebida]` : text }];
     const replyTo = current;
     if (/instant/i.test(input[0].text)) {
       // The reply and the end of the turn reach the app in a single read.

@@ -19,19 +19,18 @@ const request = page.getByTestId('request');
 try {
   await app.evaluate(({ dialog }, folder) => (dialog.showOpenDialog = async () => ({ filePaths: [folder] })), tmpdir());
   await page.getByRole('radio', { name: 'Codex' }).and(page.locator(':checked')).waitFor();
+  // Declining to trust the folder leaves none chosen.
+  await reply(1);
+  await page.getByRole('button', { name: 'Escolher pasta' }).click();
+  await page.waitForTimeout(500);
+  await page.getByRole('button', { name: 'Escolher pasta' }).waitFor();
+  await reply(0);
   await page.getByRole('button', { name: 'Escolher pasta' }).click();
   await page.getByLabel('Modelo').selectOption('modelo-a');
   await page.getByLabel('Esforço').selectOption('low');
 
-  // Declining to trust the folder starts nothing.
-  await reply(1);
   await page.getByLabel('Tarefa').fill('Crie um arquivo');
   await page.screenshot({ path: join(shots, 'new-session.png') });
-  await page.getByRole('button', { name: 'Iniciar' }).click();
-  await page.waitForTimeout(300);
-  assert.equal(await page.locator('.session').count(), 0);
-
-  await reply(0);
   await page.getByRole('button', { name: 'Iniciar' }).click();
   await status('Aguardando você');
   assert.match(await request.innerText(), /quer alterar um arquivo[\s\S]*ola\.txt[\s\S]*\+oi/);
@@ -62,6 +61,46 @@ try {
   await say('E agora?');
   await page.getByText('Você disse: E agora?').waitFor();
   console.log('ok turno que termina antes da resposta');
+
+  // A screenshot from the clipboard, and a file that is only pointed to.
+  const paste = (type, data) =>
+    page.getByLabel('Mensagem').evaluate(
+      (field, [mime, bytes]) => {
+        const transfer = new DataTransfer();
+        transfer.items.add(new File([new Uint8Array(bytes)], 'image.png', { type: mime }));
+        field.dispatchEvent(new ClipboardEvent('paste', { clipboardData: transfer, bubbles: true, cancelable: true }));
+      },
+      [type, data],
+    );
+  await paste('image/png', [...readFileSync(new URL('../build/icon.png', import.meta.url))]);
+  await page.locator('.composer .attachments img').waitFor();
+  await page.getByLabel('Mensagem').fill('Veja este print');
+  await page.screenshot({ path: join(shots, 'attachment.png') });
+  await page.keyboard.press('Enter');
+  await page.getByText('Você disse: Veja este print [1 imagem recebida]').waitFor();
+  await page.locator('.message-user img').waitFor();
+  assert.equal(await page.locator('.composer .attachments').count(), 0);
+  await paste('image/png', [1, 2, 3]);
+  await page.getByText('não é uma imagem').waitFor();
+  await page.getByRole('button', { name: 'Fechar aviso' }).click();
+  console.log('ok anexos');
+
+  const message = page.getByLabel('Mensagem');
+  await message.pressSequentially('/rev');
+  await page.getByRole('option', { name: '/revisar-pr' }).waitFor();
+  assert.equal(await page.getByRole('option').filter({ hasText: 'desligada' }).count(), 0);
+  await page.keyboard.press('Tab');
+  await message.pressSequentially('42');
+  await page.keyboard.press('Enter');
+  await page.getByText('Você disse: skill revisar-pr: $revisar-pr 42').waitFor();
+  await say('/compact');
+  await page.getByText('O histórico foi resumido para liberar contexto.').waitFor();
+  await status('Concluída');
+  await say('/compact agora');
+  await page.getByText('não aceita texto nem anexos').waitFor();
+  assert.equal(await message.inputValue(), '/compact agora');
+  assert.equal(await page.locator('.message-user', { hasText: '/compact agora' }).count(), 0);
+  console.log('ok comandos');
 
   await say('Algo demorado');
   await status('Trabalhando');

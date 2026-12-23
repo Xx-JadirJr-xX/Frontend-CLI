@@ -1,5 +1,6 @@
 import { DatabaseSync } from 'node:sqlite';
 import type { ProviderId } from '@shared/provider';
+import { Conversations } from './conversations';
 import type { TokenUsage } from '@shared/session';
 import type { UsageRow, Worktree } from '@shared/workspace';
 
@@ -27,6 +28,16 @@ const MIGRATIONS = [
      base TEXT,
      project TEXT NOT NULL COLLATE NOCASE
    );`,
+  `CREATE TABLE conversations (
+     provider TEXT NOT NULL,
+     native_id TEXT NOT NULL,
+     title TEXT,
+     pinned INTEGER NOT NULL DEFAULT 0,
+     archived INTEGER NOT NULL DEFAULT 0,
+     PRIMARY KEY (provider, native_id)
+   );
+   CREATE TABLE indexed (provider TEXT NOT NULL, native_id TEXT NOT NULL, updated_at INTEGER NOT NULL, PRIMARY KEY (provider, native_id));
+   CREATE VIRTUAL TABLE messages USING fts5(provider UNINDEXED, native_id UNINDEXED, content, tokenize = 'unicode61 remove_diacritics 2');`,
 ];
 
 export interface UsageRecord {
@@ -46,9 +57,11 @@ export function folderKey(path: string): string {
 /** What the app itself remembers. Conversations live in each CLI's own history. */
 export class Store {
   protected readonly db: DatabaseSync;
+  readonly conversations: Conversations;
 
   constructor(file: string) {
     this.db = new DatabaseSync(file);
+    this.conversations = new Conversations(this.db);
     this.db.exec('PRAGMA journal_mode = WAL; PRAGMA busy_timeout = 3000;');
     const { user_version: version } = this.db.prepare('PRAGMA user_version').get() as { user_version: number };
     MIGRATIONS.slice(version).forEach((sql, index) => {

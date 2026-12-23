@@ -16,6 +16,7 @@ asarUnpack:
 # node-pty brings its own binaries.
 npmRebuild: false
 win:
+  icon: build/icon.png
   target:
     - target: nsis
       arch: x64

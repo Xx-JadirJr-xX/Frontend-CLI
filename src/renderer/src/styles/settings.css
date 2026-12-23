@@ -1,0 +1,149 @@
+.settings-screen {
+  /* Narrow text, but scrolling at the edge of the window. */
+  padding: 40px max(32px, calc((100% - 756px) / 2));
+}
+
+.settings-screen h1 {
+  margin-bottom: 24px;
+  font-size: 24px;
+  line-height: 1.25;
+}
+
+.settings-screen h2 {
+  font-size: 15px;
+}
+
+.settings-screen :is(section, .settings-row) + section {
+  margin-top: 32px;
+}
+
+.settings-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.settings-row small {
+  display: block;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.settings-row > .settings {
+  justify-content: flex-end;
+}
+
+.settings-row > select {
+  padding: 5px 8px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--raised);
+}
+
+.settings-row > input[type='checkbox'] {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--accent);
+}
+
+.stepper {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.stepper .button {
+  width: 32px;
+  padding: 0;
+}
+
+.stepper output {
+  min-width: 24px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.extension-group {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.extension-group > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.extension-group h3 {
+  color: var(--provider);
+  font-size: 14px;
+}
+
+.extension-group ul {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.extension-group li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+}
+
+.extension-group li code {
+  display: block;
+  overflow: hidden;
+  color: var(--muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.extension-group .state {
+  margin-left: 6px;
+  font-size: 13px;
+}
+
+.extension-group > summary {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.extension-group > .button,
+.extension-form > .button {
+  justify-self: start;
+}
+
+.extension-group textarea {
+  resize: vertical;
+}
+
+.extension-form {
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  border-radius: var(--radius);
+  background: var(--sunken);
+}
+
+.shortcut-field {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.shortcut-field small {
+  color: var(--warn);
+}

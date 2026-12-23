@@ -44,6 +44,7 @@ export function GitActions({ session, dirty, version, onChanged }: Props) {
     try {
       setDone(await action());
       onChanged();
+      useApp.getState().repositoryChanged();
     } catch (reason) {
       setError(errorText(reason));
     } finally {

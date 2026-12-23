@@ -3,6 +3,7 @@ import type { ProviderId } from '@shared/provider';
 import {
   applyEvent,
   sessionStatus,
+  type Attachment,
   type Origin,
   type RequestAnswer,
   type SessionEvent,
@@ -17,6 +18,7 @@ type Place = Pick<SessionSnapshot, 'provider' | 'settings' | 'cwd' | 'project' |
 
 export interface CreateSession extends Place {
   prompt: string;
+  attachments: Attachment[];
   /** Taken from the prompt when absent. */
   title?: string;
   origin: Origin | null;
@@ -31,6 +33,8 @@ export interface ManagerOptions {
   providers: Record<ProviderId, AgentProvider>;
   broadcast: (sessionId: string, seq: number, event: SessionEvent) => void;
   recordUsage: (record: UsageRecord) => void;
+  /** A conversation the user named has just got its id in the CLI. */
+  onNamed?: (session: SessionSnapshot) => void;
   /** May refuse work in a folder by throwing. */
   beforeWork?: (cwd: string) => Promise<void>;
   onStatus?: (session: SessionSnapshot, before: SessionStatus, after: SessionStatus) => void;
@@ -43,6 +47,8 @@ interface Entry {
   starting: Promise<AgentSession> | null;
   /** Messages on their way to the agent, which does not show as running yet. */
   sending: number;
+  /** The user gave it a name of their own. */
+  named: boolean;
   /** Streamed text waiting to be sent, joined to spare one IPC message per token. */
   buffered: Extract<SessionEvent, { type: 'text' | 'output' }> | null;
   timer: NodeJS.Timeout | null;
@@ -76,12 +82,12 @@ export class SessionManager {
     return this.find(id).snapshot;
   }
 
-  async create({ prompt, title = titleFrom(prompt), ...details }: CreateSession): Promise<SessionSnapshot> {
+  async create({ prompt, attachments, title = titleFrom(prompt) || attachments[0]?.name || 'Sem título', ...details }: CreateSession): Promise<SessionSnapshot> {
     const entry = this.add({ ...details, title, nativeId: null });
     const { id } = entry.snapshot;
     try {
       await this.connect(entry);
-      await this.send(id, prompt);
+      await this.send(id, prompt, attachments);
     } catch (error) {
       this.entries.delete(id);
       await entry.agent?.close().catch(() => {});
@@ -103,14 +109,18 @@ export class SessionManager {
     return entry.snapshot;
   }
 
-  async send(id: string, text: string): Promise<void> {
+  async send(id: string, text: string, attachments: Attachment[] = []): Promise<void> {
     const entry = this.find(id);
     entry.sending += 1;
     try {
       await this.options.beforeWork?.(entry.snapshot.cwd);
       const agent = await this.connect(entry);
-      this.emit(entry, { type: 'item', item: { kind: 'user', id: randomUUID(), text } });
-      await agent.send(text);
+      const message = randomUUID();
+      this.emit(entry, { type: 'item', item: { kind: 'user', id: message, text, ...(attachments.length && { attachments }) } });
+      await agent.send(text, attachments).catch((error: unknown) => {
+        this.emit(entry, { type: 'item-removed', id: message });
+        throw error;
+      });
     } finally {
       entry.sending -= 1;
     }
@@ -134,6 +144,12 @@ export class SessionManager {
     const entry = this.find(id);
     if (entry.agent) await entry.agent.updateSettings(changes);
     else this.emit(entry, { type: 'settings', settings: changes });
+  }
+
+  rename(id: string, title: string): void {
+    const entry = this.find(id);
+    entry.named = true;
+    this.emit(entry, { type: 'title', title });
   }
 
   /** Ends the CLI but keeps the conversation, which resumes if the user writes again. */
@@ -171,6 +187,7 @@ export class SessionManager {
       agent: null,
       starting: null,
       sending: 0,
+      named: false,
       buffered: null,
       timer: null,
     };
@@ -241,6 +258,7 @@ export class SessionManager {
     if (event.type === 'usage' && nativeId) {
       this.options.recordUsage({ provider, nativeId, cwd: project, model: settings.model, usage: event.usage });
     }
+    if (event.type === 'native-id' && entry.named) this.options.onNamed?.(entry.snapshot);
     this.options.broadcast(id, seq, event);
     const after = sessionStatus(entry.snapshot);
     // Without an error the user ended it, and needs no telling.

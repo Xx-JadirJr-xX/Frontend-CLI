@@ -1,7 +1,10 @@
 import { ChevronRight, RefreshCw } from 'lucide-react';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { SessionSnapshot } from '@shared/session';
 import type { ChangedFile, WorkspaceChanges } from '@shared/workspace';
+import { Tokens } from '../code/Code';
+import { useDiffColours } from '../code/diffTokens';
+import { languageOfFile } from '../code/highlight';
 import { useApp } from '../store';
 import { errorText } from '../ui/format';
 import { GitActions } from './GitActions';
@@ -132,6 +135,8 @@ function FileChanges({ cwd, file, version, sessionId }: { cwd: string; file: Cha
     setCommenting(null);
   };
 
+  const language = useMemo(() => languageOfFile(file.path), [file.path]);
+  const colours = useDiffColours(lines, language);
   if (error) return <p className="error panel-note">{error}</p>;
   if (!lines) return null;
   if (lines.length === 0) return <p className="panel-note">Sem linhas para mostrar.</p>;
@@ -154,7 +159,7 @@ function FileChanges({ cwd, file, version, sessionId }: { cwd: string; file: Cha
             <button aria-label={`Comentar a linha ${line.number}`} onClick={() => setCommenting(target === index ? null : line)}>
               {line.number}
             </button>
-            <code>{line.text || ' '}</code>
+            <code>{colours[index] ? <Tokens tokens={colours[index]} /> : line.text || ' '}</code>
             {target === index && (
               <form
                 onSubmit={(event) => {

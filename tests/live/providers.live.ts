@@ -3,16 +3,18 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { isReady, type ProviderId } from '@shared/provider';
-import type { PermissionLevel } from '@shared/session';
+import type { PermissionLevel, SessionSnapshot, TimelineItem } from '@shared/session';
+import { Attachments } from '../../src/main/attachments';
 import { createWorktree } from '../../src/main/workspace/worktrees';
 import { conflictPrompt } from '../../src/renderer/src/git/conflictPrompt';
+import { handoffPrompt } from '../../src/renderer/src/session/handoff';
 import { CHEAP, cleanup, finish, manager, project, providers, snapshot, usage } from './harness';
 
 const dirs: string[] = [];
 const start = async (provider: ProviderId, permission: PermissionLevel, prompt: string) => {
   const cwd = project();
   dirs.push(cwd);
-  const { id } = await manager.create({ provider, cwd, project: cwd, worktree: null, origin: null, prompt, settings: { ...CHEAP[provider], permission } });
+  const { id } = await manager.create({ provider, cwd, project: cwd, worktree: null, origin: null, attachments: [], prompt, settings: { ...CHEAP[provider], permission } });
   return { id, cwd };
 };
 const transcript = (id: string) => JSON.stringify(snapshot(id).items, null, 1);
@@ -46,6 +48,35 @@ describe.concurrent.each(['claude', 'codex'] as const)('%s', (provider) => {
     expect(tokens!.input).toBeGreaterThan(tokens!.cached);
     expect(tokens!.contextWindow).toBeGreaterThan(tokens!.contextUsed!);
     expect(usage.some((record) => record.nativeId === nativeId)).toBe(true);
+  });
+
+  it('enxerga uma imagem anexada', async (context) => {
+    if (!ready[provider]) context.skip('CLI sem login');
+    const cwd = project();
+    dirs.push(cwd);
+    const image = await new Attachments(join(cwd, 'anexos')).addFile(join(process.cwd(), 'build', 'icon.png'));
+    const prompt = 'Que cor tem o colchete do lado esquerdo desta imagem? Responda só a cor, sem usar ferramentas.';
+    const settings = { ...CHEAP[provider], permission: 'plan' as const };
+    const { id } = await manager.create({ provider, cwd, project: cwd, worktree: null, origin: null, attachments: [image], settings, prompt });
+    await finish(id);
+    expect(transcript(id)).toMatch(/laranja|amarel|dourad|âmbar|mostarda/i);
+  });
+
+  it('continua a conversa de outra IA sabendo o que foi combinado', async (context) => {
+    if (!ready[provider]) context.skip('CLI sem login');
+    const said: TimelineItem[] = [
+      { kind: 'user', id: '1', text: 'Vamos criar um site. Não use a biblioteca Zeta, porque ela deu erro aqui.' },
+      { kind: 'assistant', id: '2', text: 'Combinado. O nome do projeto fica sendo Jacarandá.' },
+      { kind: 'user', id: '3', text: 'Certo. Por enquanto é só isso.' },
+    ];
+    const prompt = handoffPrompt({ provider: provider === 'claude' ? 'codex' : 'claude', worktree: null, plan: [], items: said } as unknown as SessionSnapshot, 'continue');
+    const { id } = await start(provider, 'plan', prompt);
+    await finish(id);
+    await manager.send(id, 'Sem usar ferramentas, responda em uma linha: qual é o nome do projeto e qual biblioteca não devemos usar?');
+    await finish(id);
+    const last = snapshot(id).items.at(-1);
+    expect(last).toMatchObject({ kind: 'assistant', text: expect.stringMatching(/jacarandá/i) });
+    expect(last).toMatchObject({ text: expect.stringMatching(/zeta/i) });
   });
 
   it('não altera nada quando o usuário recusa', async (context) => {
@@ -109,7 +140,7 @@ describe.concurrent.each(['claude', 'codex'] as const)('%s', (provider) => {
       const worktree = await createWorktree(cwd, color, `${cwd}-copias`);
       const settings = { ...CHEAP[provider], permission: 'edits' as const };
       const prompt = `Troque o conteúdo de cor.txt pela palavra ${color}. Responda só: pronto.`;
-      const { id } = await manager.create({ provider, cwd: worktree.cwd, project: cwd, worktree, origin: null, settings, prompt });
+      const { id } = await manager.create({ provider, cwd: worktree.cwd, project: cwd, worktree, origin: null, attachments: [], settings, prompt });
       await finish(id);
       return readFileSync(join(worktree.cwd, 'cor.txt'), 'utf8').trim();
     };
@@ -136,7 +167,7 @@ describe.concurrent.each(['claude', 'codex'] as const)('%s', (provider) => {
     expect(() => git('merge', 'tema')).toThrow();
     const prompt = conflictPrompt({ operation: 'merge', conflicts: [{ path: 'cores.js', ours: true, theirs: true }] });
     const settings = { ...CHEAP[provider], permission: 'edits' as const };
-    const { id } = await manager.create({ provider, cwd, project: cwd, worktree: null, origin: null, settings, prompt });
+    const { id } = await manager.create({ provider, cwd, project: cwd, worktree: null, origin: null, attachments: [], settings, prompt });
     await finish(id);
     const text = readFileSync(join(cwd, 'cores.js'), 'utf8');
     expect(text, transcript(id)).not.toMatch(/<<<<<<<|=======|>>>>>>>/);

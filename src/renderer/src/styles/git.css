@@ -53,11 +53,11 @@
 
 .git-body {
   display: grid;
-  grid-template-columns: 200px minmax(260px, 1fr) minmax(300px, 40%);
+  grid-template-columns: minmax(0, var(--branches)) 0 minmax(240px, 1fr) 0 minmax(0, var(--details));
   min-height: 0;
 }
 
-.git-body > * {
+.git-body > :not(.splitter) {
   min-height: 0;
   overflow-y: auto;
 }
@@ -268,7 +268,7 @@
 .line-number {
   padding-right: 10px;
   color: var(--muted);
-  font: 12px/1.75 var(--mono);
+  font: calc(var(--code-size, 13px) - 1px) / 1.75 var(--mono);
   text-align: right;
 }
 

@@ -1,10 +1,12 @@
+import { readFile } from 'node:fs/promises';
 import { query, type Options, type PermissionMode, type Query, type SDKUserMessage } from '@anthropic-ai/claude-agent-sdk';
-import type { ModelOption, PermissionLevel, RequestAnswer, SessionSettings, UsageLimit } from '@shared/session';
+import type { AgentCommand, Attachment, ModelOption, PermissionLevel, RequestAnswer, SessionSettings, UsageLimit } from '@shared/session';
+import { imageFormat, withFiles } from '../../attachments';
 import { childEnv } from '../../cli/env';
 import { locateCli } from '../../cli/locate';
 import { checkEnvironment } from '../environment';
 import type { AgentProvider, AgentSession, StartOptions } from '../types';
-import { listClaudeHistory, readClaudeHistory } from './history';
+import { findClaudeHistory, listClaudeHistory, readClaudeHistory } from './history';
 import { ClaudeMapper } from './mapper';
 import { PermissionGate } from './permissions';
 
@@ -28,8 +30,8 @@ class MessageQueue implements AsyncIterable<SDKUserMessage> {
   private wake: (() => void) | null = null;
   private ended = false;
 
-  push(text: string): void {
-    this.pending.push({ type: 'user', message: { role: 'user', content: text }, parent_tool_use_id: null });
+  push(content: SDKUserMessage['message']['content']): void {
+    this.pending.push({ type: 'user', message: { role: 'user', content }, parent_tool_use_id: null });
     this.wake?.();
   }
 
@@ -46,6 +48,22 @@ class MessageQueue implements AsyncIterable<SDKUserMessage> {
       else await new Promise<void>((resolve) => (this.wake = resolve));
     }
   }
+}
+
+/** Plain text when there is nothing else, so slash commands are still recognised. */
+export async function messageContent(text: string, attachments: Attachment[]): Promise<SDKUserMessage['message']['content']> {
+  const full = withFiles(text, attachments);
+  const images = attachments.filter(({ kind }) => kind === 'image');
+  if (!images.length) return full;
+  const blocks = await Promise.all(
+    images.map(async ({ path, name }) => {
+      const data = await readFile(path);
+      const format = imageFormat(data);
+      if (!format) throw new Error(`"${name}" não pôde ser lida.`);
+      return { type: 'image' as const, source: { type: 'base64' as const, media_type: format.type, data: data.toString('base64') } };
+    }),
+  );
+  return full ? [...blocks, { type: 'text', text: full }] : blocks;
 }
 
 class ClaudeSession implements AgentSession {
@@ -96,9 +114,10 @@ class ClaudeSession implements AgentSession {
     this.options.emit({ type: 'closed', error });
   }
 
-  async send(text: string): Promise<void> {
+  async send(text: string, attachments: Attachment[]): Promise<void> {
+    const content = await messageContent(text, attachments);
     this.options.emit({ type: 'turn-started' });
-    this.queue.push(text);
+    this.queue.push(content);
   }
 
   answer(requestId: string, answer: RequestAnswer): void {
@@ -156,7 +175,17 @@ export class ClaudeProvider implements AgentProvider {
     }
   }
 
+  async listCommands(cwd: string): Promise<AgentCommand[]> {
+    const probe = query({ prompt: new MessageQueue(), options: { ...cliOptions(), cwd, settingSources: ['user', 'project', 'local'] } });
+    try {
+      return (await probe.supportedCommands()).map(({ name, description }) => ({ name, description }));
+    } finally {
+      probe.close();
+    }
+  }
+
   listHistory = listClaudeHistory;
+  findHistory = findClaudeHistory;
   readHistory = readClaudeHistory;
 
   async start(options: StartOptions): Promise<AgentSession> {

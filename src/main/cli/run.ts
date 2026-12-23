@@ -10,10 +10,11 @@ export interface RunResult {
 }
 
 /** Runs a short CLI command to completion and captures its output. */
-export function runCli(launch: CliLaunch, args: string[], timeoutMs = 20_000): Promise<RunResult> {
+export function runCli(launch: CliLaunch, args: string[], timeoutMs = 20_000, cwd?: string): Promise<RunResult> {
   return new Promise((resolve, reject) => {
     const child = spawn(launch.command, [...launch.prefixArgs, ...args], {
       env: childEnv(),
+      ...(cwd && { cwd }),
       stdio: ['ignore', 'pipe', 'pipe'],
       windowsHide: true,
     });

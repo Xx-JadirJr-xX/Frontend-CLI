@@ -28,6 +28,12 @@ export interface ModelOption {
   isDefault: boolean;
 }
 
+/** Something the CLI does when a message begins with `/name`. */
+export interface AgentCommand {
+  name: string;
+  description: string;
+}
+
 export interface FileChange {
   path: string;
   kind: 'add' | 'update' | 'delete';
@@ -47,8 +53,18 @@ export interface ToolItem {
   files: FileChange[];
 }
 
+export const MAX_ATTACHMENTS = 20;
+
+export interface Attachment {
+  id: string;
+  name: string;
+  /** Images are shown to the agent. Of other files it gets the path. */
+  kind: 'image' | 'file';
+  path: string;
+}
+
 export type TimelineItem =
-  | { kind: 'user'; id: string; text: string }
+  | { kind: 'user'; id: string; text: string; attachments?: Attachment[] }
   | { kind: 'assistant'; id: string; text: string }
   | { kind: 'reasoning'; id: string; text: string }
   | { kind: 'notice'; id: string; tone: 'info' | 'error'; text: string }
@@ -115,6 +131,8 @@ export interface UsageLimit {
 
 export type SessionEvent =
   | { type: 'item'; item: TimelineItem }
+  /** A message the CLI refused was never part of the conversation. */
+  | { type: 'item-removed'; id: string }
   | { type: 'text'; id: string; delta: string }
   | { type: 'output'; id: string; delta: string }
   | { type: 'request'; request: PendingRequest }
@@ -188,6 +206,9 @@ export function applyEvent(session: SessionSnapshot, event: SessionEvent): Sessi
       next.items = session.items.some((item) => item.id === event.item.id)
         ? replaceItem(session.items, event.item.id, () => event.item)
         : [...session.items, event.item];
+      break;
+    case 'item-removed':
+      next.items = session.items.filter(({ id }) => id !== event.id);
       break;
     case 'text':
       next.items = replaceItem(session.items, event.id, (item) =>

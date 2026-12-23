@@ -59,7 +59,7 @@ describe('SessionManager', () => {
       updateSettings: vi.fn(async () => {}), close: vi.fn(async () => {}), ...agent,
     };
     const provider = {
-      id: 'codex' as const, checkEnvironment: vi.fn(), listModels: vi.fn(), dispose: vi.fn(), listHistory: vi.fn(),
+      id: 'codex' as const, checkEnvironment: vi.fn(), listModels: vi.fn(), dispose: vi.fn(), listHistory: vi.fn(), findHistory: vi.fn(), listCommands: vi.fn(),
       readHistory: vi.fn(async (): Promise<SessionEvent[]> => [{ type: 'item', item: { kind: 'user', id: 'h', text: 'antes' } }]),
       start: vi.fn(async (options: StartOptions) => ((emit = options.emit), session)),
     };
@@ -67,7 +67,7 @@ describe('SessionManager', () => {
     const recordUsage = vi.fn();
     const onStatus = vi.fn();
     const manager = new SessionManager({ providers: { claude: provider as never, codex: provider }, broadcast, recordUsage, onStatus, ...(beforeWork && { beforeWork }) });
-    const create = () => manager.create({ provider: 'codex', cwd: 'C:\\copia', project: 'C:\\p', worktree: null, origin: null, settings: empty.settings, prompt: 'Oi\nmais' });
+    const create = () => manager.create({ provider: 'codex', cwd: 'C:\\copia', project: 'C:\\p', worktree: null, origin: null, attachments: [], settings: empty.settings, prompt: 'Oi\nmais' });
     return { manager, create, session, provider, broadcast, recordUsage, onStatus, emit: (event: SessionEvent) => emit(event) };
   }
 
@@ -172,6 +172,14 @@ describe('SessionManager', () => {
     await expect(manager.send(id, 'x')).rejects.toThrow('ocupada');
     expect(session.send).toHaveBeenCalledOnce();
     expect(manager.active()).toEqual([]);
+  });
+
+  it('não deixa na conversa uma mensagem que o CLI recusou', async () => {
+    const { create, manager, session } = setup();
+    const { id } = await create();
+    vi.mocked(session.send).mockRejectedValueOnce(new Error('recusada'));
+    await expect(manager.send(id, 'segunda')).rejects.toThrow('recusada');
+    expect(manager.get(id).items).toMatchObject([{ text: 'Oi\nmais' }]);
   });
 
   it('só avisa que uma conversa parou quando não foi o usuário que a encerrou', async () => {

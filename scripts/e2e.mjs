@@ -2,7 +2,7 @@
 import { spawn } from 'node:child_process';
 
 // At most a few windows at a time: more than that and they compete for the screen.
-const groups = [['environment.mjs'], ['chat.mjs', 'workspace.mjs'], ['parallel.mjs', 'git.mjs'], ['git-advanced.mjs', 'shutdown.mjs']];
+const groups = [['environment.mjs', 'background.mjs', 'unsaved.mjs'], ['shell.mjs', 'preview.mjs'], ['chat.mjs', 'workspace.mjs'], ['parallel.mjs', 'git.mjs'], ['git-advanced.mjs', 'shutdown.mjs']];
 
 const run = (file) =>
   new Promise((resolve) => {

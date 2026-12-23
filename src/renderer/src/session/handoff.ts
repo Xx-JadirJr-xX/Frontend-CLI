@@ -1,5 +1,6 @@
 import { PROVIDERS } from '@shared/provider';
 import type { SessionSnapshot } from '@shared/session';
+import { transcript } from './transcript';
 
 export type HandoffKind = 'review' | 'continue';
 
@@ -13,27 +14,30 @@ export function lastAnswer({ items }: Pick<SessionSnapshot, 'items'>): string {
 /**
  * What the other agent needs to take over. The CLIs cannot read each other's
  * conversations, but both can read the folder, so the diff is not copied here.
+ * To continue, the agent gets the whole conversation. A reviewer gets only what was
+ * asked and answered: the reasons of the author would make it see the work as they do.
  */
-export function handoffPrompt(session: SessionSnapshot, kind: HandoffKind): string {
+export function handoffPrompt(session: SessionSnapshot, kind: HandoffKind, sent = new Set<string>()): string {
   const author = PROVIDERS[session.provider].name;
-  const requests = session.items.flatMap((item) => (item.kind === 'user' ? [clip(item.text, 2000)] : [])).slice(-8);
-  const files = [...new Set(session.items.flatMap((item) => (item.kind === 'tool' && item.status === 'ok' ? item.files.map(({ path }) => path) : [])))];
   const base = session.worktree?.base;
   const compare = base ? `\`git diff --merge-base ${base}\` e \`git status\`` : '`git diff HEAD` e `git status`';
-  const intro =
-    kind === 'review'
-      ? `Revise o trabalho que outro agente, o ${author}, fez nesta pasta. Não altere nenhum arquivo.`
-      : `Continue nesta pasta o trabalho que outro agente, o ${author}, começou.`;
-  const outro =
-    kind === 'review'
-      ? `Leia as alterações com ${compare}, incluindo os arquivos novos, e o código ao redor. Aponte só problemas reais, do mais grave ao menos grave, cada um com arquivo, linha, o que acontece e em que situação. Se não houver nenhum, diga isso.`
-      : `Confira o estado atual com ${compare} antes de agir. Se a última resposta deixou algo pendente, comece por isso.`;
+  if (kind === 'continue') {
+    const steps = session.plan.map(({ text, status }) => `- [${status === 'done' ? 'x' : ' '}] ${text}`);
+    return [
+      `Você vai continuar nesta pasta uma conversa que o usuário tinha com outro agente, o ${author}. Tudo o que foi dito está abaixo. Considere como suas as decisões tomadas ali e as preferências do usuário.`,
+      `<conversa>\n${transcript(session.items, author, { sent })}\n</conversa>`,
+      ...(steps.length ? [`## Etapas do plano\n${steps.join('\n')}`] : []),
+      `Confira o estado atual com ${compare} antes de agir. Se a última resposta deixou algo pendente, continue daí. Se não, diga em uma frase que está pronto e espere o próximo pedido.`,
+    ].join('\n\n');
+  }
+  const requests = session.items.flatMap((item) => (item.kind === 'user' ? [clip(item.text, 2000)] : [])).slice(-8);
+  const files = [...new Set(session.items.flatMap((item) => (item.kind === 'tool' && item.status === 'ok' ? item.files.map(({ path }) => path) : [])))];
   return [
-    intro,
+    `Revise o trabalho que outro agente, o ${author}, fez nesta pasta. Não altere nenhum arquivo.`,
     `## Pedidos do usuário\n${requests.map((text, index) => `${index + 1}. ${text}`).join('\n')}`,
     `## Última resposta do ${author}\n${clip(lastAnswer(session), 8000) || 'Nenhuma.'}`,
     ...(files.length ? [`## Arquivos que ele editou\n${files.map((path) => `- ${path}`).join('\n')}`] : []),
-    outro,
+    `Leia as alterações com ${compare}, incluindo os arquivos novos, e o código ao redor. Aponte só problemas reais, do mais grave ao menos grave, cada um com arquivo, linha, o que acontece e em que situação. Se não houver nenhum, diga isso.`,
   ].join('\n\n');
 }
 

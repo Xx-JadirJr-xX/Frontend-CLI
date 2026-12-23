@@ -1,5 +1,5 @@
 import type { SessionEvent } from '@shared/session';
-import type { HistoryEntry } from '@shared/workspace';
+import type { CliHistoryEntry } from '@shared/workspace';
 import { mapItem, type CodexItem } from './mapper';
 import type { CodexRpc } from './rpc';
 
@@ -9,10 +9,19 @@ interface CodexThread {
   preview: string;
   /** Seconds. */
   updatedAt: number;
+  cwd: string;
   turns: { items: CodexItem[] }[];
 }
 
-export async function listCodexHistory(rpc: CodexRpc, cwd: string): Promise<HistoryEntry[]> {
+const toEntry = ({ id, name, preview, updatedAt }: CodexThread, cwd: string): CliHistoryEntry => ({
+  provider: 'codex',
+  nativeId: id,
+  title: name || preview.trim().split('\n')[0] || 'Sem título',
+  updatedAt: updatedAt * 1000,
+  cwd,
+});
+
+export async function listCodexHistory(rpc: CodexRpc, cwd: string): Promise<CliHistoryEntry[]> {
   const { data } = await rpc.request<{ data: CodexThread[] }>('thread/list', {
     cwd,
     limit: 50,
@@ -22,20 +31,20 @@ export async function listCodexHistory(rpc: CodexRpc, cwd: string): Promise<Hist
     // Leaves out the threads Codex opens for its own subagents.
     sourceKinds: ['cli', 'vscode', 'exec', 'appServer'],
   });
-  return data.map(({ id, name, preview, updatedAt }) => ({
-    provider: 'codex',
-    nativeId: id,
-    title: name || preview.trim().split('\n')[0] || 'Sem título',
-    updatedAt: updatedAt * 1000,
-    cwd,
-  }));
+  return data.map((thread) => toEntry(thread, cwd));
+}
+
+export async function findCodexHistory(rpc: CodexRpc, nativeId: string): Promise<CliHistoryEntry | null> {
+  const { thread } = await rpc.request<{ thread: CodexThread }>('thread/read', { threadId: nativeId, includeTurns: false });
+  return toEntry(thread, thread.cwd);
 }
 
 export function mapCodexHistory(turns: CodexThread['turns']): SessionEvent[] {
   return turns.flatMap(({ items }) =>
     items.flatMap((item): SessionEvent[] => {
       if (item.type === 'userMessage') {
-        const text = item.content.map((part) => part.text ?? '').join('\n').trim();
+        const pictured = item.content.some(({ type }) => type === 'localImage' || type === 'image');
+        const text = item.content.map((part) => part.text ?? '').join('\n').trim() || (pictured ? '[imagem]' : '');
         return text ? [{ type: 'item', item: { kind: 'user', id: item.id, text } }] : [];
       }
       const mapped = mapItem(item);
