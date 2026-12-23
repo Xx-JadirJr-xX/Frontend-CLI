@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { addClips, emptyProject } from '@tool/shared/edit';
 import { playsAsItIs } from '@tool/shared/media';
 import { readProbe } from '@tool/main/ffmpeg/probe';
+import { Ffmpeg } from '@tool/main/ffmpeg/run';
 import { Library } from '@tool/main/media/library';
 import { Previews } from '@tool/main/media/previews';
 import { Projects } from '@tool/main/projects';
@@ -92,6 +93,21 @@ describe('protocolo dos vídeos', () => {
 });
 
 describe('prévia', () => {
+  it('faz as tiras uma de cada vez, com muitos vídeos', async () => {
+    let [now, most] = [0, 0];
+    const counting = Object.assign(new Ffmpeg(programs), {
+      run: async (args: string[]) => {
+        most = Math.max(most, (now += 1));
+        await ffmpeg.run(args).finally(() => (now -= 1));
+      },
+    });
+    const library = new Library(ffmpeg);
+    const { added } = await library.add(['1', '2', '3', '4'].map((name) => sample(join(folder, `tira ${name}.mp4`), { seconds: 0.5, sound: false })));
+    const previews = new Previews(join(folder, 'tiras'), library, counting, workshop(folder).encoders, () => {});
+    await Promise.all(added.map(({ id }) => previews.strip(id)));
+    expect(most).toBe(1);
+  });
+
   it('faz uma cópia leve do que o Chromium não toca, uma vez só', async () => {
     const old = join(folder, 'antigo.avi');
     make(['-i', video, '-c:v', 'mpeg4', '-c:a', 'mp3', old]);
@@ -117,9 +133,15 @@ describe('prévia', () => {
     expect(previews.find('arquivo', crypto.randomUUID())).toBeNull();
 
     writeFileSync(join(place, 'parcial-0a0b0c0d.mp4'), 'metade');
-    await previews.tidy();
-    expect(readdirSync(place).filter((name) => name.startsWith('parcial-'))).toEqual([]);
+    writeFileSync(join(place, 'antiga.mp4'), 'de outro dia');
+    // In the middle of the work, a half may be someone's.
+    await previews.tidy(false, 1);
+    expect(readdirSync(place).filter((name) => name.startsWith('parcial-'))).toHaveLength(1);
+    // Over the limit goes what this session has not shown.
+    expect(existsSync(join(place, 'antiga.mp4'))).toBe(false);
     expect(existsSync(copy)).toBe(true);
+    await previews.tidy(true);
+    expect(readdirSync(place).filter((name) => name.startsWith('parcial-'))).toEqual([]);
   });
 });
 
@@ -152,7 +174,13 @@ describe('projetos', () => {
     expect((await projects.open(project.id)).missing).toEqual(ids);
     const short = sample(join(folder, 'curtinho.mp4'), { seconds: 0.3, sound: false });
     await expect(projects.relocate(project.id, ids[0]!, short)).rejects.toThrow('mais curto');
-    const found = await projects.relocate(project.id, ids[0]!, join(after, 'a.mp4'));
+    // The other one has only the same name there, and stays missing.
+    const real = join(after, 'b.mp4');
+    renameSync(real, `${real}.guardado`);
+    writeFileSync(real, 'outra coisa');
+    expect((await projects.relocate(project.id, ids[0]!, join(after, 'a.mp4'))).missing).toEqual([ids[1]]);
+    renameSync(`${real}.guardado`, real);
+    const found = await projects.relocate(project.id, ids[1]!, real);
     expect(found.missing).toEqual([]);
     expect(found.media.map(({ folder: where }) => where)).toEqual([after, after]);
   });

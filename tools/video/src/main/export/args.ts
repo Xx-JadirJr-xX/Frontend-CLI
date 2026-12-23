@@ -1,4 +1,4 @@
-import { exportSize, placeClips } from '@tool/shared/edit';
+import { exportSize, fadeOf, placeClips } from '@tool/shared/edit';
 import { placeInFrame } from '@tool/shared/layout';
 import type { MediaInfo } from '@tool/shared/media';
 import type { Clip, ExportSettings, Project, Soundtrack, TextItem } from '@tool/shared/project';
@@ -90,7 +90,7 @@ export const pieceLength = ({ frames }: Pick<Piece, 'frames'>, fps: number): num
 export function joinArgs(settings: ExportSettings, encoder: Encoder, { list, sound, music, soundtrack, duration, output }: { list: string; sound: string; music: string | null; soundtrack: Soundtrack | null; duration: number; output: string }): string[] {
   const filters: string[] = [];
   if (soundtrack && music) {
-    const fade = Math.min(2, duration / 4);
+    const fade = fadeOf(duration);
     const track = [
       `[2:a:0]atrim=start=${number(soundtrack.offset)}`,
       'asetpts=PTS-STARTPTS',

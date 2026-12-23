@@ -1,4 +1,4 @@
-import { clipAt, placeClips, type Placed } from '@tool/shared/edit';
+import { clipAt, placeClips, trackVolume, type Placed } from '@tool/shared/edit';
 import { placeInFrame, turned } from '@tool/shared/layout';
 import type { Media } from '@tool/shared/media';
 import type { Project } from '@tool/shared/project';
@@ -265,7 +265,7 @@ export class Player {
     const duration = soundtrack ? (media[soundtrack.media]?.duration ?? 0) : 0;
     if (!url || !duration) return this.track.pause();
     if (this.track.getAttribute('src') !== url) this.track.src = url;
-    this.setVolume(this.track, soundtrack.volume);
+    this.setVolume(this.track, trackVolume(soundtrack, this.time, this.placed.at(-1)?.to ?? 0));
     // It starts again when it ends before the video.
     const second = (this.time + soundtrack.offset) % duration;
     if (Math.abs(this.track.currentTime - second) > (now ? 0.05 : DRIFT)) this.track.currentTime = second;

@@ -47,7 +47,6 @@ const { getState: get, setState: set } = useEditor;
 
 let lastChange = { what: '', at: 0 };
 let timer: ReturnType<typeof setTimeout> | undefined;
-let written: Promise<unknown> = Promise.resolve();
 
 function later(wait: number): void {
   clearTimeout(timer);
@@ -59,10 +58,8 @@ export async function flush(): Promise<boolean> {
   clearTimeout(timer);
   const { project, saving } = get();
   if (!project || saving === 'saved') return true;
-  const work = window.app.saveProject(project);
-  written = work.catch(() => {});
   try {
-    await work;
+    await window.app.saveProject(project);
   } catch (error) {
     if (get().saving !== 'failed') tell(`O projeto não foi salvo: ${errorText(error)} Vou continuar tentando.`, 'error');
     set({ saving: 'failed' });
@@ -159,30 +156,37 @@ export function newProject(files: Media[] = []): void {
   });
 }
 
-function show({ project, media, missing }: OpenProject): void {
-  set({ ...CLOSED, project, missing });
+function know({ media, missing }: OpenProject): void {
+  set({ missing });
   // The others would fail, and there is a question about them on the screen.
   learn(media.filter(({ id }) => !missing.includes(id)));
   set((state) => ({ media: { ...state.media, ...Object.fromEntries(media.map((file) => [file.id, file])) } }));
 }
 
 export async function openProject(id: string): Promise<void> {
-  if (await closeProject()) show(await window.app.openProject(id));
+  if (!(await closeProject())) return;
+  const opened = await window.app.openProject(id);
+  // Another one was started while this one was read.
+  if (!(await closeProject())) return;
+  set({ ...CLOSED, project: opened.project });
+  know(opened);
 }
 
 export async function findMissing(id: string): Promise<void> {
   const { project } = get();
   if (!project || !(await flush())) return;
   const found = await window.app.findMedia(project.id, id);
-  if (found && get().project?.id === project.id) show(found);
+  if (!found || get().project?.id !== project.id) return;
+  // Only where the files are. The cuts on the screen can be newer than the ones that were written.
+  know(found);
 }
 
 /** false when what was done could not be written, and so the project stays open. */
 export async function closeProject(): Promise<boolean> {
   if (!get().project) return true;
   set({ playing: false });
-  if (!(await flush())) return false;
-  await written;
+  // Again if something changed while it was being written.
+  while (get().saving !== 'saved') if (!(await flush())) return false;
   set(CLOSED);
   return true;
 }

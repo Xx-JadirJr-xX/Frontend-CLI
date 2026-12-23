@@ -1,7 +1,7 @@
 // Everything that changes a project. Each function returns another project and leaves the one it got as it was.
 import { even, fitWithin } from './convert';
 import type { Media } from './media';
-import { LIMITS, PROJECT_RATES, type Clip, type Crop, type Project, type ProjectRate, type Rotation, type TextItem } from './project';
+import { LIMITS, PROJECT_RATES, type Clip, type Crop, type Project, type ProjectRate, type Rotation, type Soundtrack, type TextItem } from './project';
 
 export const clamp = (value: number, min: number, max: number): number => Math.min(max, Math.max(min, value));
 /** Seconds that a clip takes on the timeline. */
@@ -30,7 +30,9 @@ export function clipAt(project: Pick<Project, 'clips'>, time: number): Placed | 
 
 const changeClip = (project: Project, id: string, change: (clip: Clip) => Clip): Project => ({ ...project, clips: project.clips.map((clip) => (clip.id === id ? change(clip) : clip)) });
 const newId = (): string => crypto.randomUUID();
-const shortest = ({ fps }: Project) => 1 / fps;
+const shortest = ({ fps }: Pick<Project, 'fps'>) => 1 / fps;
+/** Seconds of the file that take one frame. A clip with less than that would not show up at all. */
+const leastOf = (project: Project, { speed }: Pick<Clip, 'speed'>) => shortest(project) * speed;
 
 export const emptyProject = (name: string): Project => ({ id: newId(), name, width: 1920, height: 1080, fps: 30, clips: [], texts: [], soundtrack: null });
 
@@ -74,7 +76,7 @@ export function moveClip(project: Project, id: string, index: number): Project {
 /** Moves one end of a clip to another second of its file. */
 export function trimClip(project: Project, id: string, edge: 'start' | 'end', second: number, duration: number): Project {
   return changeClip(project, id, (clip) => {
-    const least = shortest(project) * clip.speed;
+    const least = leastOf(project, clip);
     return edge === 'start' ? { ...clip, start: clamp(second, 0, clip.end - least) } : { ...clip, end: clamp(second, clip.start + least, duration) };
   });
 }
@@ -85,14 +87,17 @@ export function trimTo(project: Project, time: number, edge: 'start' | 'end'): P
   if (!found) return project;
   const { clip, from } = found;
   const second = clip.start + (time - from) * clip.speed;
-  if (second <= clip.start || second >= clip.end) return project;
+  const least = leastOf(project, clip);
+  if (edge === 'start' ? second <= clip.start || second > clip.end - least : second >= clip.end || second < clip.start + least) return project;
   return changeClip(project, clip.id, (old) => ({ ...old, [edge]: second }));
 }
 
 export const updateClip = (project: Project, id: string, changes: Partial<Pick<Clip, 'speed' | 'volume' | 'muted' | 'crop'>>): Project =>
   changeClip(project, id, (clip) => {
     const next = { ...clip, ...changes };
-    return { ...next, speed: clamp(next.speed, LIMITS.speed.min, LIMITS.speed.max), volume: clamp(next.volume, LIMITS.volume.min, LIMITS.volume.max), crop: next.crop && tidyCrop(next.crop) };
+    // Not so fast that it is gone in less than a frame.
+    const fastest = Math.max(LIMITS.speed.min, Math.min(LIMITS.speed.max, (next.end - next.start) * project.fps));
+    return { ...next, speed: clamp(next.speed, LIMITS.speed.min, fastest), volume: clamp(next.volume, LIMITS.volume.min, LIMITS.volume.max), crop: next.crop && tidyCrop(next.crop) };
   });
 
 /** Stays inside the video, and the whole of it is the same as no crop. */
@@ -129,6 +134,12 @@ export const updateText = (project: Project, id: string, changes: Partial<Omit<T
 });
 
 export const removeText = (project: Project, id: string): Project => ({ ...project, texts: project.texts.filter((text) => text.id !== id) });
+
+/** Seconds that the track takes to go away at the end. */
+export const fadeOf = (total: number): number => Math.min(2, total / 4);
+
+/** How loud the track is at this time. The same as `afade` does in the finished video. */
+export const trackVolume = ({ volume, fade }: Pick<Soundtrack, 'volume' | 'fade'>, time: number, total: number): number => (fade ? volume * clamp((total - time) / fadeOf(total), 0, 1) : volume);
 
 /** The files that a project uses, each one once. */
 export const mediaOf = ({ clips, soundtrack }: Project): string[] => [...new Set([...clips.map(({ media }) => media), ...(soundtrack ? [soundtrack.media] : [])])];

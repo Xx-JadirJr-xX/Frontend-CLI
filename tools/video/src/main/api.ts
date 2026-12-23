@@ -2,8 +2,8 @@ import { existsSync } from 'node:fs';
 import { app, dialog, shell, type BrowserWindow, type OpenDialogOptions } from 'electron';
 import type { VideoApi } from '@tool/shared/ipc';
 import { obstacle } from '@tool/shared/convert';
-import { durationOf } from '@tool/shared/edit';
 import { conversion, type Workshop } from './convert/run';
+import { planPieces } from './export/args';
 import { exportation } from './export/run';
 import type { JobQueue } from './jobs/queue';
 import type { Library } from './media/library';
@@ -86,7 +86,8 @@ export function videoApi({ window, library, previews, queue, projects, preferenc
       const project = valid.project.parse(value);
       const settings = valid.exportSettings.parse(options);
       const texts = valid.textImages.parse(images);
-      if (!project.clips.length || durationOf(project) <= 0) throw new Error('Adicione um vídeo antes de exportar.');
+      if (!project.clips.length) throw new Error('Adicione um vídeo antes de exportar.');
+      if (!planPieces(project).length) throw new Error('O vídeo é curto demais: não chega a um quadro.');
       if (project.texts.some(({ id }) => !texts.some((text) => text.id === id))) throw new Error('Faltou a imagem de um texto.');
       // Known now, so that what the user does next to the project changes nothing in it.
       const files = new Map([...project.clips.map(({ media }) => media), ...(project.soundtrack ? [project.soundtrack.media] : [])].map((id) => [id, library.get(id)]));

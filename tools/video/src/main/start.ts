@@ -45,7 +45,7 @@ export function startVideo({ register, broadcast, window, showWindow, data }: Ap
   const queue = new JobQueue(onQueue);
 
   void partials.removeLeftovers().catch(console.error);
-  void previews.tidy().catch(console.error);
+  void previews.tidy(true).catch(console.error);
   serveMedia((place, id) => previews.find(place, id));
   register<VideoApi>(VIDEO_CHANNELS, videoApi({ window, ffmpeg, encoders, partials, library, previews, queue, projects, preferences: new Preferences(join(data, 'preferencias.json')) }));
   // Not in the list above: the page has no way to call it with a path of its own.

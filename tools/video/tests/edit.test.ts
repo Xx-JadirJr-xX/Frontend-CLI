@@ -64,6 +64,22 @@ describe('edição', () => {
     expect(changed.x).toBe(1);
   });
 
+  it('nenhuma edição deixa um trecho com menos de um quadro', () => {
+    const id = project.clips[0]!.id;
+    const tiny = edit.trimClip(project, id, 'end', 0, 10);
+    for (const next of [edit.updateClip(tiny, id, { speed: 4 }), edit.trimClip(edit.updateClip(project, id, { speed: 4 }), id, 'end', 0, 10), edit.trimTo(project, 0.001, 'end'), edit.trimTo(project, 9.999, 'start')]) {
+      expect(edit.lengthOf(next.clips[0]!)).toBeGreaterThan(1 / 30 - 1e-9);
+    }
+  });
+
+  it('a trilha diminui no final como no vídeo pronto', () => {
+    const track = { volume: 0.8, fade: true };
+    expect(edit.trackVolume(track, 7, 10)).toBe(0.8);
+    expect(edit.trackVolume(track, 9, 10)).toBeCloseTo(0.4);
+    expect(edit.trackVolume(track, 10, 10)).toBe(0);
+    expect(edit.trackVolume({ ...track, fade: false }, 10, 10)).toBe(0.8);
+  });
+
   it('sabe qual trecho está na tela', () => {
     expect(edit.clipAt(project, 9.99)?.index).toBe(0);
     expect(edit.clipAt(project, 10)?.index).toBe(1);

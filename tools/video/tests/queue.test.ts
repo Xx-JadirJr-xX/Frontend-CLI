@@ -138,14 +138,18 @@ describe('arquivos parciais', () => {
     expect(JSON.parse(readFileSync(list, 'utf8'))).toEqual([]);
   });
 
-  it('dá o próximo nome livre e não toca no que existe', async () => {
-    const place = join(folder, 'destino');
+  it.each([
+    ['', undefined],
+    [' em um disco que não tem dois nomes para um arquivo', async () => Promise.reject(Object.assign(new Error('EPERM'), { code: 'EPERM' }))],
+  ])('dá o próximo nome livre e não toca no que existe%s', async (where, giveName) => {
+    const place = join(folder, `destino${where}`);
     mkdirSync(place);
     writeFileSync(join(place, 'a.mp4'), 'do usuário');
     for (const text of ['1', '2']) {
       const from = join(folder, `pronto-${text}`);
       writeFileSync(from, text);
-      await publish(from, place, 'a', 'mp4');
+      await publish(from, place, 'a', 'mp4', giveName);
+      expect(existsSync(from)).toBe(false);
     }
     expect(readdirSync(place).sort()).toEqual(['a (2).mp4', 'a (3).mp4', 'a.mp4']);
     expect(readFileSync(join(place, 'a.mp4'), 'utf8')).toBe('do usuário');

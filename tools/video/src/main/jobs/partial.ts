@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
-import { mkdir, open, rename, rm, stat } from 'node:fs/promises';
+import { link, mkdir, open, rename, rm, stat, unlink } from 'node:fs/promises';
 import { basename, join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { z } from 'zod';
@@ -55,12 +55,21 @@ export class Partials {
   }
 }
 
-/** Gives a finished file its name, or the next one that is free. Nothing is ever replaced. */
-export async function publish(file: string, folder: string, name: string, extension: string): Promise<string> {
+/** Gives a finished file its name, or the next one that is free. Nothing is ever replaced. Only the tests give a `giveName`. */
+export async function publish(file: string, folder: string, name: string, extension: string, giveName: typeof link = link): Promise<string> {
   for (let count = 1; ; count += 1) {
     const target = join(folder, `${name}${count === 1 ? '' : ` (${count})`}.${extension}`);
     try {
-      // Takes the name in a way that fails if someone else has it.
+      // A second name for the finished file, all at once, and only if nobody has it.
+      await giveName(file, target);
+      await unlink(file).catch(() => {});
+      return target;
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code === 'EEXIST') continue;
+      // Memory cards and some network drives do not have it.
+    }
+    try {
+      // There, the name is taken first by an empty file, for the instant until the finished one replaces it.
       await (await open(target, 'wx')).close();
     } catch (error) {
       if ((error as NodeJS.ErrnoException).code === 'EEXIST') continue;

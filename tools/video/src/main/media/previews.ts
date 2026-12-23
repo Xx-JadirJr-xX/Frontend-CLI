@@ -19,8 +19,10 @@ export class Previews {
   /** Files that say they can be played but were not. */
   private readonly refused = new Set<string>();
   private readonly making = new Map<string, Promise<string>>();
-  /** One light copy at a time. */
-  private last: Promise<unknown> = Promise.resolve();
+  /** What this session has shown, and may still be on the screen. */
+  private readonly used = new Set<string>();
+  /** One light copy and one strip at a time: a project can have a hundred videos. */
+  private readonly lanes = new Map<string, Promise<unknown>>();
 
   constructor(
     private readonly folder: string,
@@ -30,14 +32,18 @@ export class Previews {
     private readonly onProgress: (id: string, progress: number) => void,
   ) {}
 
-  /** Halves of an earlier run, and what goes over the limit. */
-  async tidy(): Promise<void> {
+  /** Removes what goes over the limit. When the tool opens, also the halves that an earlier run left. */
+  async tidy(opening: boolean, most = MOST): Promise<void> {
     await mkdir(this.folder, { recursive: true });
-    const files = await Promise.all((await readdir(this.folder)).map(async (name) => ({ path: join(this.folder, name), partial: name.startsWith('parcial-'), ...(await stat(join(this.folder, name))) })));
+    const files = await Promise.all((await readdir(this.folder)).map(async (name) => ({ path: join(this.folder, name), partial: name.startsWith('parcial-'), ...(await stat(join(this.folder, name)).catch(() => ({ size: 0, mtimeMs: 0 }))) })));
     let total = 0;
     for (const { path, partial, size } of files.sort((a, b) => b.mtimeMs - a.mtimeMs)) {
-      if (!partial) total += size;
-      if (partial || total > MOST) await rm(path, { force: true });
+      if (partial) {
+        if (opening) await rm(path, { force: true });
+        continue;
+      }
+      total += size;
+      if (total > most && !this.used.has(path)) await rm(path, { force: true });
     }
   }
 
@@ -52,18 +58,14 @@ export class Previews {
     const file = this.library.get(id);
     if (failed) this.refused.add(id);
     if (playsAsItIs(file.info) && !this.refused.has(id)) return mediaUrl('arquivo', id);
-    await this.once(this.pathOf(file, 'mp4'), (target) => {
-      const turn = this.last.then(() => this.lightCopy(file, target));
-      this.last = turn.catch(() => {});
-      return turn;
-    });
+    await this.once(this.pathOf(file, 'mp4'), (target) => this.inLine('mp4', () => this.lightCopy(file, target)));
     return mediaUrl('previa', id);
   }
 
   async strip(id: string): Promise<Strip> {
     const file = this.library.get(id);
     if (!file.info.video) throw new Error('Este arquivo não tem imagem.');
-    await this.once(this.pathOf(file, 'jpg'), (target) => this.pictures(file, target));
+    await this.once(this.pathOf(file, 'jpg'), (target) => this.inLine('jpg', () => this.pictures(file, target)));
     return { url: mediaUrl('tira', id), frames: STRIP.frames };
   }
 
@@ -72,7 +74,14 @@ export class Previews {
     return join(this.folder, `${createHash('sha256').update(`${path.toLowerCase()}|${info.size}|${info.duration}`).digest('hex').slice(0, 32)}.${extension}`);
   }
 
+  private inLine(lane: string, work: () => Promise<void>): Promise<void> {
+    const turn = (this.lanes.get(lane) ?? Promise.resolve()).then(work);
+    this.lanes.set(lane, turn.catch(() => {}));
+    return turn;
+  }
+
   private async once(target: string, make: (partial: string) => Promise<void>): Promise<string> {
+    this.used.add(target);
     if (existsSync(target)) {
       const now = new Date();
       await utimes(target, now, now).catch(() => {});
@@ -86,6 +95,7 @@ export class Previews {
           await mkdir(this.folder, { recursive: true });
           await make(partial);
           await rename(partial, target);
+          void this.tidy(false).catch(console.error);
           return target;
         } finally {
           await rm(partial, { force: true, maxRetries: 5, retryDelay: 100 }).catch(() => {});

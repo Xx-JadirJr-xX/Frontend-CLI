@@ -69,7 +69,12 @@ export class Projects {
     for (const known of saved.media) {
       const next = known.id === media ? path : missing.includes(known.id) ? join(place, basename(known.path)) : null;
       if (!next || (known.id !== media && !existsSync(next))) continue;
-      const info = await probe(this.ffmpeg, next);
+      const info = await probe(this.ffmpeg, next).catch((error: unknown) => {
+        if (known.id === media) throw error;
+        // Only has the same name. That one is still missing, and it does not get in the way of this one.
+        return null;
+      });
+      if (!info) continue;
       const needed = Math.max(0, ...saved.project.clips.filter((clip) => clip.media === known.id).map(({ end }) => end));
       // A little less is what a copy made by another program may have.
       const fits = info.duration >= needed - 0.2 && (known.info.video === null || info.video !== null);
