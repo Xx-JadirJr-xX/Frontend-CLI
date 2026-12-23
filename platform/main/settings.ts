@@ -1,7 +1,8 @@
-import { readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { z } from 'zod';
 import { ACCELERATOR } from '@platform/shared/accelerator';
 import { DEFAULT_SETTINGS, SIZE_RANGE, type AppSettings, type SettingsChange } from '@platform/shared/settings';
+import { replaceFile } from './replace-file';
 import { settings as conversation } from './validation';
 
 const size = z.number().int().min(SIZE_RANGE.min).max(SIZE_RANGE.max);
@@ -71,7 +72,7 @@ export class SettingsFile {
     // Written aside and renamed, so a crash never leaves half a file. Each process has its own.
     const draft = `${this.file}.${process.pid}.tmp`;
     writeFileSync(draft, `${JSON.stringify(next, null, 2)}\n`);
-    renameSync(draft, this.file);
+    replaceFile(draft, this.file);
     this.set(next);
     return next;
   }

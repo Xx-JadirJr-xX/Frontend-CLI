@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { placesOf } from '@platform/main/app/places';
 import { Presence, readRunning } from '@platform/main/app/running';
 import { Folders } from '@platform/main/folders';
+import { replaceFile } from '@platform/main/replace-file';
 import { SettingsFile } from '@platform/main/settings';
 import { compareVersions } from '@platform/shared/package';
 
@@ -80,6 +81,19 @@ it('percebe o que outra ferramenta mudou enquanto esta abria', async () => {
   const stop = other.follow(20);
   await vi.waitFor(() => expect(other.get().theme).toBe('dark'), 3000);
   stop();
+});
+
+it('insiste quando o Windows segura o arquivo por um instante', () => {
+  const failing = (times: number, code: string) => vi.fn(() => {
+    if (times-- > 0) throw Object.assign(new Error(code), { code });
+  });
+  const held = failing(3, 'EPERM');
+  replaceFile('a', 'b', held);
+  expect(held).toHaveBeenCalledTimes(4);
+  expect(() => replaceFile('a', 'b', failing(99, 'EBUSY'))).toThrow('EBUSY');
+  const missing = failing(1, 'ENOENT');
+  expect(() => replaceFile('a', 'b', missing)).toThrow('ENOENT');
+  expect(missing).toHaveBeenCalledTimes(1);
 });
 
 it('compara versões por número', () => {
