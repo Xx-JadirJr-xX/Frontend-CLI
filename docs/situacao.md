@@ -1,0 +1,37 @@
+# Situação do projeto
+
+Atualizado em 23/12/2026.
+
+## Resumo
+
+- Uma ferramenta pronta, o IA Desktop, e seis em planejamento
+- Versão pública: [0.1.0](https://github.com/Xx-JadirJr-xX/Frontend-CLI/releases/tag/v0.1.0), só com o IA Desktop e sem as novidades da PR 8 em diante
+- Próximo passo: escolher a segunda ferramenta. A sugestão é o AI Compare, pelos motivos em [Ferramentas](ferramentas.md)
+
+## Entregas e revisões
+
+| PR | Entrega | Observações | Recusadas |
+|---|---|---|---|
+| [1](https://github.com/Xx-JadirJr-xX/Frontend-CLI/pull/1) | Base do programa e diagnóstico dos CLIs | 3 | 0 |
+| [2](https://github.com/Xx-JadirJr-xX/Frontend-CLI/pull/2) | Conversas, aprovações e perguntas | 6 | 0 |
+| [3](https://github.com/Xx-JadirJr-xX/Frontend-CLI/pull/3) | Projetos, histórico e painel de trabalho | 7 | 0 |
+| [4](https://github.com/Xx-JadirJr-xX/Frontend-CLI/pull/4) | Trabalho em paralelo e passagem entre as IAs | 5 | 0 |
+| [5](https://github.com/Xx-JadirJr-xX/Frontend-CLI/pull/5) | Git | 8 | 0 |
+| [6](https://github.com/Xx-JadirJr-xX/Frontend-CLI/pull/6) | Merge, rebase e conflitos | 6 | 0 |
+| [7](https://github.com/Xx-JadirJr-xX/Frontend-CLI/pull/7) | Nome IA Desktop e instalador | 3 | 2 |
+| [8](https://github.com/Xx-JadirJr-xX/Frontend-CLI/pull/8) | 18 melhorias para o uso diário | 82 | 0 |
+| [9](https://github.com/Xx-JadirJr-xX/Frontend-CLI/pull/9) | Limites da tela Extensões | 5 | 0 |
+
+As decisões, uma a uma, estão nos comentários de cada PR.
+
+## O que ainda não foi testado
+
+- **Claude real:** o CLI da máquina de desenvolvimento está sem login. Tudo foi testado com um CLI simulado.
+- **Instalador:** é gerado a cada build, mas ninguém o executou. O programa empacotado, sem instalar, é testado no GitHub.
+- **Git com servidor que pede login:** pull e push só foram testados com um servidor local.
+- **Windows 10**, e telas com escala alta.
+
+## O que depende de uma decisão
+
+- O nome definitivo da workstation
+- As perguntas em aberto de cada ferramenta, em [Ferramentas](ferramentas.md)
