@@ -41,6 +41,8 @@ export interface DuetoApi {
   /** Commits of the conversation's branch that its base does not have. */
   countPendingCommits(sessionId: string): Promise<number>;
   mergeWorktree(sessionId: string): Promise<void>;
+  /** Ignored files in the conversation's copy, which removing it would delete. */
+  listIgnored(sessionId: string): Promise<string[]>;
   /** Closes the conversation and removes its copy of the project. */
   removeWorktree(sessionId: string): Promise<{ branchKept: boolean }>;
 
@@ -76,6 +78,7 @@ export const CHANNELS = {
   commitChanges: 'workspace:commit',
   countPendingCommits: 'worktree:pending',
   mergeWorktree: 'worktree:merge',
+  listIgnored: 'worktree:ignored',
   removeWorktree: 'worktree:remove',
   getChanges: 'workspace:changes',
   getFileDiff: 'workspace:diff',

@@ -25,7 +25,7 @@ describe('passagem entre agentes', () => {
 
   it('em uma cópia, compara com a branch de origem', () => {
     const worktree = { base: 'main' } as SessionSnapshot['worktree'];
-    expect(handoffPrompt({ ...session, worktree }, 'continue')).toContain('git diff main');
+    expect(handoffPrompt({ ...session, worktree }, 'continue')).toContain('git diff --merge-base main');
   });
 
   it('limita textos muito longos', () => {

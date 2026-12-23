@@ -3,7 +3,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { canIsolate, commitAll, countPendingCommits, createWorktree, mergeWorktree, removeWorktree, slug } from '../src/main/workspace/worktrees';
+import { canIsolate, commitAll, countPendingCommits, createWorktree, listIgnored, mergeWorktree, removeWorktree, slug } from '../src/main/workspace/worktrees';
 
 let dir: string;
 let repo: string;
@@ -84,6 +84,56 @@ describe('worktrees', () => {
     const other = await create('Outra');
     expect(await removeWorktree(other)).toEqual({ branchKept: false });
     expect(git(repo, 'branch', '--list', other.branch)).toBe('');
+  });
+
+  it.each(['avanço direto', 'integração com commits dos dois lados'])('nunca substitui um arquivo ignorado do projeto: %s', async (kind) => {
+    write(repo, '.gitignore', '.env\n');
+    git(repo, 'add', '-A');
+    git(repo, 'commit', '-qm', 'ignora');
+    write(repo, '.env', 'SEGREDO=local');
+    const worktree = await create();
+    write(worktree.cwd, '.env', 'SEGREDO=do agente');
+    git(worktree.cwd, 'add', '-f', '.env');
+    git(worktree.cwd, 'commit', '-qm', 'env');
+    if (kind !== 'avanço direto') {
+      write(repo, 'a.txt', 'outro\n');
+      git(repo, 'commit', '-qam', 'outro');
+    }
+    await expect(mergeWorktree(worktree)).rejects.toThrow('só existem no projeto: .env');
+    expect(readFileSync(join(repo, '.env'), 'utf8')).toBe('SEGREDO=local');
+  });
+
+  it('não deixa commits para trás quando a cópia mudou de branch', async () => {
+    const worktree = await create();
+    git(worktree.cwd, 'switch', '-q', '--detach');
+    write(worktree.cwd, 'solto.txt', 'x');
+    await commitAll(worktree.cwd, 'Solto');
+    expect(await countPendingCommits(worktree)).toBe(0);
+    await expect(mergeWorktree(worktree)).rejects.toThrow('nenhuma branch');
+    await expect(removeWorktree(worktree)).rejects.toThrow('seriam perdidos');
+    git(worktree.cwd, 'switch', '-qc', 'salvos');
+    expect(await removeWorktree(worktree)).toEqual({ branchKept: false });
+    expect(git(repo, 'show', 'salvos:solto.txt')).toBe('x');
+  });
+
+  it('avisa sobre os arquivos ignorados que seriam apagados', async () => {
+    write(repo, '.gitignore', '.env\nnode_modules/\n');
+    git(repo, 'add', '-A');
+    git(repo, 'commit', '-qm', 'ignora');
+    const worktree = await create();
+    expect(await listIgnored(worktree)).toEqual([]);
+    write(worktree.cwd, '.env', 'x');
+    mkdirSync(join(worktree.cwd, 'node_modules'));
+    write(worktree.cwd, 'node_modules/a.js', '');
+    expect(await listIgnored(worktree)).toEqual(['.env', 'node_modules/']);
+  });
+
+  it('recusa uma subpasta que ainda não tem commit, sem deixar restos', async () => {
+    mkdirSync(join(repo, 'nova'));
+    write(repo, 'nova/x.txt', 'x');
+    await expect(create('x', join(repo, 'nova'))).rejects.toThrow('não existe no último commit');
+    expect(git(repo, 'worktree', 'list').split('\n')).toHaveLength(1);
+    expect(git(repo, 'branch', '--list', 'dueto/*')).toBe('');
   });
 
   it('termina a remoção quando um programa ainda prende a pasta', async () => {

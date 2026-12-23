@@ -19,7 +19,8 @@ export function GitActions({ session, dirty, version, onChanged }: Props) {
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
   const [pending, setPending] = useState(0);
-  const [confirming, setConfirming] = useState(false);
+  /** The ignored files that would go too, once the user asks to remove the copy. */
+  const [confirming, setConfirming] = useState<string[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
 
@@ -87,7 +88,16 @@ export function GitActions({ session, dirty, version, onChanged }: Props) {
           )}
           {confirming ? (
             <>
-              <span>Fecha a conversa e apaga a cópia.</span>
+              <span>
+                Fecha a conversa e apaga a cópia
+                {confirming.length > 0 && (
+                  <>
+                    , inclusive arquivos que o Git ignora: <code>{confirming.slice(0, 8).join(', ')}</code>
+                    {confirming.length > 8 && ` e mais ${confirming.length - 8}`}
+                  </>
+                )}
+                .
+              </span>
               <button
                 className="button"
                 data-kind="danger"
@@ -96,12 +106,12 @@ export function GitActions({ session, dirty, version, onChanged }: Props) {
               >
                 Remover cópia
               </button>
-              <button className="button" onClick={() => setConfirming(false)}>
+              <button className="button" onClick={() => setConfirming(null)}>
                 Cancelar
               </button>
             </>
           ) : (
-            <button className="button" disabled={busy || running} onClick={() => setConfirming(true)}>
+            <button className="button" disabled={busy || running} onClick={() => void run(async () => (setConfirming(await window.dueto.listIgnored(id)), null))}>
               Remover cópia…
             </button>
           )}

@@ -19,7 +19,7 @@ export function handoffPrompt(session: SessionSnapshot, kind: HandoffKind): stri
   const requests = session.items.flatMap((item) => (item.kind === 'user' ? [clip(item.text, 2000)] : [])).slice(-8);
   const files = [...new Set(session.items.flatMap((item) => (item.kind === 'tool' && item.status === 'ok' ? item.files.map(({ path }) => path) : [])))];
   const base = session.worktree?.base;
-  const compare = base ? `\`git diff ${base}\` e \`git status\`` : '`git diff HEAD` e `git status`';
+  const compare = base ? `\`git diff --merge-base ${base}\` e \`git status\`` : '`git diff HEAD` e `git status`';
   const intro =
     kind === 'review'
       ? `Revise o trabalho que outro agente, o ${author}, fez nesta pasta. Não altere nenhum arquivo.`

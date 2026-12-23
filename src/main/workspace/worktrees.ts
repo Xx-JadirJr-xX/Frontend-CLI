@@ -1,5 +1,5 @@
 import { randomBytes } from 'node:crypto';
-import { mkdir, realpath, rm } from 'node:fs/promises';
+import { lstat, mkdir, realpath, rm } from 'node:fs/promises';
 import { basename, dirname, join, relative, resolve } from 'node:path';
 import type { Worktree } from '@shared/workspace';
 import { git, GitError, repositoryRoot } from './git';
@@ -43,7 +43,7 @@ export function createWorktree(project: string, title: string, home: string): Pr
 async function addWorktree(project: string, title: string, home: string): Promise<Worktree> {
   const root = await repositoryRoot(project);
   if (!root) throw new GitError('Só é possível isolar uma conversa em um repositório Git.');
-  const base = (await git(root, ['symbolic-ref', '--quiet', '--short', 'HEAD'], { allowExit: [1] })).trim() || null;
+  const base = await currentBranch(root);
   const name = `${slug(title)}-${randomBytes(3).toString('hex')}`;
   const branch = `dueto/${name}`;
   const path = join(home, basename(root), name);
@@ -51,8 +51,20 @@ async function addWorktree(project: string, title: string, home: string): Promis
   await git(root, ['worktree', 'add', '-b', branch, path, 'HEAD'], SLOW);
   // The project may be a folder inside the repository.
   const inside = relative(await realpath(root), await realpath(project));
-  return { path, cwd: join(path, inside), branch, base, project };
+  const cwd = join(path, inside);
+  if (!(await exists(cwd))) {
+    // The branch was created a moment ago and has nothing of its own.
+    await git(root, ['worktree', 'remove', '--force', path], SLOW);
+    await git(root, ['branch', '-D', branch]);
+    throw new GitError(`A pasta "${inside}" não existe no último commit, por isso a cópia ficaria sem ela. Faça o commit da pasta antes.`);
+  }
+  return { path, cwd, branch, base, project };
 }
+
+const exists = (path: string) => lstat(path).then(() => true, () => false);
+
+const currentBranch = async (cwd: string) =>
+  (await git(cwd, ['symbolic-ref', '--quiet', '--short', 'HEAD'], { allowExit: [1] })).trim() || null;
 
 const isClean = async (cwd: string, ...options: string[]) => (await git(cwd, ['status', '--porcelain', ...options])).trim() === '';
 
@@ -63,16 +75,35 @@ export async function commitAll(cwd: string, message: string): Promise<void> {
   await git(root, ['commit', '--message', message], SLOW);
 }
 
+/**
+ * Files on disk that Git does not track and that the branch brings under the same name. Git
+ * overwrites them without a word when they are ignored, as a local `.env` usually is, and
+ * `--no-overwrite-ignore` only prevents that in a fast-forward.
+ */
+async function filesInTheWay(root: string, branch: string): Promise<string[]> {
+  const added = (await git(root, ['diff', '--name-only', '-z', '--no-renames', '--diff-filter=A', 'HEAD', branch])).split('\0').filter(Boolean);
+  const present = await Promise.all(added.map((path) => exists(join(root, path))));
+  return added.filter((_, index) => present[index]);
+}
+
 /** Brings the worktree's commits to the branch it came from. Never leaves a merge half done. */
 export async function mergeWorktree({ path, branch, base, project }: Worktree): Promise<void> {
   if (!base) throw new GitError('Esta conversa não partiu de uma branch, por isso não há onde integrar.');
+  const own = await currentBranch(path);
+  if (own !== branch) {
+    throw new GitError(`A cópia está em "${own ?? 'nenhuma branch'}", e não em "${branch}". Volte para ela antes de integrar, ou os commits ficariam de fora.`);
+  }
   if (!(await isClean(path))) throw new GitError('Há alterações sem commit nesta conversa. Faça o commit antes de integrar.');
   const root = await repositoryRoot(project);
   if (!root) throw new GitError('A pasta do projeto não é mais um repositório Git.');
-  const current = (await git(root, ['symbolic-ref', '--quiet', '--short', 'HEAD'], { allowExit: [1] })).trim();
-  if (current !== base) throw new GitError(`O projeto está em "${current || 'nenhuma branch'}". Mude para "${base}" antes de integrar.`);
+  const current = await currentBranch(root);
+  if (current !== base) throw new GitError(`O projeto está em "${current ?? 'nenhuma branch'}". Mude para "${base}" antes de integrar.`);
   if (!(await isClean(root, '--untracked-files=no'))) {
     throw new GitError('O projeto tem alterações sem commit. Faça o commit ou guarde-as antes de integrar.');
+  }
+  const endangered = await filesInTheWay(root, branch);
+  if (endangered.length) {
+    throw new GitError(`A integração substituiria arquivos que só existem no projeto: ${endangered.join(', ')}. Mova-os ou renomeie-os antes.`);
   }
   try {
     await git(root, ['merge', '--no-edit', branch], SLOW);
@@ -84,8 +115,8 @@ export async function mergeWorktree({ path, branch, base, project }: Worktree): 
   }
 }
 
-export async function countPendingCommits({ path, base }: Worktree): Promise<number> {
-  return base ? Number(await git(path, ['rev-list', '--count', `${base}..HEAD`])) : 0;
+export async function countPendingCommits({ path, base, branch }: Worktree): Promise<number> {
+  return base ? Number(await git(path, ['rev-list', '--count', `${base}..${branch}`])) : 0;
 }
 
 /**
@@ -107,6 +138,15 @@ async function removeFolder(root: string, path: string): Promise<void> {
 
 export async function assertRemovable({ path }: Worktree): Promise<void> {
   if (!(await isClean(path))) throw new GitError('Há alterações sem commit nesta conversa. Faça o commit ou descarte-as antes de remover.');
+  if ((await currentBranch(path)) === null && !(await git(path, ['branch', '--all', '--contains', 'HEAD', '--format=%(refname)'])).includes('refs/')) {
+    throw new GitError('Há commits nesta conversa que não estão em nenhuma branch e seriam perdidos. Crie uma branch para eles antes de remover.');
+  }
+}
+
+/** Files Git ignores, which removing the copy deletes too. Whole folders are listed as one. */
+export async function listIgnored({ path }: Worktree): Promise<string[]> {
+  const entries = (await git(path, ['status', '--porcelain', '-z', '--ignored'])).split('\0');
+  return entries.filter((entry) => entry.startsWith('!! ')).map((entry) => entry.slice(3));
 }
 
 /** Removes the copy. Git refuses when work would be lost, and that refusal stands. */

@@ -11,7 +11,7 @@ import type { Store } from './store';
 import { listDirectory, readProjectFile } from './workspace/files';
 import { changes, fileDiff } from './workspace/git';
 import type { Terminals } from './workspace/terminals';
-import { assertRemovable, canIsolate, commitAll, countPendingCommits, createWorktree, mergeWorktree, removeWorktree } from './workspace/worktrees';
+import { assertRemovable, canIsolate, commitAll, countPendingCommits, createWorktree, listIgnored, mergeWorktree, removeWorktree } from './workspace/worktrees';
 import * as valid from './validation';
 
 export interface IpcContext {
@@ -152,6 +152,7 @@ export function registerIpc(context: IpcContext): void {
     commitChanges: async (cwd, message) => commitAll(trusted(cwd), valid.message.parse(message)),
     countPendingCommits: async (id) => countPendingCommits(worktreeOf(id)),
     mergeWorktree: async (id) => mergeWorktree(worktreeOf(id)),
+    listIgnored: async (id) => listIgnored(worktreeOf(id)),
     async removeWorktree(id) {
       const worktree = worktreeOf(id);
       const others = sessions.list().filter((session) => session.id !== id && session.worktree?.path === worktree.path);
