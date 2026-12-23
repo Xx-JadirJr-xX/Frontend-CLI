@@ -34,9 +34,9 @@ O mesmo pedido em vários modelos, com os resultados lado a lado, para escolher 
 ## Limites
 
 - Uma comparação ou avaliação por vez.
-- As IAs trabalham em pastas vazias da ferramenta, só com cópias dos arquivos anexados. Elas não veem nenhum projeto, e tudo o que precisa de aprovação é recusado.
+- As IAs trabalham em pastas vazias da ferramenta, só com cópias dos arquivos anexados, e tudo o que precisa de aprovação é recusado. Nenhum projeto é entregue a elas, mas o modo de leitura do Codex alcança outros arquivos do computador, como no terminal.
 - As suas instruções gerais do Claude Code e do Codex continuam valendo, assim como o que você já liberou neles. Isso inclui a pesquisa na web do Codex, se estiver ligada.
-- Um modelo pode responder sem abrir o arquivo anexado. Nos testes isso aconteceu com esforço leve. Se o arquivo for essencial, peça no texto que ele seja aberto.
+- Um modelo pode responder sem abrir o arquivo anexado. Nos testes isso aconteceu duas vezes com esforço leve. Se o arquivo for essencial, peça no texto que ele seja aberto.
 - Cada arquivo anexado pode ter até 20 MB. Pastas não são aceitas.
 - Esconder os nomes não esconde o estilo. Um modelo que avalia a própria resposta tende a preferi-la, e a tela avisa.
 - Todos os participantes do Codex usam o mesmo processo. Se ele cair, falham juntos.
@@ -52,4 +52,4 @@ npx vitest run --config tools/ai-compare/vitest.live.config.ts
 
 O último faz três perguntas ao Codex real, com o `gpt-6-luna`. Rode quando mudar a conversa com as IAs.
 
-O plano, com as decisões e o que fica para a segunda versão, está em [PLANO.md](PLANO.md). Pacote: TAMANHO.
+O plano, com as decisões e o que fica para a segunda versão, está em [PLANO.md](PLANO.md). Pacote: 1,4 MB.
