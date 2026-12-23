@@ -33,6 +33,7 @@ try {
 
   // The diff, and a comment on one of its lines, which moves while the comment is being written.
   await page.getByRole('button', { name: /frete\.ts/ }).click();
+  await page.locator('.review .tok-keyword', { hasText: 'return' }).first().waitFor();
   await page.getByRole('button', { name: 'Comentar a linha 2' }).last().click();
   await page.getByLabel('Comentário').fill('use uma constante');
   const source = readFileSync(join(project, 'frete.ts'), 'utf8');
@@ -57,7 +58,17 @@ try {
   await page.getByRole('tab', { name: 'Arquivos' }).click();
   await page.locator('.tree').getByRole('button', { name: 'frete.ts' }).click();
   await page.locator('.file-view', { hasText: 'peso * 3' }).waitFor();
+  await page.locator('.file-view .tok-keyword', { hasText: 'function' }).waitFor();
   console.log('ok arquivos');
+
+  await page.getByLabel('Mensagem', { exact: true }).fill('Mostre um bloco de código');
+  await page.getByLabel('Mensagem', { exact: true }).press('Enter');
+  await page.locator('.code-block .tok-string', { hasText: 'SP' }).waitFor();
+  await page.screenshot({ path: join(shots, 'code-colours.png') });
+  await page.getByRole('button', { name: 'Copiar código' }).click();
+  await page.getByRole('button', { name: 'Copiado' }).waitFor();
+  assert.equal(await app.evaluate(({ clipboard }) => clipboard.readText()), 'const frete = calcular("SP"); // por região');
+  console.log('ok código colorido');
 
   await page.getByRole('tab', { name: 'Terminal' }).click();
   await page.locator('.xterm').waitFor();

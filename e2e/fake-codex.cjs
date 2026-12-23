@@ -37,6 +37,8 @@ async function turn(threadId, prompt) {
     await say('Mantive os dois lados.');
   } else if (/^Revise o trabalho/.test(prompt)) {
     await say('- **claude.txt:1**: falta uma linha final.');
+  } else if (/bloco de c.digo/i.test(prompt)) {
+    await say('Veja:\n\n```ts\nconst frete = calcular("SP"); // por região\n```\n');
   } else if (/arquivo/i.test(prompt)) {
     const change = { path: 'C:\\projeto\\ola.txt', kind: { type: 'add' }, diff: 'oi\n' };
     const item = { type: 'fileChange', id: `file-${turnId}`, changes: [change], status: 'inProgress' };

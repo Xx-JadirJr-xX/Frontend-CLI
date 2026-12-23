@@ -1,6 +1,8 @@
 import { ArrowLeft, ChevronRight, File } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import type { DirectoryEntry, FileContent } from '@shared/workspace';
+import { Code } from '../code/Code';
+import { languageOfFile } from '../code/highlight';
 import { errorText } from '../ui/format';
 
 export function FilesTab({ cwd }: { cwd: string }) {
@@ -66,6 +68,7 @@ function Viewer({ cwd, path, onBack }: { cwd: string; path: string; onBack: () =
   useEffect(() => {
     window.app.readFile(cwd, path).then(setContent, (reason: unknown) => setError(errorText(reason)));
   }, [cwd, path]);
+  const language = useMemo(() => languageOfFile(path), [path]);
   return (
     <>
       <div className="panel-bar">
@@ -79,7 +82,7 @@ function Viewer({ cwd, path, onBack }: { cwd: string; path: string; onBack: () =
       {content?.kind === 'too-large' && <p className="panel-note">Arquivo grande demais para mostrar aqui ({Math.round(content.bytes / 1e6)} MB).</p>}
       {content?.kind === 'text' && (
         <pre className="file-view" tabIndex={0}>
-          {content.text}
+          <Code code={content.text} language={language} />
         </pre>
       )}
     </>

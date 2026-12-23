@@ -1,0 +1,63 @@
+:root {
+  --tok-comment: light-dark(#5f6b7e, #8b95a8);
+  --tok-keyword: light-dark(#8a2f8f, #d79be6);
+  --tok-string: light-dark(#1f6b3a, #8fd3a3);
+  --tok-number: light-dark(#9a4a06, #f0b27a);
+  --tok-function: light-dark(#2f4fc0, #9bb4ff);
+  --tok-type: light-dark(#0e6a72, #6fd0d6);
+  --tok-property: light-dark(#7a4b12, #e3c48f);
+}
+
+.tok-comment {
+  color: var(--tok-comment);
+  font-style: italic;
+}
+
+.tok-keyword {
+  color: var(--tok-keyword);
+}
+
+.tok-string {
+  color: var(--tok-string);
+}
+
+.tok-number {
+  color: var(--tok-number);
+}
+
+.tok-function {
+  color: var(--tok-function);
+}
+
+.tok-type {
+  color: var(--tok-type);
+}
+
+.tok-property {
+  color: var(--tok-property);
+}
+
+.tok-invalid {
+  color: var(--danger);
+}
+
+.markdown .code-block {
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+
+.code-block-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 2px 4px 2px 12px;
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.markdown .code-block pre {
+  margin: 0;
+  border-radius: 0;
+}
