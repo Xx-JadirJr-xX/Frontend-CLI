@@ -21,6 +21,7 @@ Atualizado em 23/12/2026.
 | [7](https://github.com/Xx-JadirJr-xX/Frontend-CLI/pull/7) | Nome IA Desktop e instalador | 3 | 2 |
 | [8](https://github.com/Xx-JadirJr-xX/Frontend-CLI/pull/8) | 18 melhorias para o uso diário | 82 | 0 |
 | [9](https://github.com/Xx-JadirJr-xX/Frontend-CLI/pull/9) | Limites da tela Extensões | 5 | 0 |
+| [10](https://github.com/Xx-JadirJr-xX/Frontend-CLI/pull/10) | Workstation e nova arquitetura | 5 | 0 |
 
 As decisões, uma a uma, estão nos comentários de cada PR.
 

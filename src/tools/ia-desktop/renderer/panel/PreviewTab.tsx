@@ -50,7 +50,12 @@ export function PreviewTab({ session }: { session: SessionSnapshot }) {
 function Address({ current, onGo }: { current: string; onGo: (url: string) => void }) {
   const [typed, setTyped] = useState(current);
   const [invalid, setInvalid] = useState(false);
-  useEffect(() => setTyped(current), [current]);
+  // Only when the site goes somewhere else. An effect would also run when the tool is shown again, over what is being typed.
+  const [known, setKnown] = useState(current);
+  if (known !== current) {
+    setKnown(current);
+    setTyped(current);
+  }
   const go = (event: FormEvent) => {
     event.preventDefault();
     const url = toUrl(typed);
@@ -82,8 +87,12 @@ function Site({ cwd, url, sessionId }: { cwd: string; url: string; sessionId: st
   const [width, setWidth] = useState<keyof typeof WIDTHS>('full');
   const { addAttachments, setDraft } = useApp();
 
+  const followed = useRef<WebviewElement>(null);
   useEffect(() => {
     const element = view.current!;
+    // The site goes on while the tool is hidden, so it is followed for as long as the element exists.
+    if (followed.current === element) return;
+    followed.current = element;
     const listeners: Record<string, (event: Event) => void> = {
       'did-navigate': (event) => {
         setPreviewUrl(cwd, (event as Event & { url: string }).url);
@@ -107,9 +116,6 @@ function Site({ cwd, url, sessionId }: { cwd: string; url: string; sessionId: st
       },
     };
     for (const [name, listener] of Object.entries(listeners)) element.addEventListener(name, listener);
-    return () => {
-      for (const [name, listener] of Object.entries(listeners)) element.removeEventListener(name, listener);
-    };
   }, [cwd]);
 
   const go = (next: string) => {

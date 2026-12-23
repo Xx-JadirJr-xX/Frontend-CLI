@@ -70,12 +70,22 @@ try {
   errors.length = 0;
   console.log('ok site isolado, e o disco também');
 
-  // Going to the start screen and back does not load the site again.
+  // Going to the start screen and back does not load the site again, nor lose the address being typed.
   await inside('window.visita = 1');
+  await page.getByLabel('Endereço').fill('meio endere');
   await page.keyboard.press('Control+Shift+H');
   await page.getByRole('button', { name: 'Abrir IA Desktop' }).click();
   await page.getByRole('button', { name: 'Anexar print' }).waitFor();
   assert.equal(await inside('window.visita'), 1);
+  assert.equal(await page.getByLabel('Endereço').inputValue(), 'meio endere');
+  // What the site does meanwhile is seen on return.
+  await page.keyboard.press('Control+Shift+H');
+  await inside('history.pushState({}, "", "/durante")');
+  await page.waitForTimeout(300);
+  await page.getByRole('button', { name: 'Abrir IA Desktop' }).click();
+  await page.waitForFunction(() => document.querySelector('[aria-label="Endereço"]').value.endsWith('/durante'));
+  await inside('history.back()');
+  await page.waitForFunction(() => !document.querySelector('[aria-label="Endereço"]').value.endsWith('/durante'));
   console.log('ok site continua ao voltar do início');
 
   await page.getByRole('button', { name: 'Anexar print' }).click();
