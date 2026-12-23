@@ -1,4 +1,4 @@
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { parseConflicts, resolveParts } from '@shared/conflict';
@@ -35,6 +35,11 @@ describe('parseConflicts', () => {
     expect(parseConflicts('')).toEqual([]);
   });
 
+  it('reconhece marcas de outro tamanho', () => {
+    const wide = `<${'<'.repeat(9)} a\nmeu\n${'='.repeat(10)}\ndele\n${'>'.repeat(10)} b\n`;
+    expect(parseConflicts(wide, 10)).toEqual([{ kind: 'conflict', ours: 'meu\n', theirs: 'dele\n' }]);
+  });
+
   it('sabe de que lado cada arquivo ainda existe', () => {
     const record = (stage: number, path: string) => `100644 ${'a'.repeat(40)} ${stage}\t${path}\0`;
     expect(parseUnmerged(record(1, 'a b') + record(2, 'a b') + record(3, 'a b') + record(1, 'x') + record(3, 'x'))).toEqual([
@@ -61,19 +66,19 @@ describe('resolver conflitos', () => {
   afterEach(() => repo.remove());
 
   const settle = async (choice: 'ours' | 'theirs' | 'ours-theirs') => {
-    const text = (await readConflict(repo.dir, 'a.txt'))!;
+    const { text } = (await readConflict(repo.dir, 'a.txt'))!;
     await resolveConflict(repo.dir, 'a.txt', text, resolveParts(parseConflicts(text)!, [choice]));
   };
 
   it('conclui um merge depois das escolhas, e ele pode ser desfeito', async () => {
     const before = repo.head();
-    expect(await merge(repo.dir, 'tema')).toBe('conflict');
+    expect(await merge(repo.dir, 'refs/heads/tema')).toBe('conflict');
     expect(await state(repo.dir)).toEqual({
       progress: { operation: 'merge', conflicts: [{ path: 'a.txt', ours: true, theirs: true }, { path: 'some.txt', ours: false, theirs: true }] },
       undo: null,
     });
     await expect(continueOperation(repo.dir)).rejects.toThrow('Ainda há conflito em: a.txt, some.txt');
-    await expect(merge(repo.dir, 'tema')).rejects.toThrow('operação em andamento');
+    await expect(merge(repo.dir, 'refs/heads/tema')).rejects.toThrow('operação em andamento');
     await settle('ours-theirs');
     expect(repo.read('a.txt')).toBe('1\nmain\ntema\n3\n');
     // Deleted here and changed there: there are no lines to choose, only a side.
@@ -88,7 +93,7 @@ describe('resolver conflitos', () => {
 
   it('cancelar devolve tudo ao que era', async () => {
     const before = repo.head();
-    await merge(repo.dir, 'tema');
+    await merge(repo.dir, 'refs/heads/tema');
     await takeSide(repo.dir, 'some.txt', 'theirs');
     expect(repo.read('some.txt')).toBe('mudou\n');
     await abortOperation(repo.dir);
@@ -101,7 +106,7 @@ describe('resolver conflitos', () => {
   it('continua um rebase até o fim e o desfaz inteiro', async () => {
     repo.git('switch', '-q', 'tema');
     const before = repo.head();
-    expect(await rebase(repo.dir, 'main')).toBe('conflict');
+    expect(await rebase(repo.dir, 'refs/heads/main')).toBe('conflict');
     expect((await state(repo.dir)).progress!.operation).toBe('rebase');
     await settle('theirs');
     await takeSide(repo.dir, 'some.txt', 'theirs');
@@ -115,14 +120,36 @@ describe('resolver conflitos', () => {
 
   it('pula um commit do rebase', async () => {
     repo.git('switch', '-q', 'tema');
-    await rebase(repo.dir, 'main');
+    await rebase(repo.dir, 'refs/heads/main');
     expect(await skipCommit(repo.dir)).toBe('done');
     expect(repo.git('log', '--format=%s').split('\n')).toEqual(['tema 2', 'main 1', 'início']);
   });
 
+  it('não abre por trechos um arquivo em outra codificação', async () => {
+    const latin = (word: string) => Buffer.from(`${word} ação\n`, 'latin1');
+    for (const [branch, word] of [['tema', 'dele'], ['main', 'meu']] as const) {
+      repo.git('switch', '-q', branch);
+      writeFileSync(join(repo.dir, 'antigo.txt'), latin(word));
+      repo.commit(word);
+    }
+    await merge(repo.dir, 'refs/heads/tema');
+    expect(await readConflict(repo.dir, 'antigo.txt')).toBeNull();
+    await takeSide(repo.dir, 'antigo.txt', 'theirs');
+    expect(readFileSync(join(repo.dir, 'antigo.txt'))).toEqual(latin('dele'));
+  });
+
+  it('usa o tamanho de marca que o projeto definiu', async () => {
+    repo.write('.gitattributes', '*.txt conflict-marker-size=12\n');
+    repo.commit('atributos');
+    await merge(repo.dir, 'refs/heads/tema');
+    const { text, markerSize } = (await readConflict(repo.dir, 'a.txt'))!;
+    expect(markerSize).toBe(12);
+    expect(parseConflicts(text, markerSize)!.filter(({ kind }) => kind === 'conflict')).toHaveLength(1);
+  });
+
   it('não grava por cima do que mudou enquanto o usuário escolhia', async () => {
-    await merge(repo.dir, 'tema');
-    const text = (await readConflict(repo.dir, 'a.txt'))!;
+    await merge(repo.dir, 'refs/heads/tema');
+    const { text } = (await readConflict(repo.dir, 'a.txt'))!;
     repo.write('a.txt', 'resolvido pela IA\n');
     await expect(resolveConflict(repo.dir, 'a.txt', text, 'x')).rejects.toThrow('mudou enquanto você escolhia');
     expect(repo.read('a.txt')).toBe('resolvido pela IA\n');

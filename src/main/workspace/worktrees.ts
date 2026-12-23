@@ -76,19 +76,35 @@ export async function commitAll(cwd: string, message: string): Promise<void> {
   await git(root, ['commit', '--message', message], SLOW);
 }
 
+/** What is on disk where a file has to go: something with its name, or a file where it needs a folder. */
+async function obstacle(root: string, path: string): Promise<{ path: string; folder: boolean } | null> {
+  const parts = path.split('/');
+  for (let length = 1; length <= parts.length; length += 1) {
+    const here = parts.slice(0, length).join('/');
+    const found = await lstat(join(root, here)).catch(() => null);
+    if (!found) return null;
+    if (length === parts.length || !found.isDirectory()) return { path: here, folder: found.isDirectory() };
+  }
+  return null;
+}
+
+/** Windows treats names that differ only in case as the same file. */
+const nameKey = (path: string) => (process.platform === 'win32' ? path.toLowerCase() : path);
+
 /**
- * Refuses to go from one commit to another when that brings files whose names are taken on disk
- * by files Git does not track. Git overwrites those without a word when they are ignored, as a
- * local `.env` usually is, and `--no-overwrite-ignore` only prevents that in some operations.
+ * Refuses to go from one commit to another when that would replace files Git does not track.
+ * Git does so without a word when they are ignored, as a local `.env` usually is, and
+ * `--no-overwrite-ignore` only prevents that in some operations.
  */
 export async function protectLocalFiles(root: string, from: string, to: string): Promise<void> {
   const added = (await git(root, ['diff', '--name-only', '-z', '--no-renames', '--diff-filter=A', from, to])).split('\0').filter(Boolean);
-  const present = await Promise.all(added.map((path) => exists(join(root, path))));
-  const taken = added.filter((_, index) => present[index]);
-  if (!taken.length) return;
+  const found = (await Promise.all(added.map((path) => obstacle(root, path)))).filter((item) => item !== null);
+  if (!found.length) return;
   // What Git already tracks is safe: it is in a commit, or Git refuses by itself.
-  const tracked = new Set((await git(root, ['ls-files', '-z'])).split('\0'));
-  const endangered = taken.filter((path) => !tracked.has(path));
+  const tracked = new Set((await git(root, ['ls-files', '-z'])).split('\0').map(nameKey));
+  const folders = found.filter(({ folder }) => folder).map(({ path }) => path);
+  const inside = folders.length ? (await git(root, ['ls-files', '--others', '-z', '--', ...folders])).split('\0').filter(Boolean) : [];
+  const endangered = [...new Set([...found.filter(({ path, folder }) => !folder && !tracked.has(nameKey(path))).map(({ path }) => path), ...inside])];
   if (endangered.length) {
     throw new GitError(`Isto substituiria arquivos que só existem no projeto: ${endangered.join(', ')}. Mova-os ou renomeie-os antes.`);
   }

@@ -66,7 +66,7 @@ export async function switchBranch(cwd: string, name: string, remote: boolean): 
     throw new GitError(`Já existe uma branch "${local}" aqui, que ${follows ? `segue "${follows}"` : 'não segue nenhuma do servidor'}. Para trabalhar em "${name}", crie uma branch com outro nome a partir do último commit dela.`);
   }
   await protectLocalFiles(root, 'HEAD', known ? `refs/heads/${local}` : `refs/remotes/${name}`);
-  await git(root, known ? ['switch', '--no-guess', local] : ['switch', '--create', local, '--track', name], SLOW);
+  await git(root, known ? ['switch', '--no-guess', local] : ['switch', '--create', local, '--track', `refs/remotes/${name}`], SLOW);
 }
 
 /** Returns false, and keeps the branch, when it has commits that exist nowhere else. */
@@ -122,7 +122,12 @@ export async function push(cwd: string): Promise<boolean> {
   const remotes = (await git(root, ['remote'])).split('\n').filter(Boolean);
   const chosen = remotes.includes('origin') ? 'origin' : remotes[0];
   if (!chosen) throw new GitError('Este repositório não tem um servidor configurado.');
-  return send(root, ['--set-upstream', chosen, `refs/heads/${branch}:refs/heads/${branch}`]);
+  if (await send(root, ['--set-upstream', chosen, `refs/heads/${branch}:refs/heads/${branch}`])) return true;
+  // The server already has a branch of this name. Following it, as publishing would have
+  // set up, is what lets the user pull from it or replace it.
+  await git(root, ['fetch', '--quiet', chosen], SLOW).catch(explain);
+  await git(root, ['branch', `--set-upstream-to=refs/remotes/${chosen}/${branch}`, branch]);
+  return false;
 }
 
 const send = (root: string, args: string[]) =>

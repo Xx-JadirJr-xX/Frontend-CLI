@@ -40,6 +40,18 @@ describe('servidor', () => {
     expect(repo.head()).toBe(mine);
   });
 
+  it('publicar uma branch que já existe no servidor abre caminho para o pull', async () => {
+    const colleague = repo.publish();
+    colleague.git('switch', '-qc', 'tema');
+    colleague.commit('da colega', { 'c.txt': 'c\n' });
+    colleague.git('push', '-q', '-u', 'origin', 'tema');
+    await createBranch(repo.dir, 'tema', repo.head(), true);
+    repo.commit('meu');
+    expect(await push(repo.dir)).toBe(false);
+    expect((await overview(repo.dir))!.branches.find(({ current }) => current)).toMatchObject({ upstream: 'origin/tema', ahead: 1, behind: 1 });
+    expect(await pull(repo.dir)).toBe(false);
+  });
+
   it('não confunde uma branch do servidor com outra local de mesmo nome', async () => {
     repo.publish();
     repo.git('push', '-q', 'origin', 'main:refs/heads/tema');

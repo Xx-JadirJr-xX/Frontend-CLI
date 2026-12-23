@@ -3,8 +3,11 @@ export type ConflictPart = { kind: 'same'; text: string } | { kind: 'conflict'; 
 
 export type ConflictChoice = 'ours' | 'theirs' | 'ours-theirs' | 'theirs-ours';
 
+export const DEFAULT_MARKER = 7;
+
 /** Splits a file at the marks Git leaves in it. Returns null when the marks do not match up. */
-export function parseConflicts(text: string): ConflictPart[] | null {
+export function parseConflicts(text: string, size = DEFAULT_MARKER): ConflictPart[] | null {
+  const marks = new RegExp(`^(<{${size}}|\\|{${size}}|={${size}}|>{${size}})(?: .*)?\\r?\\n?$`);
   const parts: ConflictPart[] = [];
   let same = '';
   let ours = '';
@@ -12,7 +15,7 @@ export function parseConflicts(text: string): ConflictPart[] | null {
   let side: 'same' | 'ours' | 'base' | 'theirs' = 'same';
   // Keeps each line's own ending, so nothing but the choice changes in the file.
   for (const line of text.match(/[^\n]*\n|[^\n]+$/g) ?? []) {
-    const mark = /^(<{7}|\|{7}|={7}|>{7})(?: .*)?\r?\n?$/.exec(line)?.[1]?.[0];
+    const mark = marks.exec(line)?.[1]?.[0];
     if (mark === '<') {
       if (side !== 'same') return null;
       if (same) parts.push({ kind: 'same', text: same });

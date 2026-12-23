@@ -1,4 +1,4 @@
-import type { CommitDetails, CommitFile, GitCommit, GitOverview, GitState, Outcome } from './git';
+import type { CommitDetails, CommitFile, ConflictText, GitCommit, GitOverview, GitState, Outcome } from './git';
 import type { EnvStatus, ProviderId } from './provider';
 import type { ChangedFile, DirectoryEntry, FileContent, HistoryEntry, Project, UsageRow, WorkspaceChanges } from './workspace';
 import type { ModelOption, Origin, RequestAnswer, SessionEvent, SessionSettings, SessionSnapshot, UsageLimit } from './session';
@@ -34,6 +34,7 @@ export interface GitApi {
   /** Replaces the branch on the server, unless that would drop commits never seen here. */
   gitPushReplacing(cwd: string): Promise<void>;
   gitState(cwd: string): Promise<GitState>;
+  /** Branches are given by their full name, as in `GitBranch.ref`. */
   gitMerge(cwd: string, ref: string): Promise<Outcome>;
   gitRebase(cwd: string, onto: string): Promise<Outcome>;
   gitCherryPick(cwd: string, sha: string): Promise<Outcome>;
@@ -43,7 +44,7 @@ export interface GitApi {
   gitAbort(cwd: string): Promise<void>;
   gitUndo(cwd: string): Promise<void>;
   /** The file with Git's marks, or null when only a whole side can be chosen. */
-  gitReadConflict(cwd: string, path: string): Promise<string | null>;
+  gitReadConflict(cwd: string, path: string): Promise<ConflictText | null>;
   gitResolveConflict(cwd: string, path: string, original: string, content: string): Promise<void>;
   gitTakeSide(cwd: string, path: string, side: 'ours' | 'theirs'): Promise<void>;
   gitCreateBranch(cwd: string, name: string, start: string, checkout: boolean): Promise<void>;

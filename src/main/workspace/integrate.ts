@@ -1,6 +1,7 @@
 import { readFile, rm, writeFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
-import type { ConflictFile, GitOperation, GitProgress, GitState, Outcome, UndoPoint } from '@shared/git';
+import { DEFAULT_MARKER } from '@shared/conflict';
+import type { ConflictFile, ConflictText, GitOperation, GitProgress, GitState, Outcome, UndoPoint } from '@shared/git';
 import { explain, SLOW } from './actions';
 import { insideProject } from './files';
 import { git, GitError } from './git';
@@ -50,13 +51,18 @@ async function progress(root: string): Promise<GitProgress | null> {
   return operation || conflicts.length ? { operation, conflicts } : null;
 }
 
-type UndoRecord = Pick<UndoPoint, 'label'> & { branch: string; before: string; after: string | null };
+type UndoRecord = Pick<UndoPoint, 'label'> & { branch: string; before: string; after: string };
 
-const undoFile = async (root: string) => (await gitPaths(root, ['dueto-undo.json']))[0]!;
+/** The operation under way is kept apart from the last finished one, which stays undoable if this comes to nothing. */
+const RECORDS = { pending: 'dueto-pending.json', undo: 'dueto-undo.json' };
 
-async function readUndo(root: string): Promise<UndoRecord | null> {
+const recordFile = async (root: string, kind: keyof typeof RECORDS) => (await gitPaths(root, [RECORDS[kind]]))[0]!;
+
+const forget = async (root: string, kind: keyof typeof RECORDS) => rm(await recordFile(root, kind), { force: true });
+
+async function readRecord(root: string, kind: keyof typeof RECORDS): Promise<UndoRecord | null> {
   try {
-    return JSON.parse(await readFile(await undoFile(root), 'utf8')) as UndoRecord;
+    return JSON.parse(await readFile(await recordFile(root, kind), 'utf8')) as UndoRecord;
   } catch {
     return null;
   }
@@ -64,8 +70,8 @@ async function readUndo(root: string): Promise<UndoRecord | null> {
 
 /** The last operation can be undone only while nothing was built on top of it. */
 async function undoPoint(root: string): Promise<{ record: UndoRecord; published: boolean } | null> {
-  const record = await readUndo(root);
-  if (!record?.after || record.before === record.after) return null;
+  const record = await readRecord(root, 'undo');
+  if (!record) return null;
   const [branch, head] = await Promise.all([currentBranch(root), headOf(root).catch(() => null)]);
   if (branch !== record.branch || head !== record.after) return null;
   const holders = await git(root, ['branch', '--remotes', '--contains', record.after, '--format=%(refname)']);
@@ -96,7 +102,7 @@ async function attempt(root: string, { label, args, from, to }: Attempt): Promis
   }
   await protectLocalFiles(root, from, to);
   const before = await headOf(root);
-  await writeFile(await undoFile(root), JSON.stringify({ branch, label, before, after: null } satisfies UndoRecord));
+  await writeFile(await recordFile(root, 'pending'), JSON.stringify({ branch, label, before, after: before } satisfies UndoRecord));
   return settle(root, () => git(root, args, SLOW));
 }
 
@@ -116,27 +122,35 @@ async function settle(root: string, run: () => Promise<unknown>): Promise<Outcom
     return 'conflict';
   }
   if (await currentOperation(root)) return 'conflict';
-  const record = await readUndo(root);
+  const record = await readRecord(root, 'pending');
+  await forget(root, 'pending');
   const after = await headOf(root);
-  if (record) await writeFile(await undoFile(root), JSON.stringify({ ...record, after }));
-  return record?.before === after ? 'nothing' : 'done';
+  if (record?.before === after) return 'nothing';
+  if (record) await writeFile(await recordFile(root, 'undo'), JSON.stringify({ ...record, after }));
+  return 'done';
 }
 
-/** Turns a branch name the user chose into the commit it points to. */
+/** The commit a branch points to. Only full names are taken: a short one could be a tag's, or an option. */
 async function commitOf(root: string, ref: string): Promise<string> {
+  if (!/^refs\/(heads|remotes)\//.test(ref)) throw new GitError(`Não encontrei "${ref}".`);
   const found = await git(root, ['rev-parse', '--verify', '--quiet', '--end-of-options', `${ref}^{commit}`], { allowExit: [1] });
   if (!found.trim()) throw new GitError(`Não encontrei "${ref}".`);
   return found.trim();
 }
 
+const shortName = (ref: string) => ref.replace(/^refs\/(heads|remotes)\//, '');
+
 export async function merge(cwd: string, ref: string): Promise<Outcome> {
   const root = await requireRoot(cwd);
-  return attempt(root, { label: `merge de ${ref}`, args: ['merge', '--no-edit', ref], from: 'HEAD', to: await commitOf(root, ref) });
+  const to = await commitOf(root, ref);
+  // Git would write the full name.
+  const message = `Merge ${ref.startsWith('refs/remotes/') ? 'remote-tracking ' : ''}branch '${shortName(ref)}'`;
+  return attempt(root, { label: `merge de ${shortName(ref)}`, args: ['merge', '--message', message, ref], from: 'HEAD', to });
 }
 
 export async function rebase(cwd: string, onto: string): Promise<Outcome> {
   const root = await requireRoot(cwd);
-  return attempt(root, { label: `rebase sobre ${onto}`, args: ['rebase', onto], from: 'HEAD', to: await commitOf(root, onto) });
+  return attempt(root, { label: `rebase sobre ${shortName(onto)}`, args: ['rebase', onto], from: 'HEAD', to: await commitOf(root, onto) });
 }
 
 /** A merge has two parents, and Git asks which one the change is measured from. */
@@ -161,7 +175,7 @@ export async function revert(cwd: string, sha: string): Promise<Outcome> {
 export async function pullDiverged(cwd: string, how: 'merge' | 'rebase'): Promise<Outcome> {
   const root = await requireRoot(cwd);
   await git(root, ['fetch', '--quiet'], SLOW).catch(explain);
-  const upstream = (await git(root, ['rev-parse', '--abbrev-ref', '@{upstream}'])).trim();
+  const upstream = (await git(root, ['rev-parse', '--symbolic-full-name', '@{upstream}'])).trim();
   return how === 'merge' ? merge(cwd, upstream) : rebase(cwd, upstream);
 }
 
@@ -205,7 +219,7 @@ export async function abortOperation(cwd: string): Promise<void> {
   const operation = await currentOperation(root);
   if (!operation) throw new GitError('Não há operação em andamento.');
   await git(root, [operation, '--abort'], SLOW);
-  await rm(await undoFile(root), { force: true });
+  await forget(root, 'pending');
 }
 
 export async function undo(cwd: string): Promise<void> {
@@ -218,7 +232,7 @@ export async function undo(cwd: string): Promise<void> {
   }
   await protectLocalFiles(root, 'HEAD', point.record.before);
   await git(root, ['reset', '--keep', assertSha(point.record.before)], SLOW);
-  await rm(await undoFile(root), { force: true });
+  await forget(root, 'undo');
 }
 
 const MAX_CONFLICT = 2_000_000;
@@ -230,12 +244,17 @@ async function conflictAt(root: string, path: string): Promise<ConflictFile> {
 }
 
 /** The file with Git's marks in it, or null when it cannot be settled line by line. */
-export async function readConflict(cwd: string, path: string): Promise<string | null> {
+export async function readConflict(cwd: string, path: string): Promise<ConflictText | null> {
   const root = await requireRoot(cwd);
   const file = await conflictAt(root, path);
   if (!file.ours || !file.theirs) return null;
   const content = await readFile(await insideProject(root, path));
-  return content.length > MAX_CONFLICT || content.includes(0) ? null : content.toString('utf8');
+  if (content.length > MAX_CONFLICT || content.includes(0)) return null;
+  const text = content.toString('utf8');
+  // In another encoding, saving it back would damage every accent in the file.
+  if (!Buffer.from(text).equals(content)) return null;
+  const [, , width] = (await git(root, ['check-attr', '-z', 'conflict-marker-size', '--', path])).split('\0');
+  return { text, markerSize: Number(width) || DEFAULT_MARKER };
 }
 
 /** Writes the settled file. `original` is what the user was looking at when choosing. */

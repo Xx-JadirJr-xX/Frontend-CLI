@@ -49,6 +49,15 @@ describe('branches', () => {
     expect(repo.read('.env')).toBe('meu');
   });
 
+  it('aceita uma troca que só muda maiúsculas no nome de um arquivo', async () => {
+    repo.git('switch', '-qc', 'maiuscula');
+    repo.git('mv', 'a.txt', 'A.txt');
+    repo.commit('renomeia');
+    await switchBranch(repo.dir, 'main', false);
+    await switchBranch(repo.dir, 'maiuscula', false);
+    expect(repo.git('ls-files')).toContain('A.txt');
+  });
+
   it('avisa antes de apagar commits que só existem ali', async () => {
     await createBranch(repo.dir, 'solta', first, true);
     repo.commit('único');

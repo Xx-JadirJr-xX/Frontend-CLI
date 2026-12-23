@@ -1,7 +1,7 @@
 import { ChevronRight } from 'lucide-react';
 import { useEffect, useId, useState } from 'react';
 import { parseConflicts, resolveParts, type ConflictChoice } from '@shared/conflict';
-import { sideNames, type ConflictFile, type GitProgress } from '@shared/git';
+import { sideNames, type ConflictFile, type ConflictText, type GitProgress } from '@shared/git';
 import { PROVIDER_IDS, PROVIDERS, isReady, type EnvStatus, type ProviderId } from '@shared/provider';
 import { loadChoices } from '../choices';
 import { useApp } from '../store';
@@ -80,19 +80,19 @@ function Conflict({ git, file, names }: { git: GitTool; file: ConflictFile; name
   const { path } = file;
   const { cwd, version } = git;
   /** undefined while loading. */
-  const [text, setText] = useState<string | null | undefined>(undefined);
+  const [content, setContent] = useState<ConflictText | null | undefined>(undefined);
   const [error, setError] = useState<string | null>(null);
   const [choices, setChoices] = useState<Record<number, ConflictChoice>>({});
   useEffect(() => {
     let current = true;
     window.dueto.gitReadConflict(cwd, path).then(
-      (content) => {
+      (latest) => {
         if (!current) return;
         setError(null);
-        setText((before) => {
+        setContent((before) => {
           // Choices belong to the text they were made on. Reading the same text again keeps them.
-          if (before !== content) setChoices({});
-          return content;
+          if (before?.text !== latest?.text) setChoices({});
+          return latest;
         });
       },
       (reason: unknown) => current && setError(errorText(reason)),
@@ -105,9 +105,9 @@ function Conflict({ git, file, names }: { git: GitTool; file: ConflictFile; name
 
   const disabled = git.busy !== null;
   if (error) return <p className="error panel-note">{error}</p>;
-  if (text === undefined) return null;
-  const parts = text === null ? null : parseConflicts(text);
-  if (text === null || !parts) {
+  if (content === undefined) return null;
+  const parts = content && parseConflicts(content.text, content.markerSize);
+  if (!content || !parts) {
     const describe = (side: 'ours' | 'theirs') => (file[side] ? 'Manter a versão' : 'Excluir o arquivo');
     return (
       <div className="conflict-body">
@@ -161,7 +161,7 @@ function Conflict({ git, file, names }: { git: GitTool; file: ConflictFile; name
           className="button"
           data-kind="primary"
           disabled={disabled || made.length < total}
-          onClick={() => void git.resolveConflict(path, text, resolveParts(parts, made))}
+          onClick={() => void git.resolveConflict(path, content.text, resolveParts(parts, made))}
         >
           Marcar como resolvido
         </button>

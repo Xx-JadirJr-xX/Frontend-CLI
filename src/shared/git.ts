@@ -4,6 +4,8 @@ import type { ChangeKind } from './workspace';
 export const MAX_COMMITS = 20_000;
 
 export interface GitBranch {
+  /** The full name. The short one can also be a tag's. */
+  ref: string;
   /** As the user knows it: `main`, `origin/main`. */
   name: string;
   remote: boolean;
@@ -82,6 +84,12 @@ export interface ConflictFile {
   /** Whether each side still has the file. */
   ours: boolean;
   theirs: boolean;
+}
+
+export interface ConflictText {
+  text: string;
+  /** How many characters Git repeats in its marks. Projects can change it for a file. */
+  markerSize: number;
 }
 
 export interface GitProgress {

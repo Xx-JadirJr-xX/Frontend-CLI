@@ -36,6 +36,7 @@ export function parseBranches(output: string): GitBranch[] {
     const current = head === '*';
     return [
       {
+        ref,
         name: ref.replace(/^refs\/(heads|remotes)\//, ''),
         remote,
         current,

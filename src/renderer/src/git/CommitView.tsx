@@ -63,12 +63,12 @@ export function CommitView({ sha, git, onSelect }: { sha: string; git: GitTool; 
           )}
         </div>
         {canIntegrate &&
-          here.map(({ name }) => (
+          here.map(({ name, ref }) => (
             <div key={name} className="git-buttons">
-              <button className="button" disabled={disabled} onClick={() => void git.merge(name)}>
+              <button className="button" disabled={disabled} onClick={() => void git.merge(ref)}>
                 Merge de {name} em {branch}
               </button>
-              <button className="button" disabled={disabled} title={`Refaz os commits de ${branch} por cima de ${name}`} onClick={() => void git.rebase(name)}>
+              <button className="button" disabled={disabled} title={`Refaz os commits de ${branch} por cima de ${name}`} onClick={() => void git.rebase(ref)}>
                 Rebase de {branch} sobre {name}
               </button>
             </div>

@@ -22,7 +22,7 @@ const subjects = () => repo.git('log', '--format=%s').split('\n');
 describe('integrar e desfazer', () => {
   it('faz o merge, informa quando não há nada novo e desfaz', async () => {
     const before = repo.head();
-    expect(await merge(repo.dir, 'tema')).toBe('done');
+    expect(await merge(repo.dir, 'refs/heads/tema')).toBe('done');
     expect(repo.read('tema.txt')).toBe('t\n');
     expect(await state(repo.dir)).toEqual({ progress: null, undo: { label: 'merge de tema', published: false } });
     repo.write('solto.txt', 'não some\n');
@@ -30,21 +30,24 @@ describe('integrar e desfazer', () => {
     expect(repo.head()).toBe(before);
     expect(repo.read('solto.txt')).toBe('não some\n');
     expect((await state(repo.dir)).undo).toBeNull();
-    repo.git('merge', '-q', '--no-edit', 'tema');
-    expect(await merge(repo.dir, 'tema')).toBe('nothing');
+    await merge(repo.dir, 'refs/heads/tema');
+    // A second merge that finds nothing new leaves the first one undoable.
+    expect(await merge(repo.dir, 'refs/heads/tema')).toBe('nothing');
+    expect((await state(repo.dir)).undo).toMatchObject({ label: 'merge de tema' });
+    expect(subjects()[0]).toBe("Merge branch 'tema'");
   });
 
   it('faz o rebase e volta exatamente ao que era', async () => {
     repo.git('switch', '-q', 'tema');
     const before = repo.head();
-    expect(await rebase(repo.dir, 'main')).toBe('done');
+    expect(await rebase(repo.dir, 'refs/heads/main')).toBe('done');
     expect(subjects()).toEqual(['no tema', 'na main', 'início']);
     await undo(repo.dir);
     expect(repo.head()).toBe(before);
   });
 
   it('não desfaz depois de um commit novo nem em outra branch', async () => {
-    await merge(repo.dir, 'tema');
+    await merge(repo.dir, 'refs/heads/tema');
     repo.git('switch', '-q', 'tema');
     expect((await state(repo.dir)).undo).toBeNull();
     repo.git('switch', '-q', 'main');
@@ -71,8 +74,29 @@ describe('integrar e desfazer', () => {
   it('exige a pasta limpa e não aceita uma opção como branch', async () => {
     await expect(merge(repo.dir, '--abort')).rejects.toThrow('Não encontrei');
     repo.write('a.txt', 'mexido\n');
-    await expect(rebase(repo.dir, 'tema')).rejects.toThrow('alterações sem commit');
+    await expect(rebase(repo.dir, 'refs/heads/tema')).rejects.toThrow('alterações sem commit');
     expect(repo.read('a.txt')).toBe('mexido\n');
+  });
+
+  it('integra a branch escolhida mesmo quando uma tag tem o nome dela', async () => {
+    repo.git('tag', 'tema', 'HEAD~1');
+    expect(await merge(repo.dir, 'refs/heads/tema')).toBe('done');
+    expect(repo.read('tema.txt')).toBe('t\n');
+  });
+
+  it('protege arquivos locais que estão no caminho de uma pasta, e o contrário', async () => {
+    repo.commit('ignora mais', { '.gitignore': '.env\nlocal\nnotas\n' });
+    repo.git('switch', '-qc', 'pastas');
+    repo.write('local/config.txt', 'x');
+    repo.write('notas', 'x');
+    repo.git('add', '-f', 'local/config.txt', 'notas');
+    repo.git('commit', '-qm', 'pastas');
+    repo.git('switch', '-q', 'main');
+    repo.write('local', 'meu arquivo');
+    repo.write('notas/hoje.txt', 'minha nota');
+    await expect(merge(repo.dir, 'refs/heads/pastas')).rejects.toThrow('só existem no projeto: local, notas/hoje.txt');
+    expect(repo.read('local')).toBe('meu arquivo');
+    expect(repo.read('notas/hoje.txt')).toBe('minha nota');
   });
 
   it('nunca substitui um arquivo ignorado', async () => {
@@ -83,7 +107,7 @@ describe('integrar e desfazer', () => {
     const sha = repo.head();
     repo.git('switch', '-q', 'main');
     repo.write('.env', 'meu');
-    for (const attempt of [() => merge(repo.dir, 'tema'), () => rebase(repo.dir, 'tema'), () => cherryPick(repo.dir, sha)]) {
+    for (const attempt of [() => merge(repo.dir, 'refs/heads/tema'), () => rebase(repo.dir, 'refs/heads/tema'), () => cherryPick(repo.dir, sha)]) {
       await expect(attempt()).rejects.toThrow('só existem no projeto: .env');
     }
     expect(repo.read('.env')).toBe('meu');
