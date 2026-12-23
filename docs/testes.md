@@ -3,7 +3,7 @@
 | Comando | O que cobre | Quando rodar |
 |---|---|---|
 | `npm run check` | Tipos, testes unitários e build | Sempre |
-| `npm run e2e` | Os programas compilados, com CLIs simulados | Antes de cada entrega |
+| `npm run e2e` | Os programas compilados, com CLIs simulados | Antes de cada entrega. No GitHub, a cada build, uma máquina por aplicativo |
 | `npm run test:live` | O Claude Code e o Codex reais, nos modelos mais baratos | Quando muda a conversa com as IAs |
 | `node workstation/e2e/package.mjs` | O pacote real do IA Desktop, instalado e aberto pela workstation | Depois de `npm run pack`. No GitHub, a cada build |
 | `node testing/portable.mjs` | A versão portátil real: abre uma ferramenta, fecha a workstation, e a ferramenta continua | À mão, depois de `npm run dist`, quando mudar como as ferramentas são abertas |
