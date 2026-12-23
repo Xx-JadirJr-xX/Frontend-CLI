@@ -3,7 +3,7 @@ import { isAbsolute } from 'node:path';
 import { dialog, ipcMain, shell, type BrowserWindow, type IpcMainInvokeEvent } from 'electron';
 import { ATTACH_PATH_CHANNEL, CHANNELS, type AppApi } from '@shared/ipc';
 import { PROVIDER_IDS, type ProviderId } from '@shared/provider';
-import { MAX_ATTACHMENTS, type Attachment, type ModelOption, type UsageLimit } from '@shared/session';
+import { MAX_ATTACHMENTS, type AgentCommand, type Attachment, type ModelOption, type UsageLimit } from '@shared/session';
 import type { Project, Worktree } from '@shared/workspace';
 import type { Attachments } from './attachments';
 import { gitApi } from './git-api';
@@ -32,6 +32,8 @@ export interface IpcContext {
   /** Where the copies of projects are kept. */
   worktreeHome: string;
 }
+
+const COMMANDS_FRESH_FOR = 5 * 60_000;
 
 const isFolder = (path: string) => stat(path).then((entry) => entry.isDirectory(), () => false);
 
@@ -79,6 +81,8 @@ export function registerIpc(context: IpcContext): void {
     return result;
   };
   const fileIndex = new FileIndex();
+  /** Asking starts the CLI, which takes seconds. New skills show up after a while. */
+  const commands = new Map<string, { at: number; list: Promise<AgentCommand[]> }>();
   const models = new Map<ProviderId, Promise<ModelOption[]>>();
 
   const api: AppApi = {
@@ -92,6 +96,17 @@ export function registerIpc(context: IpcContext): void {
         models.delete(provider);
         throw error;
       });
+    },
+    async listCommands(value, folder) {
+      const provider = valid.provider.parse(value);
+      const cwd = trusted(folder);
+      const key = `${provider}:${cwd}`;
+      const known = commands.get(key);
+      if (known && Date.now() - known.at < COMMANDS_FRESH_FOR) return known.list;
+      const list = providers[provider].listCommands(cwd);
+      commands.set(key, { at: Date.now(), list });
+      list.catch(() => commands.delete(key));
+      return list;
     },
     async openExternal(url) {
       if (!valid.isWebUrl(url)) throw new Error('Endereço não permitido.');

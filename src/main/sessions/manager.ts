@@ -111,8 +111,12 @@ export class SessionManager {
     try {
       await this.options.beforeWork?.(entry.snapshot.cwd);
       const agent = await this.connect(entry);
-      this.emit(entry, { type: 'item', item: { kind: 'user', id: randomUUID(), text, ...(attachments.length && { attachments }) } });
-      await agent.send(text, attachments);
+      const message = randomUUID();
+      this.emit(entry, { type: 'item', item: { kind: 'user', id: message, text, ...(attachments.length && { attachments }) } });
+      await agent.send(text, attachments).catch((error: unknown) => {
+        this.emit(entry, { type: 'item-removed', id: message });
+        throw error;
+      });
     } finally {
       entry.sending -= 1;
     }

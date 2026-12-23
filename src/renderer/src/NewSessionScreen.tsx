@@ -102,7 +102,7 @@ export function NewSessionScreen({ statuses }: { statuses: Partial<Record<Provid
             </button>
           )}
         </fieldset>
-        <PromptField draft={DRAFT} cwd={choices.cwd} committedOnly={isolate} label="Tarefa" placeholder="Descreva a tarefa" rows={5} disabled={busy} field={field} onSubmit={() => void start()}>
+        <PromptField draft={DRAFT} cwd={choices.cwd} provider={provider} committedOnly={isolate} label="Tarefa" placeholder="Descreva a tarefa" rows={5} disabled={busy} field={field} onSubmit={() => void start()}>
           <button
             type="button"
             className="button"

@@ -85,6 +85,23 @@ try {
   await page.getByRole('button', { name: 'Fechar aviso' }).click();
   console.log('ok anexos');
 
+  const message = page.getByLabel('Mensagem');
+  await message.pressSequentially('/rev');
+  await page.getByRole('option', { name: '/revisar-pr' }).waitFor();
+  assert.equal(await page.getByRole('option').filter({ hasText: 'desligada' }).count(), 0);
+  await page.keyboard.press('Tab');
+  await message.pressSequentially('42');
+  await page.keyboard.press('Enter');
+  await page.getByText('Você disse: skill revisar-pr: $revisar-pr 42').waitFor();
+  await say('/compact');
+  await page.getByText('O histórico foi resumido para liberar contexto.').waitFor();
+  await status('Concluída');
+  await say('/compact agora');
+  await page.getByText('não aceita texto nem anexos').waitFor();
+  assert.equal(await message.inputValue(), '/compact agora');
+  assert.equal(await page.locator('.message-user', { hasText: '/compact agora' }).count(), 0);
+  console.log('ok comandos');
+
   await say('Algo demorado');
   await status('Trabalhando');
   await page.getByRole('button', { name: 'Parar' }).click();

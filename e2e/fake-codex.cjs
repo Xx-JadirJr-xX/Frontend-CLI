@@ -75,6 +75,16 @@ const methods = {
     data: [{ id: 'modelo-a', displayName: 'Modelo A', description: '', hidden: false, isDefault: true, supportedReasoningEfforts: [{ reasoningEffort: 'low' }, { reasoningEffort: 'high' }] }],
   }),
   'thread/start': ({ cwd }) => ((folder = cwd), { thread: { id: `thread-${++threads}` }, model: 'modelo-a' }),
+  'skills/list': () => ({ data: [{ cwd: '', errors: [], skills: [{ name: 'revisar-pr', description: 'Revisa uma PR', path: 'C:\\s\\SKILL.md', enabled: true }, { name: 'desligada', description: '', path: 'x', enabled: false }] }] }),
+  'thread/compact/start': ({ threadId }) => {
+    setTimeout(() => {
+      const turn = { id: `turn-${++turns}`, status: 'completed', error: null };
+      send({ method: 'turn/started', params: { threadId, turn } });
+      send({ method: 'item/completed', params: { threadId, turnId: turn.id, item: { type: 'contextCompaction', id: `c-${turns}` } } });
+      send({ method: 'turn/completed', params: { threadId, turn } });
+    }, 10);
+    return {};
+  },
   'thread/list': () => ({
     data: ['Conversa feita no terminal', 'B', 'C', 'D', 'E', 'F', 'G'].map((name, index) => ({ id: `old-${index}`, name, preview: '', updatedAt: 1797000000 - index })),
   }),
@@ -90,7 +100,8 @@ const methods = {
   'turn/start': ({ threadId, input: parts }) => {
     const pictures = parts.filter(({ type }) => type === 'localImage' && require('node:fs').existsSync(parts[0].path)).length;
     const text = parts.find(({ type }) => type === 'text')?.text ?? '';
-    const input = [{ text: pictures ? `${text} [${pictures} imagem recebida]` : text }];
+    const skill = parts.find(({ type }) => type === 'skill');
+    const input = [{ text: skill ? `skill ${skill.name}: ${text}` : pictures ? `${text} [${pictures} imagem recebida]` : text }];
     const replyTo = current;
     if (/instant/i.test(input[0].text)) {
       // The reply and the end of the turn reach the app in a single read.

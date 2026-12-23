@@ -59,7 +59,7 @@ describe('SessionManager', () => {
       updateSettings: vi.fn(async () => {}), close: vi.fn(async () => {}), ...agent,
     };
     const provider = {
-      id: 'codex' as const, checkEnvironment: vi.fn(), listModels: vi.fn(), dispose: vi.fn(), listHistory: vi.fn(),
+      id: 'codex' as const, checkEnvironment: vi.fn(), listModels: vi.fn(), dispose: vi.fn(), listHistory: vi.fn(), listCommands: vi.fn(),
       readHistory: vi.fn(async (): Promise<SessionEvent[]> => [{ type: 'item', item: { kind: 'user', id: 'h', text: 'antes' } }]),
       start: vi.fn(async (options: StartOptions) => ((emit = options.emit), session)),
     };
@@ -172,6 +172,14 @@ describe('SessionManager', () => {
     await expect(manager.send(id, 'x')).rejects.toThrow('ocupada');
     expect(session.send).toHaveBeenCalledOnce();
     expect(manager.active()).toEqual([]);
+  });
+
+  it('não deixa na conversa uma mensagem que o CLI recusou', async () => {
+    const { create, manager, session } = setup();
+    const { id } = await create();
+    vi.mocked(session.send).mockRejectedValueOnce(new Error('recusada'));
+    await expect(manager.send(id, 'segunda')).rejects.toThrow('recusada');
+    expect(manager.get(id).items).toMatchObject([{ text: 'Oi\nmais' }]);
   });
 
   it('só avisa que uma conversa parou quando não foi o usuário que a encerrou', async () => {

@@ -1,4 +1,4 @@
-import type { Attachment, FileChange, ModelOption, PermissionLevel, RequestAnswer, SessionSettings, UsageLimit } from '@shared/session';
+import type { AgentCommand, Attachment, FileChange, ModelOption, PermissionLevel, RequestAnswer, SessionSettings, UsageLimit } from '@shared/session';
 import { withFiles } from '../../attachments';
 import { locateCli } from '../../cli/locate';
 import { checkEnvironment } from '../environment';
@@ -34,6 +34,23 @@ export function policyFor(permission: PermissionLevel): Policy {
     : { approvalPolicy: 'on-request', sandbox: 'read-only', sandboxPolicy: { type: 'readOnly', networkAccess: false } };
 }
 
+/** Not a skill: the server has a method for it. */
+const COMPACT = 'compact';
+
+interface Skill {
+  name: string;
+  description: string;
+  path: string;
+}
+
+async function listSkills(rpc: CodexRpc, cwd: string): Promise<Skill[]> {
+  const { data } = await rpc.request<{ data: { skills: (Skill & { enabled: boolean; shortDescription?: string })[] }[] }>('skills/list', { cwds: [cwd] });
+  return data
+    .flatMap(({ skills }) => skills)
+    .filter(({ enabled }) => enabled)
+    .map(({ name, description, shortDescription, path }) => ({ name, description: shortDescription || description, path }));
+}
+
 class CodexSession implements AgentSession {
   private turnId: string | null = null;
   private endedTurnId: string | null = null;
@@ -56,8 +73,18 @@ class CodexSession implements AgentSession {
   }
 
   async send(text: string, attachments: Attachment[]): Promise<void> {
-    const full = withFiles(text, attachments);
+    const command = /^\/(\S+)\s*([\s\S]*)$/.exec(text);
+    if (command?.[1] === COMPACT) {
+      if (command[2]?.trim() || attachments.length) throw new Error(`O comando /${COMPACT} não aceita texto nem anexos.`);
+      return this.compact();
+    }
+    // Codex takes a skill as a part of the message. Any other text with a slash is just text.
+    // Not knowing the skills must not hold back a message that only begins like one.
+    const skills = command ? await listSkills(this.rpc, this.options.cwd).catch(() => []) : [];
+    const skill = skills.find(({ name }) => name === command![1]);
+    const full = withFiles(skill ? `$${skill.name} ${command![2]}`.trim() : text, attachments);
     const input = [
+      ...(skill ? [{ type: 'skill', name: skill.name, path: skill.path }] : []),
       ...attachments.filter(({ kind }) => kind === 'image').map(({ path }) => ({ type: 'localImage', path })),
       ...(full ? [{ type: 'text', text: full, text_elements: [] }] : []),
     ];
@@ -92,6 +119,11 @@ class CodexSession implements AgentSession {
     } finally {
       this.starting = null;
     }
+  }
+
+  private async compact(): Promise<void> {
+    if (this.turnId || this.starting) throw new Error('Espere a resposta terminar para resumir a conversa.');
+    await this.rpc.request('thread/compact/start', { threadId: this.threadId });
   }
 
   answer(requestId: string, answer: RequestAnswer): void {
@@ -228,6 +260,11 @@ export class CodexProvider implements AgentProvider {
         efforts: model.supportedReasoningEfforts.map(({ reasoningEffort }) => reasoningEffort),
         isDefault: model.isDefault,
       }));
+  }
+
+  async listCommands(cwd: string): Promise<AgentCommand[]> {
+    const skills = await listSkills(await this.connect(), cwd);
+    return [{ name: COMPACT, description: 'Resume a conversa para liberar contexto' }, ...skills.map(({ name, description }) => ({ name, description }))];
   }
 
   async listHistory(cwd: string) {

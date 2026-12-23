@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { query, type Options, type PermissionMode, type Query, type SDKUserMessage } from '@anthropic-ai/claude-agent-sdk';
-import type { Attachment, ModelOption, PermissionLevel, RequestAnswer, SessionSettings, UsageLimit } from '@shared/session';
+import type { AgentCommand, Attachment, ModelOption, PermissionLevel, RequestAnswer, SessionSettings, UsageLimit } from '@shared/session';
 import { imageFormat, withFiles } from '../../attachments';
 import { childEnv } from '../../cli/env';
 import { locateCli } from '../../cli/locate';
@@ -170,6 +170,15 @@ export class ClaudeProvider implements AgentProvider {
         efforts: model.supportedEffortLevels ?? [],
         isDefault: model.value === 'default',
       }));
+    } finally {
+      probe.close();
+    }
+  }
+
+  async listCommands(cwd: string): Promise<AgentCommand[]> {
+    const probe = query({ prompt: new MessageQueue(), options: { ...cliOptions(), cwd, settingSources: ['user', 'project', 'local'] } });
+    try {
+      return (await probe.supportedCommands()).map(({ name, description }) => ({ name, description }));
     } finally {
       probe.close();
     }

@@ -14,6 +14,9 @@ describe('completar menções', () => {
     expect(findTrigger('veja @"minha pas', 16)).toEqual({ kind: 'file', start: 5, query: 'minha pas' });
     expect(findTrigger('ana@empresa', 11)).toBeNull();
     expect(findTrigger('@a depois', 9)).toBeNull();
+    expect(findTrigger('/rev', 4)).toEqual({ kind: 'command', start: 0, query: 'rev' });
+    expect(findTrigger('veja /rev', 9)).toBeNull();
+    expect(findTrigger('/rev a', 6)).toBeNull();
     // Only what is before the caret counts.
     expect(findTrigger('@abc', 2)).toMatchObject({ query: 'a' });
   });

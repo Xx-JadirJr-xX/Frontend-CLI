@@ -1,5 +1,6 @@
 import { Paperclip } from 'lucide-react';
 import { useRef, useState, type ClipboardEvent, type DragEvent, type KeyboardEvent, type ReactNode, type RefObject } from 'react';
+import type { ProviderId } from '@shared/provider';
 import { useApp } from '../store';
 import { AttachmentList } from './AttachmentList';
 import { attach } from './attachments';
@@ -10,6 +11,7 @@ interface Props {
   draft: string;
   /** The project, for completing file names. */
   cwd: string | null;
+  provider: ProviderId;
   committedOnly?: boolean;
   label: string;
   placeholder: string;
@@ -25,14 +27,14 @@ interface Props {
 const NONE: never[] = [];
 
 /** Where messages are written, in a new conversation and in one under way. */
-export function PromptField({ draft, cwd, committedOnly = false, label, placeholder, rows, disabled, field: given, onSubmit, onEscape, children }: Props) {
+export function PromptField({ draft, cwd, provider, committedOnly = false, label, placeholder, rows, disabled, field: given, onSubmit, onEscape, children }: Props) {
   const text = useApp((state) => state.drafts[draft] ?? '');
   const attachments = useApp((state) => state.attachments[draft] ?? NONE);
   const { setDraft, addAttachments, removeAttachment, attempt } = useApp.getState();
   const [dragging, setDragging] = useState(false);
   const own = useRef<HTMLTextAreaElement>(null);
   const field = given ?? own;
-  const completion = useCompletion(field, text, { cwd, committedOnly }, (next) => setDraft(draft, next));
+  const completion = useCompletion(field, text, { cwd, provider, committedOnly }, (next) => setDraft(draft, next));
 
   const onPaste = (event: ClipboardEvent) => {
     const files = [...event.clipboardData.files];

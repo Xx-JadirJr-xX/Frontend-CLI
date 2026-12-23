@@ -1,4 +1,6 @@
 import { useEffect, useState, type KeyboardEvent, type RefObject } from 'react';
+import { fuzzyFilter } from '@shared/fuzzy';
+import type { ProviderId } from '@shared/provider';
 import { complete, findTrigger, mention, type Trigger } from './completion';
 
 export interface Suggestion {
@@ -13,33 +15,45 @@ const LIMIT = 12;
 interface Context {
   /** null before a folder is chosen. */
   cwd: string | null;
+  provider: ProviderId;
   /** The agent will work on a new copy, which has nothing that is not in a commit. */
   committedOnly: boolean;
 }
 
+async function suggest({ kind, query }: Trigger, { provider, cwd, committedOnly }: Context & { cwd: string }): Promise<Suggestion[]> {
+  if (kind === 'command') {
+    const commands = await window.app.listCommands(provider, cwd);
+    return fuzzyFilter(query, commands, ({ name }) => name)
+      .slice(0, LIMIT)
+      .map(({ item: { name, description } }) => ({ insert: `/${name}`, title: `/${name}`, detail: description }));
+  }
+  const paths = await window.app.searchFiles(cwd, query, LIMIT, committedOnly);
+  return paths.map((path) => {
+    const slash = path.lastIndexOf('/');
+    return { insert: mention(path), title: path.slice(slash + 1), detail: path.slice(0, Math.max(0, slash)) };
+  });
+}
+
 /** Suggestions for what is being typed at the caret, and the keys that choose one. */
-export function useCompletion(field: RefObject<HTMLTextAreaElement | null>, text: string, { cwd, committedOnly }: Context, onChange: (text: string) => void) {
+export function useCompletion(field: RefObject<HTMLTextAreaElement | null>, text: string, { cwd, provider, committedOnly }: Context, onChange: (text: string) => void) {
   const [caret, setCaret] = useState(0);
   const [found, setFound] = useState<{ for: string; list: Suggestion[] } | null>(null);
   const [active, setActive] = useState(0);
   /** Escape hides the list until something else is typed. */
   const [dismissed, setDismissed] = useState<string | null>(null);
   const trigger: Trigger | null = findTrigger(text, caret);
-  const key = trigger && cwd ? JSON.stringify([cwd, committedOnly, trigger.kind, trigger.start, trigger.query]) : null;
+  const key = trigger && cwd ? JSON.stringify([provider, cwd, committedOnly, trigger.kind, trigger.start, trigger.query]) : null;
   /** Only while they answer what is in the field now: Enter must never insert an earlier result. */
   const suggestions = found?.for === key ? found!.list : [];
 
   useEffect(() => {
     if (!trigger || !cwd || !key) return;
     let current = true;
-    window.app.searchFiles(cwd, trigger.query, LIMIT, committedOnly).then(
-      (paths) => {
+    suggest(trigger, { provider, cwd, committedOnly }).then(
+      (list) => {
         if (!current) return;
         setActive(0);
-        setFound({
-          for: key,
-          list: paths.map((path) => ({ insert: mention(path), title: path.slice(path.lastIndexOf('/') + 1), detail: path.slice(0, Math.max(0, path.lastIndexOf('/'))) })),
-        });
+        setFound({ for: key, list });
       },
       // Writing goes on without suggestions.
       () => {},

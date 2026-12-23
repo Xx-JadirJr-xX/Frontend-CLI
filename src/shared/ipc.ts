@@ -2,7 +2,7 @@ import type { CommitDetails, CommitFile, ConflictText, GitCommit, GitOverview, G
 import type { EnvStatus, ProviderId } from './provider';
 import type { ChangedFile, DirectoryEntry, FileContent, HistoryEntry, Project, RepositorySummary, UsageRow, WorkspaceChanges } from './workspace';
 import type { AppSettings, SettingsChange } from './settings';
-import type { Attachment, ModelOption, Origin, RequestAnswer, SessionEvent, SessionSettings, SessionSnapshot, UsageLimit } from './session';
+import type { AgentCommand, Attachment, ModelOption, Origin, RequestAnswer, SessionEvent, SessionSettings, SessionSnapshot, UsageLimit } from './session';
 
 export interface NewSession {
   provider: ProviderId;
@@ -65,6 +65,8 @@ export interface AppApi extends GitApi {
   updateSettings(changes: SettingsChange): Promise<AppSettings>;
   checkEnvironment(provider: ProviderId): Promise<EnvStatus>;
   listModels(provider: ProviderId): Promise<ModelOption[]>;
+  /** Commands and skills available in this folder. */
+  listCommands(provider: ProviderId, cwd: string): Promise<AgentCommand[]>;
   openExternal(url: string): Promise<void>;
   /** Also asks whether the folder is trusted. null when the user gives up on either. */
   pickFolder(): Promise<string | null>;
@@ -117,6 +119,7 @@ export interface AppApi extends GitApi {
 export const CHANNELS = {
   checkEnvironment: 'env:check',
   listModels: 'env:models',
+  listCommands: 'env:commands',
   openExternal: 'shell:open-external',
   pickFolder: 'dialog:pick-folder',
   listSessions: 'session:list',

@@ -47,6 +47,7 @@ export function Composer({ session }: { session: SessionSnapshot }) {
       <PromptField
         draft={id}
         cwd={session.cwd}
+        provider={session.provider}
         label="Mensagem"
         placeholder={lost ? 'Conversa encerrada' : running ? 'Acrescente uma instrução' : 'Continue a conversa'}
         rows={2}
