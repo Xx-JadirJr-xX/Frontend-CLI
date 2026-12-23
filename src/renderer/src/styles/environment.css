@@ -1,0 +1,123 @@
+.environment {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 48px 32px;
+}
+
+.environment-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 24px;
+  margin-bottom: 24px;
+}
+
+.environment-head h1 {
+  font-size: 24px;
+  line-height: 1.25;
+}
+
+.environment-head p,
+.environment-note {
+  color: var(--muted);
+}
+
+.provider-list {
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.provider {
+  display: grid;
+  gap: 12px;
+  padding: 20px 24px;
+}
+
+.provider + .provider {
+  border-top: 1px solid var(--line);
+}
+
+.provider-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.provider-title h2 {
+  font-size: 17px;
+}
+
+.provider[data-provider='claude'] h2 {
+  color: var(--claude);
+}
+
+.provider[data-provider='codex'] h2 {
+  color: var(--codex);
+}
+
+.state {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+}
+
+.state[data-tone='ok'] {
+  color: var(--ok);
+}
+
+.state[data-tone='warn'] {
+  color: var(--warn);
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: 72px minmax(0, 1fr);
+  gap: 4px 16px;
+}
+
+.facts dt {
+  color: var(--muted);
+}
+
+.facts dd {
+  overflow-wrap: anywhere;
+}
+
+.step {
+  display: grid;
+  gap: 8px;
+}
+
+p.step {
+  display: block;
+}
+
+.command {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 6px 4px 12px;
+  border-radius: 6px;
+  background: var(--sunken);
+}
+
+.notice {
+  display: flex;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: 6px;
+  background: var(--warn-soft);
+}
+
+.notice svg {
+  flex: none;
+  margin-top: 3px;
+  color: var(--warn);
+}
+
+.environment-note {
+  margin-top: 16px;
+}
