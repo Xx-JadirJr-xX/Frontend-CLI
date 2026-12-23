@@ -82,10 +82,12 @@ Também servem de referência: uma pasta com HTML, imagens PNG, JPEG ou WebP e o
 
 ## Pronta quando
 
-- Um protótipo de exemplo em cada forma (canvas, HTML pronto e PNG) é lido, com as telas nos tamanhos certos
-- Um site de exemplo com defeitos plantados (cor, espaço, texto, elemento faltando) tem todos apontados, com as medidas certas, e nenhum alarme na versão correta
-- Uma sequência com clique, digitação e troca de tela é gravada e repetida
-- O ZIP malicioso é recusado, e a página de teste não alcança nada fora dela
+| O que | Onde é provado |
+|---|---|
+| Um protótipo de exemplo em cada forma (canvas, HTML pronto e PNG) é lido, com as telas nos tamanhos certos | `e2e/references.mjs` e `tests/reference.test.ts` |
+| Um site de exemplo com defeitos plantados (cor, espaço, texto, elemento faltando) tem todos apontados, com as medidas certas, e nenhum alarme na versão correta | `e2e/review.mjs` e `tests/compare.test.ts` |
+| Uma sequência com clique, digitação e troca de tela é gravada e repetida | `e2e/steps.mjs` |
+| O ZIP malicioso é recusado, e a página de teste não alcança nada fora dela | `tests/reference.test.ts` e `e2e/references.mjs` |
 
 ## Depois
 

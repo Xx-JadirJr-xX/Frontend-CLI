@@ -109,7 +109,7 @@ export class WebPage {
     const { visible, onRecorded } = this.options;
     const { webContents } = this.window;
     // The protocol does not answer in a window that never loaded anything.
-    await webContents.loadURL('about:blank');
+    await this.waitFor(webContents.loadURL('about:blank'), ANSWER_LIMIT, () => {});
     webContents.debugger.attach('1.3');
     webContents.debugger.on('message', (_event, method, params) => this.onMessage(method, params));
     await this.send('Page.enable');
@@ -161,21 +161,43 @@ export class WebPage {
     }
   }
 
-  /** A page can keep the protocol waiting for good, so there is always a way out. */
-  private async send<T>(method: string, params?: object): Promise<T> {
+  /** Waits, but gives up when the user stops. Past the limit goes on with `late`. */
+  private async waitFor<T>(work: Promise<T>, limit: number, late: () => T): Promise<T> {
     const { signal } = this.options;
     signal?.throwIfAborted();
-    if (this.closed) throw new Error('A janela foi fechada.');
-    const { promise: stopped, reject } = Promise.withResolvers<never>();
+    const { promise, resolve, reject } = Promise.withResolvers<T>();
     const stop = () => reject(signal!.reason as Error);
-    const timer = setTimeout(() => reject(new Error('A página parou de responder.')), ANSWER_LIMIT);
+    const timer = setTimeout(() => {
+      try {
+        resolve(late());
+      } catch (error) {
+        reject(error as Error);
+      }
+    }, limit);
     signal?.addEventListener('abort', stop, { once: true });
+    work.then(resolve, reject);
     try {
-      return (await Promise.race([this.window.webContents.debugger.sendCommand(method, params), stopped])) as T;
+      return await promise;
     } finally {
       clearTimeout(timer);
       signal?.removeEventListener('abort', stop);
     }
+  }
+
+  /** A page can keep the protocol waiting for good, so there is always a way out. */
+  private async send<T>(method: string, params?: object): Promise<T> {
+    this.options.signal?.throwIfAborted();
+    if (this.closed) throw new Error('A janela foi fechada.');
+    return this.waitFor(this.window.webContents.debugger.sendCommand(method, params) as Promise<T>, ANSWER_LIMIT, () => {
+      throw new Error('A página parou de responder.');
+    });
+  }
+
+  /** Puts a style on top of the ones of the page. Returns the key that removes it. */
+  private async style(css: string): Promise<string> {
+    return this.waitFor(this.window.webContents.insertCSS(css, { cssOrigin: 'user' }), ANSWER_LIMIT, () => {
+      throw new Error('A página parou de responder.');
+    });
   }
 
   /** Runs one of the functions of the page script. Tries again when the page changes right then. */
@@ -212,15 +234,13 @@ export class WebPage {
 
   async goTo(url: string): Promise<void> {
     if (!this.options.allows(url)) throw new Error(`Este endereço não pode ser aberto aqui: ${url.slice(0, 200)}`);
-    this.options.signal?.throwIfAborted();
-    let timer: NodeJS.Timeout | undefined;
     const load = this.window.webContents.loadURL(url).catch((error: Error & { code?: string; errno?: number }) => {
       // The page went somewhere else by itself before it finished.
       if (error.errno === -3) return;
       throw new Error(`Não foi possível abrir ${url.slice(0, 200)}. Confira se o servidor está rodando. (${error.code ?? error.message})`);
     });
     // A page that keeps loading something is looked at as it is.
-    await Promise.race([load, new Promise((resolve) => (timer = setTimeout(resolve, LOAD_LIMIT)))]).finally(() => clearTimeout(timer));
+    await this.waitFor(load, LOAD_LIMIT, () => {});
     await this.settle();
   }
 
@@ -325,24 +345,27 @@ export class WebPage {
     const quiet = await this.settle();
     await this.call(z.unknown(), 'wake');
     await this.settle(4000);
-    const css = [await webContents.insertCSS(STILL, { cssOrigin: 'user' })];
+    const css = [await this.style(STILL)];
     try {
       await this.call(z.unknown(), 'freeze');
       if (!this.staysInPlace) await this.call(z.unknown(), 'toTop');
       const { size, looks, full } = await this.call(measurement, 'measure');
       const height = Math.min(MAX_HEIGHT, Math.ceil(size.height));
-      if (size.height > MAX_HEIGHT) css.push(await webContents.insertCSS(CUT, { cssOrigin: 'user' }));
+      if (size.height > MAX_HEIGHT) css.push(await this.style(CUT));
       const { data } = await this.send<{ data: string }>('Page.captureScreenshot', { format: 'png', captureBeyondViewport: true, clip: { x: 0, y: 0, width: this.options.size.width, height, scale: 1 } });
       const notes = [...this.complaints];
       if (!quiet) notes.push('A página não parou de mudar. O que se mexe pode aparecer como diferença.');
       if (full) notes.push('A página tem elementos demais, e só os primeiros foram medidos.');
-      if (size.height > MAX_HEIGHT) notes.push(`A página é mais alta que ${MAX_HEIGHT} px, e a imagem só tem o começo. Os elementos foram medidos até o fim.`);
+      if (size.height > MAX_HEIGHT) notes.push(`A página é mais alta que ${MAX_HEIGHT} px, e a imagem só tem o começo.`);
       const drawn = { width: this.options.size.width, height };
       const png = Buffer.from(data, 'base64');
       return { png: (this.options.scale ?? 1) === 1 ? png : nativeImage.createFromBuffer(png).resize({ ...drawn, quality: 'best' }).toPNG(), size: drawn, looks, notes };
     } finally {
-      for (const key of css) await webContents.removeInsertedCSS(key).catch(() => {});
-      if (this.options.visible) await this.fitWindow().catch(() => {});
+      // Who stopped is about to close this window, and a page that is stuck would keep them waiting.
+      if (!this.options.signal?.aborted) {
+        for (const key of css) await this.waitFor(webContents.removeInsertedCSS(key), ANSWER_LIMIT, () => {}).catch(() => {});
+        if (this.options.visible) await this.fitWindow().catch(() => {});
+      }
     }
   }
 

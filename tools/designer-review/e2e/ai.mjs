@@ -23,44 +23,48 @@ function answer(prompt) {
   return JSON.stringify({ action: 'done' });
 }
 
-const site = await startSite();
-const { app, page, errors, close, call, create, failed, shot } = await open({ codex: answer });
-try {
-  const project = await create(fixture('canvas'), `${site.address}/`);
-  await page.reload();
-  await page.getByRole('button', { name: /^Loja/ }).click();
-  await page.getByRole('tab', { name: 'Passos' }).click();
-  await page.getByLabel('IA', { exact: true }).waitFor();
-  // Nothing happens without the consent of the user, asked outside of the page.
-  await app.evaluate(({ dialog }) => {
-    globalThis.asked = [];
-    dialog.showMessageBox = async (...args) => (globalThis.asked.push(`${args.at(-1).message}. ${args.at(-1).detail.split('\n')[0]}`), { response: 0 });
-  });
-  await page.getByLabel('Aonde chegar').fill('A lista de pedidos, com o menu Conta aberto');
-  await page.getByRole('button', { name: 'Procurar o caminho' }).click();
-  await page.locator('.steps li').nth(2).waitFor();
-  assert.deepEqual(await page.locator('.steps li > span:first-child').allInnerTexts(), ['Digitar “Maria” em “Nome”', 'Clicar em “Continuar”', 'Clicar em “Conta”']);
-  assert.deepEqual(await app.evaluate(() => globalThis.asked), ['A IA quer: clicar em “Continuar”. Envia um formulário.']);
-  console.log('ok a IA acha o caminho, pede licença e não digita senhas');
+async function withAi(provider) {
+  const site = await startSite();
+  const { app, page, errors, close, call, create, failed, shot } = await open({ ai: { provider, answer } });
+  try {
+    const project = await create(fixture('canvas'), `${site.address}/`);
+    await page.reload();
+    await page.getByRole('button', { name: /^Loja/ }).click();
+    await page.getByRole('tab', { name: 'Passos' }).click();
+    await page.getByLabel('IA', { exact: true }).waitFor();
+    // Nothing happens without the consent of the user, asked outside of the page.
+    await app.evaluate(({ dialog }) => {
+      globalThis.asked = [];
+      dialog.showMessageBox = async (...args) => (globalThis.asked.push(`${args.at(-1).message}. ${args.at(-1).detail.split('\n')[0]}`), { response: 0 });
+    });
+    await page.getByLabel('Aonde chegar').fill('A lista de pedidos, com o menu Conta aberto');
+    await page.getByRole('button', { name: 'Procurar o caminho' }).click();
+    await page.locator('.steps li').nth(2).waitFor();
+    assert.deepEqual(await page.locator('.steps li > span:first-child').allInnerTexts(), ['Digitar “Maria” em “Nome”', 'Clicar em “Continuar”', 'Clicar em “Conta”']);
+    assert.deepEqual(await app.evaluate(() => globalThis.asked), ['A IA quer: clicar em “Continuar”. Envia um formulário.']);
+    console.log(provider, 'ok a IA acha o caminho, pede licença e não digita senhas');
 
-  site.broken = true;
-  const [screen] = project.screens;
-  await call('updateProject', project.id, { screens: [{ ...screen, url: `${site.address}/pedidos`, steps: [] }] });
-  await page.getByRole('button', { name: 'Todas as revisões' }).click();
-  await page.getByRole('button', { name: /^Loja/ }).click();
-  await page.keyboard.press('F5');
-  await page.getByRole('radio', { name: 'Abertos 5' }).waitFor();
-  await page.getByRole('button', { name: 'Pedir a opinião da IA' }).click();
-  await page.getByText('Quase igual ao protótipo.').waitFor();
-  await page.locator('.finding', { hasText: 'Está escrito' }).getByText('Só o conteúdo muda. É só um texto de exemplo.').waitFor();
-  await page.locator('.finding', { hasText: 'O tom geral está mais escuro.' }).waitFor();
-  await page.getByRole('radio', { name: 'Abertos 6' }).waitFor();
-  await shot('opinion');
-  console.log('ok a opinião da IA, sem tirar nenhum achado');
-  assert.deepEqual(errors, []);
-} catch (error) {
-  await failed(error, 'ai');
-} finally {
-  site.close();
-  await close();
+    site.broken = true;
+    const [screen] = project.screens;
+    await call('updateProject', project.id, { screens: [{ ...screen, url: `${site.address}/pedidos`, steps: [] }] });
+    await page.getByRole('button', { name: 'Todas as revisões' }).click();
+    await page.getByRole('button', { name: /^Loja/ }).click();
+    await page.keyboard.press('F5');
+    await page.getByRole('radio', { name: 'Abertos 5' }).waitFor();
+    await page.getByRole('button', { name: 'Pedir a opinião da IA' }).click();
+    await page.getByText('Quase igual ao protótipo.').waitFor();
+    await page.locator('.finding', { hasText: 'Está escrito' }).getByText('Só o conteúdo muda. É só um texto de exemplo.').waitFor();
+    await page.locator('.finding', { hasText: 'O tom geral está mais escuro.' }).waitFor();
+    await page.getByRole('radio', { name: 'Abertos 6' }).waitFor();
+    await shot('opinion');
+    console.log(provider, 'ok a opinião da IA, sem tirar nenhum achado');
+    assert.deepEqual(errors, []);
+  } catch (error) {
+    await failed(error, `ai-${provider}`);
+  } finally {
+    site.close();
+    await close();
+  }
 }
+
+await Promise.all(['codex', 'claude'].map(withAi));

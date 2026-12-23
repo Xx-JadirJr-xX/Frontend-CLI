@@ -14,14 +14,28 @@ export function copyOf(name) {
   return folder;
 }
 
+/** Where each stand-in for a CLI decides what to say. */
+const REPLIES = {
+  codex: [['await say(`Você disse: ${prompt}`);', (reply) => `await say(${reply}(prompt));`]],
+  claude: [
+    ['let answer = `Claude ouviu: ${text.slice(0, 60)}`;', (reply) => `let answer = ${reply}(text);`],
+    // Tells about the pictures the way the other one does.
+    ["message.message.content.map((part) => part.text).join('')", () => "message.message.content.map((part) => part.text ?? '').join('') + ` [${message.message.content.filter((part) => part.type === 'image').length} imagem recebida]`"],
+  ],
+};
+function cliThat(provider, answer) {
+  return REPLIES[provider].reduce((source, [from, to]) => {
+    if (!source.includes(from)) throw new Error(`fake-${provider}.cjs changed, and no longer takes other answers.`);
+    return source.replace(from, () => to(`(${answer})`));
+  }, readFileSync(new URL(`../../../testing/fake-${provider}.cjs`, import.meta.url), 'utf8'));
+}
+
 /**
- * Opens the tool. `call` asks the main process directly, for what is not about the interface. `answers`
- * is what the windows of the system answer.
+ * Opens the tool. `call` asks the main process directly, for what is not about the interface. `ai` is
+ * the one that is signed in, and what it answers.
  */
-export async function open({ codex } = {}) {
-  const source = codex && readFileSync(new URL('../../../testing/fake-codex.cjs', import.meta.url), 'utf8').replace('await say(`Você disse: ${prompt}`);', `await say((${codex.toString()})(prompt));`);
-  if (codex && !source.includes(codex.toString())) throw new Error('The fake Codex changed, and no longer takes other answers.');
-  const profile = fakeProfile(source ? { codex: source } : {});
+export async function open({ ai } = {}) {
+  const profile = fakeProfile(ai ? { [ai.provider]: cliThat(ai.provider, ai.answer) } : {});
   const { app, page, errors, close } = await launchApp('designer-review', profile);
   page.setDefaultTimeout(30_000);
   const call = (name, ...args) => page.evaluate(([method, values]) => window.app[method](...values), [name, args]);
