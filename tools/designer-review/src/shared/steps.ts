@@ -26,6 +26,9 @@ export function describeStep(step: Step): string {
   }
 }
 
+/** The same, to go on after other words. */
+export const inSentence = (step: Step) => describeStep(step).replace(/^./, (letter) => letter.toLowerCase());
+
 export const KEY_NAMES: Record<string, string> = { Enter: 'Enter', Escape: 'Esc', ArrowDown: 'seta para baixo', ArrowUp: 'seta para cima' };
 
 const sameElement = (a: Locator, b: Locator) => a.path === b.path && a.role === b.role;

@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { nativeImage } from 'electron';
 import type { Look } from '@tool/shared/look';
 import type { Board, Finding, Locator, Project, Rect, Run, Screen, ScreenResult, Step } from '@tool/shared/model';
-import { describeStep } from '@tool/shared/steps';
+import { describeStep, inSentence } from '@tool/shared/steps';
 import { isSerious } from './ai/risk';
 import type { Capture } from './browser/page';
 import { compareLooks, type Difference } from './compare/differences';
@@ -49,7 +49,7 @@ export async function follow(target: Pick<Target, 'act'>, steps: Step[], waitFor
         continue;
       }
       const by = await target.act(step);
-      if (by === 'path' || by === 'place') notes.push(`Passo ${index + 1}, ${describeStep(step).toLowerCase()}: o elemento mudou de nome, e foi achado pelo lugar.`);
+      if (by === 'path' || by === 'place') notes.push(`Passo ${index + 1}, ${inSentence(step)}: o elemento mudou de nome, e foi achado pelo lugar.`);
     } catch (error) {
       if (error instanceof Error && error.name === 'AbortError') throw error;
       throw new Error(`Passo ${index + 1} (${describeStep(step)}): ${error instanceof Error ? error.message : String(error)}`, { cause: error });

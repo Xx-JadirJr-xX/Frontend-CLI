@@ -8,7 +8,7 @@ import type { Attachment } from '@platform/shared/session';
 import { DESIGNER_REVIEW_CHANNELS, type AiChoice, type DesignerReviewApi, type DesignerReviewEvent } from '@tool/shared/ipc';
 import type { Board, Project, Reference, Screen, ScreenResult, Step } from '@tool/shared/model';
 import { newId, screenFor, windowHeight } from '@tool/shared/screens';
-import { addStep, describeStep } from '@tool/shared/steps';
+import { addStep, describeStep, inSentence } from '@tool/shared/steps';
 import { judge } from './ai/judge';
 import { navigate } from './ai/navigate';
 import { withRisk } from './ai/risk';
@@ -358,8 +358,8 @@ export function startDesignerReview({ register, broadcast, data, window, provide
             goal,
             newId,
             ask: (prompt, picture) => question(choice, prompt, [picture], signal),
-            consent: (step, why) => confirm(`A IA quer: ${describeStep(step).toLowerCase()}`, `${why}\n\nPermita só se isso não causar nada que você não queira.`, 'Permitir'),
-            onStep: (step) => say(`A IA fez: ${describeStep(step).toLowerCase()}`),
+            consent: (step, why) => confirm(`A IA quer: ${inSentence(step)}`, `${why}\n\nPermita só se isso não causar nada que você não queira.`, 'Permitir'),
+            onStep: (step) => say(`A IA fez: ${inSentence(step)}`),
           });
         } finally {
           target.close();

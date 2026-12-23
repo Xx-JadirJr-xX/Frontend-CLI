@@ -29,8 +29,8 @@ const pages = (broken) => ({
     <ul class="lista">${orders.map(([id, name, total]) => `<li><span>${name.replace('&', '&amp;')}</span><span class="total">${total}</span><span><a href="${broken && id === 105 ? '/pedidos' : `/pedidos/${id}`}">Abrir ${id}</a></span></li>`).join('')}</ul>
     <p class="resumo">${broken ? '3 pedidos neste mês' : '3 pedidos nesta semana'}</p></main>`,
   '/pedidos/104': `<main class="pedido"><h1>Pedido 104</h1>${broken ? '' : '<span class="selo">Pago</span>'}<label>Observação <input placeholder="Escreva aqui"></label><p class="tamanho">Tamanho: 0</p></main>`,
-  '/fuga': `<h1>Fuga</h1><pre id="tudo"></pre><a id="baixar" href="data:application/octet-stream,oi" download="fuga.txt">Baixar</a><script>
-    const tentar = async (nome, acao) => { let resposta; try { resposta = String(await acao()); } catch { resposta = 'recusado'; } tudo.textContent += nome + ': ' + resposta + '\\n'; };
+  '/fuga': `<h1>Fuga</h1><div id="tudo"></div><a id="baixar" href="data:application/octet-stream,oi" download="fuga.txt">Baixar</a><script>
+    const tentar = async (nome, acao) => { let resposta; try { resposta = String(await acao()); } catch { resposta = 'recusado'; } const linha = document.createElement('p'); linha.textContent = nome + ': ' + resposta; tudo.append(linha); };
     (async () => {
       await tentar('node', () => typeof require + typeof process + typeof window.app + typeof review + typeof reportStep);
       await tentar('disco', () => fetch('file:///C:/Windows/win.ini').then((r) => r.text()));

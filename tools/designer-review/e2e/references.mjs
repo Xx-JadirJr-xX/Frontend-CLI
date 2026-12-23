@@ -111,9 +111,13 @@ try {
   // So is the application.
   const [screen] = html.screens;
   await call('updateProject', html.id, { screens: [{ ...screen, url: `${site.address}/fuga`, steps: [{ do: 'wait', text: 'avisos:', seconds: 10, id: 'a', risky: false }] }] });
-  const escaped = JSON.stringify((await last(html, screen)).findings);
-  assert.match(escaped, /node: undefinedundefinedundefinedundefinedundefined disco: recusado protótipo: recusado microfone: recusado avisos: denied/);
-  assert.deepEqual(await app.evaluate(({ app: electron }) => process.getBuiltinModule('node:fs').readdirSync(electron.getPath('downloads')).filter((name) => name.startsWith('fuga'))), []);
+  const escaped = (await last(html, screen)).findings.map(({ subject, text }) => `${subject} ${text}`).join('\n');
+  for (const answer of ['node: undefinedundefinedundefinedundefinedundefined', 'disco: recusado', 'protótipo: recusado', 'microfone: recusado', 'avisos: denied']) assert.ok(escaped.includes(`“${answer}”`), `${answer} em ${escaped}`);
+  assert.deepEqual(await app.evaluate(({ app: electron }) => {
+    const { existsSync, readdirSync } = process.getBuiltinModule('node:fs');
+    const folder = electron.getPath('downloads');
+    return existsSync(folder) ? readdirSync(folder).filter((name) => name.startsWith('fuga')) : [];
+  }), []);
   console.log('ok aplicação isolada');
 
   // A path that leads out of the folder. The library does not write one, so it is changed afterwards.
