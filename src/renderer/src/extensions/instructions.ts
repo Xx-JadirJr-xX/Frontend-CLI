@@ -10,12 +10,17 @@ useInstructions.subscribe(({ files }) => reportUnsaved('instructions', Object.va
 
 const put = (file: OpenInstructions) => useInstructions.setState(({ files }) => ({ files: { ...files, [file.path]: file } }));
 
-/** Reads the files of a project and the user's own. Resolves to their paths, in order. */
+/**
+ * Reads the files of a project and the user's own. Resolves to their paths, in order. One with changes
+ * stays there when the agent starts reading another in its place, as when `AGENTS.override.md` appears.
+ */
 export async function loadInstructions(cwd: string | null): Promise<string[]> {
   const list = await window.app.readInstructions(cwd);
   const { files } = useInstructions.getState();
   for (const read of list) put(refresh(files[read.path], read, read.scope === 'project' ? cwd : null));
-  return list.map(({ path }) => path);
+  const paths = list.map(({ path }) => path);
+  const left = Object.values(files).filter((file) => isDirty(file) && (file.cwd === null || file.cwd === cwd) && !paths.includes(file.path));
+  return [...paths, ...left.map(({ path }) => path)];
 }
 
 export function write(path: string, draft: string): void {

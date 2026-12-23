@@ -24,6 +24,7 @@ export async function searchText(cwd: string, { query, regex, matchCase }: TextS
     // The user's own settings for `git grep` would change the output or refuse the search.
     '--no-recurse-submodules',
     '--no-column',
+    '--no-color',
     '--line-number',
     '--null',
     '-I',

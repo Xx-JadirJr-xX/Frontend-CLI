@@ -70,6 +70,7 @@ describe('arquivos do projeto', () => {
     // The user's own Git settings do not get in the way.
     repo.git('config', 'submodule.recurse', 'true');
     repo.git('config', 'grep.column', 'true');
+    repo.git('config', 'color.grep', 'always');
     // Says so when a file has more than what is shown.
     repo.write('muitos.txt', 'zebra\n'.repeat(101));
     const many = await searchText(repo.dir, { query: 'zebra', regex: false, matchCase: true });

@@ -207,6 +207,8 @@ function InstructionFile({ file }: { file: OpenInstructions }) {
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const changed = isDirty(file);
+  // Work under way is in sight when the user comes back. From then on, only they open and close it.
+  const [open, setOpen] = useState(changed);
   const label = `${path.split(/[\\/]/).at(-1)} ${scope === 'user' ? 'pessoal' : 'do projeto'}`;
   const run = async (action: Promise<void>) => {
     setSaving(true);
@@ -220,7 +222,7 @@ function InstructionFile({ file }: { file: OpenInstructions }) {
     }
   };
   return (
-    <details className="extension-group" open={changed || undefined}>
+    <details className="extension-group" open={open} onToggle={(event) => setOpen(event.currentTarget.open)}>
       <summary>
         <h3 data-provider={provider}>{PROVIDERS[provider].name}</h3>
         <span>{scope === 'user' ? 'Em todos os projetos' : 'Só neste projeto'}</span>

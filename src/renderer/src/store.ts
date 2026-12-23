@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import { errorText } from './ui/format';
 import { assertSaved, closeAll } from './editor/documents';
-import { joinText, lasting, moveDraft, saveDrafts, savedDrafts } from './session/drafts';
+import { joinText, lasting, moveDraft, NEW_DRAFT, saveDrafts, savedDrafts, shelf } from './session/drafts';
 import { takeOldDefaults } from './choices';
 import { closeTerminal } from './panel/terminals';
 import { forgetFocus } from './shell/focusRequest';
@@ -66,13 +66,21 @@ interface AppState {
 
 /** Events of a conversation whose snapshot has not arrived yet. */
 const early = new Map<string, SessionMessage[]>();
-const closed = new Set<string>();
+/** Conversations that were closed, and where their unsent messages wait. */
+const closed = new Map<string, string>();
 let latestLoad = 0;
 
 function catchUp(snapshot: SessionSnapshot): SessionSnapshot {
   const missed = early.get(snapshot.id) ?? [];
   early.delete(snapshot.id);
   return missed.filter(({ seq }) => seq > snapshot.seq).reduce((state, { event }) => applyEvent(state, event), snapshot);
+}
+
+/** Where a message goes now. Sending or attaching can end after the conversation was closed, or even opened again. */
+function placeOf(id: string): string {
+  const waiting = closed.get(id);
+  if (!waiting) return id;
+  return Object.values(useApp.getState().sessions).find((session) => lasting(session) === waiting)?.id ?? waiting;
 }
 
 export const useApp = create<AppState>()((set, get) => ({
@@ -89,7 +97,8 @@ export const useApp = create<AppState>()((set, get) => ({
     const { attaching } = get();
     set({ attaching: { ...attaching, [id]: (attaching[id] ?? 0) + change } });
   },
-  addAttachments(id, added) {
+  addAttachments(target, added) {
+    const id = placeOf(target);
     const { attachments } = get();
     const all = [...(attachments[id] ?? []), ...added];
     set({ attachments: { ...attachments, [id]: all.slice(0, MAX_ATTACHMENTS) } });
@@ -149,11 +158,11 @@ export const useApp = create<AppState>()((set, get) => ({
     return true;
   },
   async closeSession(id) {
-    closed.add(id);
     closeTerminal(id);
     const { [id]: session, ...sessions } = get().sessions;
+    closed.set(id, session ? shelf(session) : NEW_DRAFT);
     // What was written and not sent waits for the conversation to be opened again.
-    if (session) set(moveDraft(get(), id, lasting(session)));
+    if (session) set(moveDraft(get(), id, shelf(session)));
     get().closeSide(id);
     const { view } = get();
     set({ sessions, view: view.screen === 'session' && view.id === id ? { screen: 'new' } : view });
@@ -202,7 +211,8 @@ export const useApp = create<AppState>()((set, get) => ({
     await window.app.removeProject(path);
     await get().loadProjects();
   },
-  setDraft(id, change) {
+  setDraft(target, change) {
+    const id = placeOf(target);
     const { drafts } = get();
     set({ drafts: { ...drafts, [id]: typeof change === 'string' ? change : change(drafts[id] ?? '') } });
   },
@@ -240,7 +250,7 @@ export async function connect(): Promise<void> {
     limits: { ...limits, ...state.limits },
     sessions: { ...Object.fromEntries(open.map((session) => [session.id, catchUp(session)])), ...state.sessions },
     // Conversations that are still open, when only the page was loaded again, get theirs back.
-    ...open.reduce((drafts, session) => moveDraft(drafts, lasting(session) ?? session.id, session.id), savedDrafts()),
+    ...open.reduce((drafts, session) => (session.nativeId ? moveDraft(drafts, shelf(session), session.id) : drafts), savedDrafts()),
   }));
   let saving: ReturnType<typeof setTimeout> | undefined;
   const save = () => {

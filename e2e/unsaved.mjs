@@ -49,6 +49,16 @@ try {
     assert.equal(await page.getByRole('img', { name: 'Não salvo' }).count(), 0);
     assert.equal(await field(page).inputValue(), 'oi ');
   }
+  // The search has a field of its own, which only takes the caret when the user goes there.
+  const focused = (locator) => locator.evaluate((element) => element === document.activeElement);
+  await page.getByRole('tab', { name: 'Buscar' }).click();
+  assert.ok(await focused(page.getByLabel('Buscar no projeto')), 'a busca recebe o foco ao abrir');
+  await page.waitForTimeout(600);
+  for (let turn = 0; turn < 2; turn += 1) {
+    await page.keyboard.press('Control+Tab');
+    await page.waitForTimeout(300);
+    assert.ok(await focused(field(page)), 'a busca não tira o foco da mensagem');
+  }
   console.log('ok foco na mensagem');
 
   // Two sides, closing one from another screen.
@@ -79,6 +89,11 @@ try {
   const open = page.locator('details', { hasText: 'Só neste projeto' }).filter({ hasText: 'Codex' });
   await open.locator('summary').click();
   const text = page.getByLabel('AGENTS.md do projeto');
+  // Going back to what the file says does not close it under the user's hands.
+  await text.fill('nada');
+  await text.fill('linha um\nlinha dois\n');
+  await page.waitForTimeout(200);
+  assert.ok(await text.isVisible());
   await text.fill('minha\nlinha dois\n');
   await page.getByRole('button', { name: 'Nova conversa' }).click();
   await page.getByRole('button', { name: 'Extensões' }).click();
@@ -104,6 +119,7 @@ try {
   await page.screenshot({ path: join(shots, 'instructions-conflict.png') });
   await open.getByRole('button', { name: 'Salvar a minha por cima' }).click();
   await open.getByRole('img', { name: 'Não salvo' }).waitFor({ state: 'detached' });
+  assert.ok(await text.isVisible());
   // With the line endings the file had.
   assert.equal(readFileSync(file, 'utf8'), 'minha\r\nlinha dois\r\n');
   assert.deepEqual(first.errors, []);

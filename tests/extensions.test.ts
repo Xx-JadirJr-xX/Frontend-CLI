@@ -28,6 +28,17 @@ describe('servidores MCP', () => {
     expect(hidden('npx remoto https://a.com --header "Authorization: Bearer abc" fim')).toBe('npx remoto https://a.com --header "Authorization: Bearer ••• fim');
     expect(hidden('https://eu:senha@a.com/mcp?id=1&token=abc (HTTP)')).toBe('https://•••@a.com/mcp?id=•••&token=••• (HTTP)');
     expect(hidden('node sk-ant-123')).toBe('node •••');
+    expect(hidden('npx servidor-postgres postgresql://eu:se@nha@localhost/db')).toBe('npx servidor-postgres postgresql://•••@localhost/db');
+    expect(hidden('node a.js --url=https://a.com/?token=abc BANCO=postgres://eu:senha@h/db')).toBe('node a.js --url=https://a.com/?token=••• BANCO=postgres://•••@h/db');
+    expect(hidden('npx r --header "Authorization: token abc" fim')).toBe('npx r --header "Authorization: token ••• fim');
+    expect(hidden('npx r --header Authorization:Bearer abc fim')).toBe('npx r --header Authorization:Bearer ••• fim');
+    expect(hidden('npx r --header=Authorization: Bearer abc fim')).toBe('npx r --header=Authorization: Bearer ••• fim');
+    expect(hidden('node a.js "Server=x;Password=abc;Port=1"')).toBe('node a.js "Server=x;Password=•••;Port=1"');
+    // Some services put the key in the address itself.
+    expect(hidden('https://a.com/mcp/Zx9kQ2mV7bN4tR8wY1cD/sse')).toBe('https://a.com/mcp/•••/sse');
+    // What identifies the server stays.
+    const plain = 'cmd /c npx -y @modelcontextprotocol/server-filesystem@2025.1.14 C:\\Meus\\projetos --porta=8080 http://auth.a.com:3000/mcp';
+    expect(hidden(plain)).toBe(plain);
   });
 
   it('separa o comando como foi digitado', () => {

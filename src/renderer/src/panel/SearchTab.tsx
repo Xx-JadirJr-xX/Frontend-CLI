@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import type { SessionSnapshot } from '@shared/session';
 import type { TextMatch, TextSearchResult } from '@shared/workspace';
 import { openFile } from '../editor/documents';
+import { focusAsked } from '../shell/focusRequest';
 import { useApp } from '../store';
 import { workMarker } from './ChangesTab';
 import { errorText } from '../ui/format';
@@ -48,7 +49,7 @@ export function SearchTab({ session }: { session: SessionSnapshot }) {
   return (
     <>
       <div className="panel-bar text-search">
-        <input autoFocus className="field" aria-label="Buscar no projeto" placeholder="Buscar no projeto" value={query} onChange={(event) => change({ query: event.target.value })} />
+        <input autoFocus={focusAsked()} className="field" aria-label="Buscar no projeto" placeholder="Buscar no projeto" value={query} onChange={(event) => change({ query: event.target.value })} />
         <button className="icon-button" aria-label="Diferenciar maiúsculas" title="Diferenciar maiúsculas" aria-pressed={matchCase} onClick={() => change({ matchCase: !matchCase })}>
           <CaseSensitive size={16} />
         </button>

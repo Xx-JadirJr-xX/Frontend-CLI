@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { OlderPins } from '../src/main/older-pins';
 import { refresh } from '../src/renderer/src/extensions/merge';
-import { joinText, moveDraft } from '../src/renderer/src/session/drafts';
+import { joinText, moveDraft, shelved } from '../src/renderer/src/session/drafts';
 
 describe('mensagens não enviadas', () => {
   it('acompanham a conversa quando ela fecha e abre de novo', () => {
@@ -11,6 +11,11 @@ describe('mensagens não enviadas', () => {
     expect(moveDraft(closed, 'codex:n1', 's9')).toEqual({ drafts: { s2: 'outro', s9: 'texto' }, attachments: { s9: [file] } });
     // Opening a conversation that is already open keeps what is there.
     expect(moveDraft({ drafts: { s1: 'aqui' }, attachments: {} }, 'codex:n1', 's1').drafts).toEqual({ s1: 'aqui' });
+  });
+
+  it('de uma conversa ainda sem resposta viram a próxima tarefa', () => {
+    const open = [{ id: 's1', provider: 'claude', nativeId: null }, { id: 's2', provider: 'codex', nativeId: 'n2' }] as never;
+    expect(shelved({ drafts: { new: 'tarefa', s1: 'sem id', s2: 'com id' }, attachments: {} }, open).drafts).toEqual({ new: 'tarefa\n\nsem id', 'codex:n2': 'com id' });
   });
 
   it('junta a que falhou com o que foi escrito depois', () => {
@@ -38,9 +43,22 @@ it('conversas fixadas continuam na lista, por mais antigas que sejam', async () 
     if (nativeId === 'x') throw new Error('apagada');
     return { provider: 'codex' as const, nativeId, title: nativeId, updatedAt: 1, cwd: nativeId === 'c' ? 'D:\\outro' : 'c:\\Loja' };
   });
-  const older = new OlderPins(() => [...pins, { provider: 'claude', nativeId: 'z' }], find);
-  const missing = async () => (await older.missing([pins[0]!], ['C:\\loja'], ['codex'])).map(({ nativeId }) => nativeId);
+  let now = 0;
+  const older = new OlderPins(() => [...pins, { provider: 'claude', nativeId: 'z' }], find, () => now);
+  const entry = (nativeId: string, title = nativeId) => ({ provider: 'codex' as const, nativeId, title, updatedAt: 1, cwd: 'c:\\Loja' });
+  const missing = async () => (await older.missing([entry('a')], ['C:\\loja'], ['codex'])).map(({ nativeId }) => nativeId);
   expect(await missing()).toEqual(['b']);
   expect(await missing()).toEqual(['b']);
   expect(find).toHaveBeenCalledTimes(3);
+
+  // The CLI may have failed for a moment, so it is asked again after a while.
+  now = 60_000;
+  await missing();
+  find.mockImplementation(async ({ nativeId }) => entry(nativeId));
+  expect(await missing()).toEqual(['b', 'x']);
+  expect(find).toHaveBeenCalledTimes(4);
+
+  // Used again and old once more: shown as it was the last time.
+  await older.missing([entry('b', 'outro nome')], ['C:\\loja'], ['codex']);
+  expect(await older.missing([], ['C:\\loja'], ['codex'])).toContainEqual(entry('b', 'outro nome'));
 });

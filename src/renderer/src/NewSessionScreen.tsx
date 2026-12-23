@@ -3,14 +3,13 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { PROVIDER_IDS, PROVIDERS, isReady, type EnvStatus, type ProviderId } from '@shared/provider';
 import { PERMISSIONS, sessionStatus, type SessionSettings } from '@shared/session';
 import { loadChoices, saveChoices, type Choices } from './choices';
+import { NEW_DRAFT } from './session/drafts';
 import { PromptField } from './session/PromptField';
 import { SettingsFields } from './session/SettingsFields';
 import { useModels } from './session/useModels';
 import { useApp } from './store';
 import { Suggestions } from './welcome/Suggestions';
 import { errorText, folderName, samePath } from './ui/format';
-
-const DRAFT = 'new';
 
 export function NewSessionScreen({ statuses }: { statuses: Partial<Record<ProviderId, EnvStatus>> }) {
   const createSession = useApp((state) => state.createSession);
@@ -19,9 +18,9 @@ export function NewSessionScreen({ statuses }: { statuses: Partial<Record<Provid
   /** null while the folder is being checked. */
   const [canIsolate, setCanIsolate] = useState<boolean | null>(null);
   const [choices, setChoices] = useState(loadChoices);
-  const prompt = useApp((state) => state.drafts[DRAFT] ?? '');
-  const attaching = useApp((state) => Boolean(state.attaching[DRAFT]));
-  const attached = useApp((state) => (state.attachments[DRAFT]?.length ?? 0) > 0);
+  const prompt = useApp((state) => state.drafts[NEW_DRAFT] ?? '');
+  const attaching = useApp((state) => Boolean(state.attaching[NEW_DRAFT]));
+  const attached = useApp((state) => (state.attachments[NEW_DRAFT]?.length ?? 0) > 0);
   const busy = useApp((state) => state.starting);
   const here = useRef(false);
   useEffect(() => {
@@ -67,7 +66,7 @@ export function NewSessionScreen({ statuses }: { statuses: Partial<Record<Provid
   const field = useRef<HTMLTextAreaElement>(null);
   const suggest = (text: string, inPlace: boolean) => {
     if (inPlace && choices.isolate) update({ isolate: false });
-    useApp.getState().setDraft(DRAFT, text);
+    useApp.getState().setDraft(NEW_DRAFT, text);
     field.current?.focus();
   };
   const start = async () => {
@@ -75,14 +74,14 @@ export function NewSessionScreen({ statuses }: { statuses: Partial<Record<Provid
     setError(null);
     const { takeDraft, returnDraft } = useApp.getState();
     // Taken now: the user may come back and write the next one while this one starts.
-    const taken = takeDraft(DRAFT);
+    const taken = takeDraft(NEW_DRAFT);
     useApp.setState({ starting: true });
     try {
       const started = await createSession({ provider, cwd: choices.cwd, settings, prompt: taken.text, attachments: taken.attachments.map(({ id }) => id), isolate, origin: null });
       // Back when the user did not trust the folder, to try again.
-      if (!started) returnDraft(DRAFT, taken);
+      if (!started) returnDraft(NEW_DRAFT, taken);
     } catch (reason) {
-      returnDraft(DRAFT, taken);
+      returnDraft(NEW_DRAFT, taken);
       if (here.current) setError(errorText(reason));
       else useApp.setState({ message: { text: errorText(reason), tone: 'error' } });
     } finally {
@@ -113,7 +112,7 @@ export function NewSessionScreen({ statuses }: { statuses: Partial<Record<Provid
             </button>
           )}
         </fieldset>
-        <PromptField draft={DRAFT} cwd={choices.cwd} provider={provider} committedOnly={isolate} label="Tarefa" placeholder="Descreva a tarefa" rows={5} field={field} onSubmit={() => void start()}>
+        <PromptField draft={NEW_DRAFT} cwd={choices.cwd} provider={provider} committedOnly={isolate} label="Tarefa" placeholder="Descreva a tarefa" rows={5} field={field} onSubmit={() => void start()}>
           <button
             type="button"
             className="button"

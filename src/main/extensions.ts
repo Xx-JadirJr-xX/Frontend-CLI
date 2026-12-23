@@ -19,29 +19,48 @@ async function mcp(provider: ProviderId, cwd: string, args: string[]): Promise<s
   return stdout;
 }
 
-const SECRET = /key|token|secret|passw|pwd|auth|credential|bearer/i;
+const SECRET = /key|token|secret|passw|pwd|auth|credential|bearer|\bpat\b/i;
+/** Comes before the key in a header, which then has one more word to go. */
+const SCHEME = /^["']?(?:bearer|basic|token|digest|api-?key)$/i;
+const NAMED = /^(["']?[-/]*[\w.-]+[=:])(.*)$/;
+/** `;Password=x` in a connection string, or `"token":"x"` in JSON. */
+const PAIR = new RegExp(`([;,{]["']?[\\w.-]*(?:${SECRET.source})[\\w.-]*["']?[=:]["']?)[^;,}"']+`, 'gi');
+const KNOWN_KEY = /^(?:sk[-_]|gh[opsu]_|github_pat_|xox[a-z]-|glpat-|figd_|ntn_|hf_|AKIA|AIza)/;
+/** Long and with a bit of everything, or a long number in hexadecimal: nobody names things like that. */
+const RANDOM = /^(?:(?=.*[a-z])(?=.*[A-Z])(?=.*\d)[\w+=~-]{20,}|[\da-f-]{32,})$/;
+
+const isKey = (word: string) => KNOWN_KEY.test(word) || RANDOM.test(word);
+
+function hideInUrl(url: string): string {
+  return url
+    .replace(/\/\/[^/\s]+@/, '//•••@')
+    .replace(/([?&#][^=&]+=)[^&\s"']+/g, '$1•••')
+    .replace(/(?<=[/?&#])[^/?&#"']+/g, (word) => (isKey(word) ? '•••' : word));
+}
 
 /** Hides what may be a key or a password in a command or an address. The rest says which server it is. */
 export function withoutSecrets(target: string): string {
+  /** The next word is the value of something secret. */
   let next = false;
+  const hide = (part: string): string => {
+    if (/^["']?[a-z][\w+.-]*:\/\//i.test(part)) return hideInUrl(part);
+    const [, name, value = ''] = NAMED.exec(part) ?? [];
+    if (!name) {
+      // An option such as `--api-key`, followed by its value.
+      next = /^--?[\w-]+$/.test(part) && SECRET.test(part);
+      return isKey(part.replace(/["']/g, '')) ? '•••' : part;
+    }
+    if (!SECRET.test(name)) return name + hide(value);
+    next = value === '' || SCHEME.test(value);
+    return next ? part : `${name}•••`;
+  };
   return target
     .split(/(\s+)/)
     .map((part) => {
       if (!part.trim()) return part;
-      if (next) {
-        // `Authorization: Bearer x` has one more word to go.
-        next = /^["']?(?:bearer|basic)$/i.test(part) || /:$/.test(part);
-        return next ? part : '•••';
-      }
-      if (/^["']?https?:\/\//i.test(part)) return part.replace(/\/\/[^/@\s]+@/, '//•••@').replace(/([?&#][^=&]+=)[^&\s"']+/g, '$1•••');
-      const [, name, value] = /^(["']?[-/]*[\w.-]+[=:])(.*)$/.exec(part) ?? [];
-      if (name && SECRET.test(name)) {
-        next = value === '';
-        return value ? `${name}•••` : part;
-      }
-      // An option such as `--api-key`, followed by its value.
-      next = /^--?[\w-]+$/.test(part) && SECRET.test(part);
-      return /^["']?(?:sk-|ghp_|github_pat_|xox[a-z]-|glpat-|AKIA)/.test(part) ? '•••' : part;
+      if (!next) return hide(part).replace(PAIR, '$1•••');
+      next = SCHEME.test(part) || /:$/.test(part);
+      return next ? part : '•••';
     })
     .join('');
 }
