@@ -80,7 +80,7 @@ O pacote tem **83 MB** e ocupa cerca de 225 MB depois de instalado. Quase tudo �
 
 ## Desenvolver
 
-O FFmpeg não está no Git. `npm install` nesta pasta o baixa (119 MB), confere o SHA-256 e o põe em `ffmpeg`. O build faz o mesmo se ele faltar. Para trocar de versão, mude a versão, o tamanho e o SHA-256 em `scripts/ffmpeg.mjs`, e o endereço do código ao lado.
+O FFmpeg não está no Git. `npm install` nesta pasta o baixa (119 MB), confere o SHA-256 e o põe em `ffmpeg`. O build faz o mesmo se ele faltar. Uma cópia do código-fonte fica [guardada aqui](https://github.com/Xx-JadirJr-xX/Frontend-CLI/releases/tag/ffmpeg-9.1-codigo-fonte). Para trocar de versão, publique a cópia nova e mude a versão, o tamanho e o SHA-256 em `scripts/ffmpeg.mjs`, e o endereço do código ao lado.
 
 | Pasta | O que tem |
 |---|---|
