@@ -1,5 +1,6 @@
 import { spawn } from 'node:child_process';
 import { childEnv } from './env';
+import { killTree } from './kill';
 import type { CliLaunch } from './locate';
 
 export interface RunResult {
@@ -19,7 +20,7 @@ export function runCli(launch: CliLaunch, args: string[], timeoutMs = 20_000): P
     let stdout = '';
     let stderr = '';
     const timer = setTimeout(() => {
-      child.kill();
+      killTree(child);
       reject(new Error(`O comando não respondeu em ${Math.round(timeoutMs / 1000)} s.`));
     }, timeoutMs);
     child.stdout.setEncoding('utf8').on('data', (chunk: string) => (stdout += chunk));

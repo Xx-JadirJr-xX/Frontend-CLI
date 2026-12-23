@@ -101,7 +101,7 @@ function StateLabel({ status }: { status: EnvStatus | undefined }) {
 function NextStep({ id, status }: { id: ProviderId; status: EnvStatus | undefined }) {
   const provider = PROVIDERS[id];
   if (!status || isReady(status)) return null;
-  if (status.error) return <p className="step">{status.error} Verifique de novo.</p>;
+  if (status.error) return <p className="step">{status.error} Rode <code>{id} --version</code> no terminal para ver o problema.</p>;
   if (!status.installed) {
     return (
       <p className="step">

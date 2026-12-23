@@ -11,8 +11,12 @@ export const shots = fileURLToPath(new URL('../test-results/', import.meta.url))
 /** Starts the built app as a user would, without variables from an enclosing Claude session. */
 export async function launchApp({ userData, env = {} } = {}) {
   mkdirSync(shots, { recursive: true });
+  const replaced = new Set(Object.keys(env).map((key) => key.toUpperCase()));
   const clean = Object.fromEntries(
-    Object.entries(process.env).filter(([key]) => !/^(CLAUDE|ANTHROPIC_BASE_URL|CODEX_COMPANION|ELECTRON_)/.test(key)),
+    Object.entries(process.env).filter(
+      ([key]) =>
+        !replaced.has(key.toUpperCase()) && !/^(CLAUDE|ANTHROPIC_BASE_URL|CODEX_COMPANION|ELECTRON_)/.test(key),
+    ),
   );
   const app = await _electron.launch({
     executablePath: electronPath,

@@ -83,6 +83,7 @@ export async function checkEnvironment(
 
   const failure = [version, auth].find((result) => result.status === 'rejected');
   if (failure) status.error = failure.reason instanceof Error ? failure.reason.message : String(failure.reason);
+  else if (status.auth === 'unknown') status.error = 'O CLI respondeu, mas não informou se há uma conta conectada.';
   status.warnings = environmentWarnings(id, status.version);
   return status;
 }

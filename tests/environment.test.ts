@@ -1,9 +1,10 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { childEnv } from '../src/main/cli/env';
 import { locateCli } from '../src/main/cli/locate';
+import { runCli } from '../src/main/cli/run';
 import {
   checkEnvironment,
   environmentWarnings,
@@ -79,6 +80,41 @@ describe('leitura do status de login', () => {
     expect(parseVersion('?')).toBeNull();
   });
 });
+
+describe('execução do CLI', () => {
+  const script = (code: string) => {
+    const file = touch('cli.cjs');
+    writeFileSync(file, code);
+    return { command: process.execPath, prefixArgs: [file], path: file };
+  };
+
+  it('distingue um CLI que falhou de uma conta sem login', async () => {
+    const broken = await checkEnvironment('codex', script('console.error("panic"); process.exit(2)'));
+    expect(broken).toMatchObject({ auth: 'unknown', error: expect.stringContaining('não informou') });
+    const signedOut = await checkEnvironment('codex', script('console.error("Not logged in"); process.exit(1)'));
+    expect(signedOut).toMatchObject({ auth: 'signed-out', error: null });
+  });
+
+  it('encerra também os processos filhos quando o tempo acaba', async () => {
+    const pidFile = join(root, 'pid');
+    const launch = script(`
+      const child = require('child_process').spawn(process.execPath, ['-e', 'setInterval(() => {}, 1000)'], { stdio: 'inherit' });
+      require('fs').writeFileSync(${JSON.stringify(pidFile)}, String(child.pid));
+      setInterval(() => {}, 1000);`);
+    await expect(runCli(launch, [], 1500)).rejects.toThrow('não respondeu');
+    const pid = Number(readFileSync(pidFile, 'utf8'));
+    await expect.poll(() => isAlive(pid), { timeout: 5000 }).toBe(false);
+  });
+});
+
+function isAlive(pid: number): boolean {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch {
+    return false;
+  }
+}
 
 describe('ambiente', () => {
   it('remove marcadores de sessão e mantém a configuração do usuário', () => {
