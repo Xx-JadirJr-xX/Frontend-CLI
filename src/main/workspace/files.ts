@@ -1,3 +1,4 @@
+import { readFileSync, writeFileSync } from 'node:fs';
 import { open, readdir, realpath } from 'node:fs/promises';
 import { isAbsolute, join, relative, resolve, sep } from 'node:path';
 import type { DirectoryEntry, FileContent } from '@shared/workspace';
@@ -28,8 +29,19 @@ export async function readProjectFile(cwd: string, path: string): Promise<FileCo
     const { size } = await file.stat();
     if (size > MAX_FILE) return { kind: 'too-large', bytes: size };
     const content = await file.readFile();
-    return content.includes(0) ? { kind: 'binary' } : { kind: 'text', text: content.toString('utf8') };
+    if (content.includes(0)) return { kind: 'binary' };
+    const text = content.toString('utf8');
+    return { kind: 'text', text, readOnly: !Buffer.from(text).equals(content) };
   } finally {
     await file.close();
   }
+}
+
+/** Saves a file that exists. `original` is what the user started from: if the file is no longer that, nothing is written. */
+export async function writeProjectFile(cwd: string, path: string, original: string, content: string): Promise<void> {
+  const target = await insideProject(cwd, path);
+  // Without waiting in between: nothing else in this app can run, and another program has
+  // almost no time to change the file after it was compared.
+  if (!readFileSync(target).equals(Buffer.from(original))) throw new Error(`"${path}" mudou no disco desde que foi aberto.`);
+  writeFileSync(target, content);
 }

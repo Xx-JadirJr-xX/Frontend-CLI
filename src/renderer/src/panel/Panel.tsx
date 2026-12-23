@@ -37,7 +37,7 @@ export function Panel({ session }: { session: SessionSnapshot }) {
       </div>
       <div className="panel-body" id="panel-body" role="tabpanel" aria-labelledby={`tab-${tab}`}>
         {tab === 'changes' && <ChangesTab session={session} />}
-        {tab === 'files' && <FilesTab cwd={session.cwd} />}
+        {tab === 'files' && <FilesTab session={session} />}
         {tab === 'terminal' && <TerminalTab sessionId={session.id} cwd={session.cwd} />}
         {tab === 'usage' && <UsageTab session={session} />}
       </div>

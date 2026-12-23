@@ -113,6 +113,10 @@ export interface AppApi extends GitApi {
   searchFiles(cwd: string, query: string, limit: number, committedOnly: boolean): Promise<string[]>;
   listDirectory(cwd: string, path: string): Promise<DirectoryEntry[]>;
   readFile(cwd: string, path: string): Promise<FileContent>;
+  /** Fails, writing nothing, when the file is no longer what `original` says. */
+  writeFile(cwd: string, path: string, original: string, content: string): Promise<void>;
+  /** So the app can ask before it closes. */
+  setUnsavedFiles(count: number): Promise<void>;
 
   startTerminal(cwd: string, cols: number, rows: number): Promise<string>;
   writeTerminal(id: string, data: string): Promise<void>;
@@ -158,6 +162,8 @@ export const CHANNELS = {
   searchFiles: 'workspace:search-files',
   listDirectory: 'workspace:list',
   readFile: 'workspace:read',
+  writeFile: 'workspace:write',
+  setUnsavedFiles: 'workspace:unsaved',
   gitOverview: 'git:overview',
   gitCommits: 'git:commits',
   gitCommit: 'git:commit',

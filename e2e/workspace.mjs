@@ -61,9 +61,54 @@ try {
 
   await page.getByRole('tab', { name: 'Arquivos' }).click();
   await page.locator('.tree').getByRole('button', { name: 'frete.ts' }).click();
-  await page.locator('.file-view', { hasText: 'peso * 3' }).waitFor();
-  await page.locator('.file-view .tok-keyword', { hasText: 'function' }).waitFor();
-  console.log('ok arquivos');
+  const editor = page.locator('.cm-content');
+  await editor.filter({ hasText: 'peso * 3' }).waitFor();
+  await editor.locator('.tok-keyword', { hasText: 'function' }).waitFor();
+  const source2 = readFileSync(join(project, 'frete.ts'), 'utf8');
+  await editor.click();
+  await page.keyboard.press('Control+Home');
+  await page.keyboard.type('// editado aqui');
+  await page.keyboard.press('Enter');
+  await page.getByRole('img', { name: 'Não salvo' }).waitFor();
+  await page.screenshot({ path: join(shots, 'editor.png') });
+  await page.keyboard.press('Control+s');
+  await page.getByRole('img', { name: 'Não salvo' }).waitFor({ state: 'detached' });
+  assert.equal(readFileSync(join(project, 'frete.ts'), 'utf8'), `// editado aqui\n${source2}`);
+
+  // Changed outside: followed when there is nothing to lose, asked about when there is.
+  const outside = () => page.evaluate(() => window.dispatchEvent(new Event('focus')));
+  writeFileSync(join(project, 'frete.ts'), `// de fora\n${source2}`);
+  await outside();
+  await editor.filter({ hasText: 'de fora' }).waitFor();
+  await editor.click();
+  await page.keyboard.press('Control+Home');
+  await page.keyboard.type('minha ');
+  writeFileSync(join(project, 'frete.ts'), source2);
+  await page.keyboard.press('Control+s');
+  await page.getByText('mudou no disco enquanto você o editava').waitFor();
+  assert.equal(readFileSync(join(project, 'frete.ts'), 'utf8'), source2);
+  await page.getByRole('button', { name: 'Usar a versão do disco' }).click();
+  await page.getByRole('img', { name: 'Não salvo' }).waitFor({ state: 'detached' });
+  assert.equal(await editor.filter({ hasText: 'minha' }).count(), 0);
+
+  // Line endings changed by a formatter do not leave the file as a single line.
+  writeFileSync(join(project, 'frete.ts'), source2.replaceAll('\n', '\r\n'));
+  await outside();
+  await page.waitForTimeout(1500);
+  assert.equal(await page.locator('.cm-line').count(), 4);
+  writeFileSync(join(project, 'frete.ts'), source2);
+  await outside();
+  await page.waitForTimeout(1500);
+  assert.equal(await page.locator('.cm-line').count(), 4);
+
+  // Closing one with changes asks first.
+  await editor.click();
+  await page.keyboard.type('x');
+  await page.getByRole('button', { name: 'Fechar frete.ts' }).click();
+  await page.getByRole('button', { name: 'Fechar sem salvar' }).click();
+  await page.locator('.tree').getByRole('button', { name: 'frete.ts' }).waitFor();
+  assert.equal(readFileSync(join(project, 'frete.ts'), 'utf8'), source2);
+  console.log('ok editor');
 
   const field = page.getByLabel('Mensagem', { exact: true });
   await field.fill('');

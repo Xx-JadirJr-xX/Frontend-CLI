@@ -14,7 +14,7 @@ import type { SessionManager } from './sessions/manager';
 import { settingsChange, type SettingsFile } from './settings';
 import type { Store } from './store';
 import { FileIndex } from './workspace/file-index';
-import { listDirectory, readProjectFile } from './workspace/files';
+import { listDirectory, readProjectFile, writeProjectFile } from './workspace/files';
 import { changes, fileDiff, summary } from './workspace/git';
 import type { Terminals } from './workspace/terminals';
 import { assertRemovable, canIsolate, commitAll, countPendingCommits, createWorktree, listIgnored, mergeWorktree, removeWorktree } from './workspace/worktrees';
@@ -30,6 +30,7 @@ export interface IpcContext {
   guard: RepositoryGuard;
   settings: SettingsFile;
   attachments: Attachments;
+  onUnsavedFiles: (count: number) => void;
   /** Where the copies of projects are kept. */
   worktreeHome: string;
 }
@@ -241,6 +242,9 @@ export function registerIpc(context: IpcContext): void {
       fileIndex.search(trusted(cwd), valid.note.parse(query), valid.resultLimit.parse(limit), committedOnly === true),
     listDirectory: async (cwd, path) => listDirectory(trusted(cwd), valid.path.parse(path)),
     readFile: async (cwd, path) => readProjectFile(trusted(cwd), valid.path.parse(path)),
+    writeFile: async (cwd, path, original, content) =>
+      writeProjectFile(trusted(cwd), valid.path.parse(path), valid.fileText.parse(original), valid.fileText.parse(content)),
+    setUnsavedFiles: async (count) => context.onUnsavedFiles(valid.unsavedCount.parse(count)),
     startTerminal: async (cwd, cols, rows) =>
       terminals.start(trusted(cwd), valid.terminalSize.parse(cols), valid.terminalSize.parse(rows)),
     writeTerminal: async (id, data) => terminals.write(valid.id.parse(id), valid.terminalData.parse(data)),

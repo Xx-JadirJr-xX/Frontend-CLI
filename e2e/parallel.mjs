@@ -85,9 +85,25 @@ try {
   };
   await remove();
   await page.getByText(/usa a mesma cópia/).waitFor();
+  // Work that exists only in the editor holds the removal back.
+  await page.keyboard.press('Control+p');
+  await page.keyboard.type('a.txt');
+  await page.getByRole('option', { name: 'a.txt' }).first().waitFor();
+  await page.keyboard.press('Enter');
+  await page.locator('.cm-content').click();
+  await page.keyboard.type('x');
+  await page.getByRole('img', { name: 'Não salvo' }).waitFor();
+  await page.getByRole('tab', { name: 'Alterações' }).click();
+  await remove();
+  await page.getByText(/Há arquivos não salvos nesta cópia: a.txt/).waitFor();
+  await page.getByRole('tab', { name: 'Arquivos' }).click();
+  await page.getByRole('button', { name: 'Fechar a.txt' }).click();
+  await page.getByRole('button', { name: 'Fechar sem salvar' }).click();
+  await page.getByRole('tab', { name: 'Alterações' }).click();
+
   await page.locator('.project li', { hasText: 'Revisão' }).hover();
   await page.getByRole('button', { name: /^Fechar Revisão/ }).click();
-  await page.getByRole('button', { name: 'Remover cópia', exact: true }).click();
+  await remove();
   await page.locator('.new-session').waitFor();
   assert.equal(git('worktree', 'list').split('\n').length, 2);
   console.log('ok remoção da cópia');

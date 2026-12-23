@@ -1,5 +1,5 @@
 import { join } from 'node:path';
-import { app, BrowserWindow, Menu, nativeTheme, Notification, shell, type MenuItemConstructorOptions } from 'electron';
+import { app, BrowserWindow, dialog, Menu, nativeTheme, Notification, shell, type MenuItemConstructorOptions } from 'electron';
 import { EVENT_CHANNEL, type AppEvent } from '@shared/ipc';
 import type { ProviderId } from '@shared/provider';
 import type { SessionSnapshot, SessionStatus, UsageLimit } from '@shared/session';
@@ -18,6 +18,7 @@ import { followTheme, windowColors } from './window-colors';
 import { Terminals } from './workspace/terminals';
 
 let window: BrowserWindow | null = null;
+let unsavedFiles = 0;
 
 function broadcast(event: AppEvent): void {
   if (window && !window.isDestroyed()) window.webContents.send(EVENT_CHANNEL, event);
@@ -83,7 +84,7 @@ function startServices(settings: SettingsFile): () => Promise<void> {
   });
   // A page that loads again no longer knows which terminals it had.
   app.on('browser-window-created', (_, created) => created.webContents.on('did-navigate', () => terminals.dispose()));
-  registerIpc({ window: () => window, providers, sessions, store, limits, terminals, guard, settings, attachments, worktreeHome: join(app.getPath('userData'), 'worktrees') });
+  registerIpc({ window: () => window, providers, sessions, store, limits, terminals, guard, settings, attachments, onUnsavedFiles: (count) => (unsavedFiles = count), worktreeHome: join(app.getPath('userData'), 'worktrees') });
   return async () => {
     terminals.dispose();
     await sessions.dispose();
@@ -118,6 +119,21 @@ function createWindow(): void {
   window.webContents.on('will-navigate', (event) => event.preventDefault());
   window.on('focus', () => window?.flashFrame(false));
   window.once('ready-to-show', () => window?.show());
+  window.on('close', (event) => {
+    if (!unsavedFiles || !window) return;
+    const choice = dialog.showMessageBoxSync(window, {
+      type: 'warning',
+      message: unsavedFiles === 1 ? 'Há 1 arquivo com alterações não salvas.' : `Há ${unsavedFiles} arquivos com alterações não salvas.`,
+      detail: 'Se você sair agora, elas serão perdidas.',
+      buttons: ['Sair sem salvar', 'Continuar editando'],
+      defaultId: 1,
+      cancelId: 1,
+      noLink: true,
+    });
+    if (choice === 1) event.preventDefault();
+  });
+  // A page that loads again has nothing open.
+  window.webContents.on('did-navigate', () => (unsavedFiles = 0));
   window.on('closed', () => (window = null));
 
   const devUrl = process.env.ELECTRON_RENDERER_URL;

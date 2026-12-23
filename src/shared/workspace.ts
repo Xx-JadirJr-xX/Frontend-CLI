@@ -68,7 +68,7 @@ export interface DirectoryEntry {
   directory: boolean;
 }
 
-export type FileContent = { kind: 'text'; text: string } | { kind: 'binary' } | { kind: 'too-large'; bytes: number };
+export type FileContent = { kind: 'text'; text: string; /** Saving it back would damage it, as in another encoding. */ readOnly: boolean } | { kind: 'binary' } | { kind: 'too-large'; bytes: number };
 
 export interface UsageRow {
   provider: ProviderId;

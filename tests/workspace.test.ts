@@ -8,7 +8,7 @@ import { ConversationSearch } from '../src/main/conversation-search';
 import { mapClaudeHistory, userText } from '../src/main/providers/claude/history';
 import { mapCodexHistory } from '../src/main/providers/codex/history';
 import { Store } from '../src/main/store';
-import { listDirectory, readProjectFile } from '../src/main/workspace/files';
+import { listDirectory, readProjectFile, writeProjectFile } from '../src/main/workspace/files';
 import { changes, fileDiff } from '../src/main/workspace/git';
 import { lineComment, parseDiff } from '../src/renderer/src/panel/diff';
 
@@ -127,10 +127,20 @@ describe('arquivos do projeto', () => {
     write('fora.txt', 'segredo');
     const project = join(dir, 'dentro');
     symlinkSync(dir, join(project, 'atalho'), 'junction');
-    expect(await readProjectFile(project, 'ok.txt')).toEqual({ kind: 'text', text: 'ok' });
+    expect(await readProjectFile(project, 'ok.txt')).toEqual({ kind: 'text', text: 'ok', readOnly: false });
     for (const path of ['../fora.txt', 'atalho/fora.txt', join(dir, 'fora.txt')]) {
       await expect(readProjectFile(project, path), path).rejects.toThrow('fora da pasta');
     }
+  });
+
+  it('salva só se o arquivo ainda é o que foi aberto', async () => {
+    write('a.txt', 'um\r\ndois');
+    await writeProjectFile(dir, 'a.txt', 'um\r\ndois', 'um\r\ntrês');
+    await expect(writeProjectFile(dir, 'a.txt', 'um\r\ndois', 'x')).rejects.toThrow('mudou no disco');
+    expect(await readProjectFile(dir, 'a.txt')).toEqual({ kind: 'text', text: 'um\r\ntrês', readOnly: false });
+    await expect(writeProjectFile(join(dir), '../fora.txt', '', 'x')).rejects.toThrow();
+    write('latin.txt', Buffer.from('ação', 'latin1'));
+    expect(await readProjectFile(dir, 'latin.txt')).toMatchObject({ readOnly: true });
   });
 
   it('não tenta mostrar arquivos binários ou enormes', async () => {

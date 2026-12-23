@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { errorText } from './ui/format';
+import { assertSaved, closeAll } from './editor/documents';
 import { closeTerminal } from './panel/terminals';
 import type { AppEvent, NewSession } from '@shared/ipc';
 import type { ProviderId } from '@shared/provider';
@@ -119,9 +120,11 @@ export const useApp = create<AppState>()((set, get) => ({
   dismiss: () => set({ message: null }),
   async removeWorktree(id) {
     const session = get().sessions[id];
+    if (session) assertSaved(session.cwd);
     // A terminal open in the folder would keep it locked.
     closeTerminal(id);
     const { branchKept } = await window.app.removeWorktree(id);
+    if (session) closeAll(session.cwd);
     await get().closeSession(id);
     if (branchKept) {
       const text = `A cópia foi removida. A branch ${session?.worktree?.branch} foi mantida porque tem commits não integrados.`;

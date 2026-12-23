@@ -42,6 +42,7 @@ export const integration = z.enum(['merge', 'rebase']);
 export const side = z.enum(['ours', 'theirs']);
 export const fileText = z.string().max(4_000_000);
 export const resultLimit = z.number().int().min(1).max(200);
+export const unsavedCount = z.number().int().min(0);
 export const commitLimit = z.number().int().min(1).max(MAX_COMMITS);
 export const movedFile = z.object({ path: path.min(1), from: path.nullable() });
 
