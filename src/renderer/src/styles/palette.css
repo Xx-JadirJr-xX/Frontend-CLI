@@ -61,6 +61,36 @@
   white-space: nowrap;
 }
 
+.palette-hit {
+  display: grid;
+  min-width: 0;
+}
+
+.palette-hit small {
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.palette-hit mark {
+  background: none;
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.palette li .palette-hit b {
+  color: var(--provider);
+}
+
+.palette-note {
+  padding: 6px 16px;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 12px;
+}
+
 kbd {
   flex: none;
   padding: 1px 6px;

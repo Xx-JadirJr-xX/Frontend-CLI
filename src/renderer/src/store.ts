@@ -3,7 +3,7 @@ import { errorText } from './ui/format';
 import { closeTerminal } from './panel/terminals';
 import type { AppEvent, NewSession } from '@shared/ipc';
 import type { ProviderId } from '@shared/provider';
-import type { HistoryEntry, Project } from '@shared/workspace';
+import type { ConversationChange, HistoryEntry, Project } from '@shared/workspace';
 import { DEFAULT_SETTINGS, type AppSettings, type SettingsChange } from '@shared/settings';
 import { applyEvent, MAX_ATTACHMENTS, type Attachment, type SessionSnapshot, type UsageLimit } from '@shared/session';
 
@@ -44,6 +44,7 @@ interface AppState {
   dismiss: () => void;
   openHistory: (entry: HistoryEntry) => Promise<void>;
   loadProjects: () => Promise<void>;
+  updateConversation: (entry: Pick<HistoryEntry, 'provider' | 'nativeId'>, change: ConversationChange) => Promise<void>;
   removeProject: (path: string) => Promise<void>;
   setDraft: (id: string, change: string | ((current: string) => string)) => void;
 }
@@ -139,6 +140,10 @@ export const useApp = create<AppState>()((set, get) => ({
     const projects = await window.app.listProjects();
     // An older request can finish last, with projects that have changed since.
     if (load === latestLoad) set({ projects });
+  },
+  async updateConversation({ provider, nativeId }, change) {
+    await window.app.updateConversation(provider, nativeId, change);
+    await get().loadProjects();
   },
   async removeProject(path) {
     await window.app.removeProject(path);

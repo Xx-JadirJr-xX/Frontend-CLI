@@ -1,6 +1,6 @@
 import type { CommitDetails, CommitFile, ConflictText, GitCommit, GitOverview, GitState, Outcome } from './git';
 import type { EnvStatus, ProviderId } from './provider';
-import type { ChangedFile, DirectoryEntry, FileContent, HistoryEntry, Project, RepositorySummary, UsageRow, WorkspaceChanges } from './workspace';
+import type { ChangedFile, ConversationChange, ConversationHit, DirectoryEntry, FileContent, HistoryEntry, Project, RepositorySummary, UsageRow, WorkspaceChanges } from './workspace';
 import type { AppSettings, SettingsChange } from './settings';
 import type { AgentCommand, Attachment, ModelOption, Origin, RequestAnswer, SessionEvent, SessionSettings, SessionSnapshot, UsageLimit } from './session';
 
@@ -89,6 +89,10 @@ export interface AppApi extends GitApi {
   removeProject(path: string): Promise<void>;
   /** null when the user declined to trust the folder. */
   openHistory(entry: HistoryEntry): Promise<SessionSnapshot | null>;
+  updateConversation(provider: ProviderId, nativeId: string, change: ConversationChange): Promise<void>;
+  renameSession(sessionId: string, title: string): Promise<void>;
+  /** `unread` conversations were not searched yet. Asking again reads more of them. */
+  searchConversations(query: string): Promise<{ hits: ConversationHit[]; unread: number }>;
   usageByProject(): Promise<UsageRow[]>;
 
   /** Whether conversations in this folder can have their own copy. */
@@ -138,6 +142,9 @@ export const CHANNELS = {
   listProjects: 'project:list',
   removeProject: 'project:remove',
   openHistory: 'project:open-history',
+  updateConversation: 'conversation:update',
+  renameSession: 'session:rename',
+  searchConversations: 'conversation:search',
   usageByProject: 'project:usage',
   canIsolate: 'workspace:can-isolate',
   commitChanges: 'workspace:commit',

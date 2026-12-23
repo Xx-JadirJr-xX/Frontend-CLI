@@ -6,6 +6,7 @@ import { PROVIDER_IDS, type ProviderId } from '@shared/provider';
 import { MAX_ATTACHMENTS, type AgentCommand, type Attachment, type ModelOption, type UsageLimit } from '@shared/session';
 import type { Project, Worktree } from '@shared/workspace';
 import type { Attachments } from './attachments';
+import { ConversationSearch } from './conversation-search';
 import { gitApi } from './git-api';
 import type { AgentProvider } from './providers/types';
 import type { RepositoryGuard } from './sessions/guard';
@@ -80,6 +81,22 @@ export function registerIpc(context: IpcContext): void {
     store.removeWorktree(worktree.path);
     return result;
   };
+  const readProject = async (path: string): Promise<Project> => {
+    const folders = [path, ...store.worktreesOf(path).map(({ cwd }) => cwd)];
+    const lists = await Promise.allSettled(
+      PROVIDER_IDS.map(async (id) => (await Promise.all(folders.map((folder) => providers[id].listHistory(folder)))).flat()),
+    );
+    const entries = store.conversations.decorate(lists.flatMap((list) => (list.status === 'fulfilled' ? list.value : [])));
+    return {
+      path,
+      history: entries.sort((a, b) => Number(b.pinned) - Number(a.pinned) || b.updatedAt - a.updatedAt),
+      failed: PROVIDER_IDS.filter((_, index) => lists[index]!.status === 'rejected'),
+    };
+  };
+  const conversationSearch = new ConversationSearch(store.conversations, {
+    history: async () => (await Promise.all(store.listProjects().map(readProject))).flatMap(({ history }) => history),
+    read: ({ provider, cwd, nativeId }) => providers[provider].readHistory(cwd, nativeId),
+  });
   const fileIndex = new FileIndex();
   /** Asking starts the CLI, which takes seconds. New skills show up after a while. */
   const commands = new Map<string, { at: number; list: Promise<AgentCommand[]> }>();
@@ -175,20 +192,17 @@ export function registerIpc(context: IpcContext): void {
     updateSettings: async (changes) => context.settings.update(settingsChange.parse(changes)),
     updateSession: async (id, changes) => sessions.updateSettings(valid.id.parse(id), valid.settings.partial().parse(changes)),
     closeSession: async (id) => sessions.close(valid.id.parse(id)),
-    listProjects: () =>
-      Promise.all(
-        store.listProjects().map(async (path): Promise<Project> => {
-          const folders = [path, ...store.worktreesOf(path).map(({ cwd }) => cwd)];
-          const lists = await Promise.allSettled(
-            PROVIDER_IDS.map(async (id) => (await Promise.all(folders.map((folder) => providers[id].listHistory(folder)))).flat()),
-          );
-          return {
-            path,
-            history: lists.flatMap((list) => (list.status === 'fulfilled' ? list.value : [])).sort((a, b) => b.updatedAt - a.updatedAt),
-            failed: PROVIDER_IDS.filter((_, index) => lists[index]!.status === 'rejected'),
-          };
-        }),
-      ),
+    listProjects: () => Promise.all(store.listProjects().map(readProject)),
+    updateConversation: async (value, nativeId, change) =>
+      store.conversations.update({ provider: valid.provider.parse(value), nativeId: valid.id.parse(nativeId) }, valid.conversationChange.parse(change)),
+    async renameSession(id, value) {
+      const title = valid.conversationTitle.parse(value);
+      const { provider, nativeId } = sessions.get(valid.id.parse(id));
+      sessions.rename(id, title);
+      // Before its first answer a conversation has no id in the CLI to keep the name under.
+      if (nativeId) store.conversations.update({ provider, nativeId }, { title });
+    },
+    searchConversations: async (query) => conversationSearch.search(valid.note.parse(query)),
     removeProject: async (path) => store.removeProject(valid.path.parse(path)),
     async openHistory(entry) {
       const { provider, nativeId, title, cwd } = valid.historyEntry.parse(entry);

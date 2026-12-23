@@ -34,6 +34,9 @@ export const terminalSize = z.number().int().min(1).max(1000);
 
 export const historyEntry = z.object({ provider, nativeId: id, title: z.string().max(100_000), updatedAt: z.number(), cwd: path.min(1) });
 
+export const conversationTitle = z.string().trim().min(1).max(200);
+export const conversationChange = z.object({ title: conversationTitle, pinned: z.boolean(), archived: z.boolean() }).partial().strict();
+
 export const note = z.string().trim().max(2000);
 export const integration = z.enum(['merge', 'rebase']);
 export const side = z.enum(['ours', 'theirs']);

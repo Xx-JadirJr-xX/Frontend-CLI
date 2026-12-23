@@ -38,6 +38,7 @@ export function useCommands(): Command[] {
     const cwd = current?.cwd ?? (view.screen === 'git' ? view.cwd : undefined);
     const commands: (Command | false)[] = [
       { id: 'palette', title: 'Mostrar todos os comandos', shortcut: 'Ctrl+Shift+P', everywhere: true, run: () => openPalette('commands') },
+      { id: 'conversations', title: 'Buscar nas conversas', shortcut: 'Ctrl+K', run: () => openPalette('conversations') },
       { id: 'new', title: 'Nova conversa', shortcut: 'Ctrl+N', run: () => show({ screen: 'new' }) },
       { id: 'next', title: 'Próxima conversa', shortcut: 'Ctrl+Tab', everywhere: true, run: () => step(1) },
       { id: 'previous', title: 'Conversa anterior', shortcut: 'Ctrl+Shift+Tab', everywhere: true, run: () => step(-1) },

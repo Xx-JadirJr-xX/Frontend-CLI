@@ -105,14 +105,37 @@ try {
   await screen.filter({ hasText: 'soma-42' }).waitFor();
   console.log('ok terminal e uso');
 
+  // Names, order and archive of past conversations.
+  const row = (name) => page.locator(`.project li:has(.session-name:text-is("${name}"))`);
+  const act = async (name, action) => {
+    await row(name).hover();
+    await page.getByRole('button', { name: `Ações de ${name}`, exact: true }).click();
+    await page.getByRole('menuitem', { name: action }).click();
+  };
+  await act('E', 'Renomear');
+  await page.keyboard.type('Cupom de Natal');
+  await page.keyboard.press('Enter');
+  await row('Cupom de Natal').waitFor();
+  await act('Cupom de Natal', 'Fixar no topo');
+  await page.locator('.project li:has([data-past])').first().filter({ hasText: 'Cupom de Natal' }).waitFor();
+  await act('B', 'Arquivar');
+  await page.getByRole('button', { name: 'Arquivadas (1)' }).waitFor();
+  await page.screenshot({ path: join(shots, 'organized.png') });
+  await page.keyboard.press('Control+k');
+  await page.keyboard.type('resposta anti');
+  await page.getByRole('option').filter({ hasText: 'Cupom de Natal' }).waitFor();
+  await page.screenshot({ path: join(shots, 'conversation-search.png') });
+  await page.keyboard.press('Escape');
+  console.log('ok conversas organizadas');
+
   // A conversation started in the terminal continues here.
-  await page.getByRole('button', { name: 'Mostrar mais 2' }).click();
-  await page.getByRole('button', { name: /Conversa feita no terminal/ }).click();
+  await page.getByRole('button', { name: 'Mostrar mais 1' }).click();
+  await page.locator('[data-past]', { hasText: 'Conversa feita no terminal' }).click();
   await page.getByText('Resposta antiga.').waitFor();
   await page.getByLabel('Mensagem', { exact: true }).fill('Continue');
   await page.keyboard.press('Enter');
   await page.getByText('Você disse: Continue').waitFor();
-  assert.equal(await page.getByRole('button', { name: /^(Aguardando|Trabalhando|Concluída).*Conversa feita/ }).count(), 1);
+  assert.equal(await page.locator('.session-link:has(.status-dot)', { hasText: 'Conversa feita' }).count(), 1);
   assert.equal(await page.locator('[data-past]', { hasText: 'Conversa feita no terminal' }).count(), 0);
   await page.screenshot({ path: join(shots, 'resumed.png') });
   console.log('ok retomada do histórico');

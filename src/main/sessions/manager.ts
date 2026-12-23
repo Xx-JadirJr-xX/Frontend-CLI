@@ -33,6 +33,8 @@ export interface ManagerOptions {
   providers: Record<ProviderId, AgentProvider>;
   broadcast: (sessionId: string, seq: number, event: SessionEvent) => void;
   recordUsage: (record: UsageRecord) => void;
+  /** A conversation the user named has just got its id in the CLI. */
+  onNamed?: (session: SessionSnapshot) => void;
   /** May refuse work in a folder by throwing. */
   beforeWork?: (cwd: string) => Promise<void>;
   onStatus?: (session: SessionSnapshot, before: SessionStatus, after: SessionStatus) => void;
@@ -45,6 +47,8 @@ interface Entry {
   starting: Promise<AgentSession> | null;
   /** Messages on their way to the agent, which does not show as running yet. */
   sending: number;
+  /** The user gave it a name of their own. */
+  named: boolean;
   /** Streamed text waiting to be sent, joined to spare one IPC message per token. */
   buffered: Extract<SessionEvent, { type: 'text' | 'output' }> | null;
   timer: NodeJS.Timeout | null;
@@ -142,6 +146,12 @@ export class SessionManager {
     else this.emit(entry, { type: 'settings', settings: changes });
   }
 
+  rename(id: string, title: string): void {
+    const entry = this.find(id);
+    entry.named = true;
+    this.emit(entry, { type: 'title', title });
+  }
+
   /** Ends the CLI but keeps the conversation, which resumes if the user writes again. */
   async release(id: string): Promise<void> {
     const entry = this.find(id);
@@ -177,6 +187,7 @@ export class SessionManager {
       agent: null,
       starting: null,
       sending: 0,
+      named: false,
       buffered: null,
       timer: null,
     };
@@ -247,6 +258,7 @@ export class SessionManager {
     if (event.type === 'usage' && nativeId) {
       this.options.recordUsage({ provider, nativeId, cwd: project, model: settings.model, usage: event.usage });
     }
+    if (event.type === 'native-id' && entry.named) this.options.onNamed?.(entry.snapshot);
     this.options.broadcast(id, seq, event);
     const after = sessionStatus(entry.snapshot);
     // Without an error the user ended it, and needs no telling.

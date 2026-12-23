@@ -1,9 +1,9 @@
 import { getSessionMessages, listSessions, type SDKMessage, type SessionMessage } from '@anthropic-ai/claude-agent-sdk';
 import type { SessionEvent } from '@shared/session';
-import type { HistoryEntry } from '@shared/workspace';
+import type { CliHistoryEntry } from '@shared/workspace';
 import { ClaudeMapper } from './mapper';
 
-export async function listClaudeHistory(cwd: string): Promise<HistoryEntry[]> {
+export async function listClaudeHistory(cwd: string): Promise<CliHistoryEntry[]> {
   // Conversations started by this app count as programmatic.
   const sessions = await listSessions({ dir: cwd, limit: 50, includeWorktrees: false, includeProgrammatic: true });
   return sessions.map(({ sessionId, customTitle, summary, firstPrompt, lastModified }) => ({

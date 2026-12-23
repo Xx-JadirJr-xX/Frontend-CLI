@@ -49,10 +49,12 @@ interface Props {
   onQuery: (query: string) => void;
   items: PaletteItem[];
   empty: string;
+  /** Said under the list. */
+  note?: string | undefined;
 }
 
 /** A field with a list under it. The arrows move, Enter chooses, Escape gives up. */
-export function Palette({ label, placeholder, query, onQuery, items, empty }: Props) {
+export function Palette({ label, placeholder, query, onQuery, items, empty, note }: Props) {
   const close = usePalette((state) => state.close);
   const dialog = useRef<HTMLDialogElement>(null);
   const [active, setActive] = useState(0);
@@ -110,6 +112,11 @@ export function Palette({ label, placeholder, query, onQuery, items, empty }: Pr
         ))}
       </ul>
       {items.length === 0 && <p className="panel-note">{empty}</p>}
+      {note && (
+        <p className="palette-note" role="status">
+          {note}
+        </p>
+      )}
     </dialog>
   );
 }

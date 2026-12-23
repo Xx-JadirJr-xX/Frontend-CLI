@@ -5,6 +5,7 @@ import { GitScreen } from './git/GitScreen';
 import { NewSessionScreen } from './NewSessionScreen';
 import { Sidebar } from './Sidebar';
 import { SettingsScreen } from './settings/SettingsScreen';
+import { ConversationSearch } from './shell/ConversationSearch';
 import { useLayout } from './shell/layout';
 import { Toast } from './shell/Toast';
 import { Splitter } from './shell/Splitter';
@@ -73,6 +74,7 @@ export function App() {
     <div className="app">
       <TitleBar plain={!welcomed} />
       {palette === 'commands' && <CommandPalette commands={commands} />}
+      {palette === 'conversations' && <ConversationSearch />}
       {!welcomed ? (
         <div className="shell">
           <WelcomeScreen {...environment} />

@@ -9,6 +9,23 @@ export interface HistoryEntry {
   updatedAt: number;
   /** Where it ran: the project, or a copy made for that conversation. */
   cwd: string;
+  pinned: boolean;
+  archived: boolean;
+}
+
+/** What a CLI knows of a conversation, without what the user did with it here. */
+export type CliHistoryEntry = Omit<HistoryEntry, 'pinned' | 'archived'>;
+
+export interface ConversationChange {
+  title?: string;
+  pinned?: boolean;
+  archived?: boolean;
+}
+
+export interface ConversationHit {
+  entry: HistoryEntry;
+  /** The words found are between \u0001 and \u0002. */
+  snippet: string;
 }
 
 export interface Project {

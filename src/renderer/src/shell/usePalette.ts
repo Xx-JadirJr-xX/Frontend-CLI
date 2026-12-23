@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 
-export type PaletteMode = 'commands';
+export type PaletteMode = 'commands' | 'conversations';
 
 /** Which list the palette shows. null while it is closed. */
 export const usePalette = create<{ mode: PaletteMode | null; open: (mode: PaletteMode) => void; close: () => void }>()((set) => ({

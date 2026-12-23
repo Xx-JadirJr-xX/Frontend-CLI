@@ -72,6 +72,9 @@ function startServices(settings: SettingsFile): () => Promise<void> {
     onStatus: (...change) => {
       if (settings.get().notifications) notify(...change);
     },
+    onNamed: ({ provider, nativeId, title }) => {
+      if (nativeId) store.conversations.update({ provider, nativeId }, { title });
+    },
     beforeWork: (cwd) => guard.assertFree(cwd),
   });
   const terminals = new Terminals({

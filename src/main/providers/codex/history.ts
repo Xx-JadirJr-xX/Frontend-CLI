@@ -1,5 +1,5 @@
 import type { SessionEvent } from '@shared/session';
-import type { HistoryEntry } from '@shared/workspace';
+import type { CliHistoryEntry } from '@shared/workspace';
 import { mapItem, type CodexItem } from './mapper';
 import type { CodexRpc } from './rpc';
 
@@ -12,7 +12,7 @@ interface CodexThread {
   turns: { items: CodexItem[] }[];
 }
 
-export async function listCodexHistory(rpc: CodexRpc, cwd: string): Promise<HistoryEntry[]> {
+export async function listCodexHistory(rpc: CodexRpc, cwd: string): Promise<CliHistoryEntry[]> {
   const { data } = await rpc.request<{ data: CodexThread[] }>('thread/list', {
     cwd,
     limit: 50,

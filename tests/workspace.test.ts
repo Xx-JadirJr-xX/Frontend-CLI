@@ -4,12 +4,24 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { ConversationSearch } from '../src/main/conversation-search';
 import { mapClaudeHistory, userText } from '../src/main/providers/claude/history';
 import { mapCodexHistory } from '../src/main/providers/codex/history';
 import { Store } from '../src/main/store';
 import { listDirectory, readProjectFile } from '../src/main/workspace/files';
 import { changes, fileDiff } from '../src/main/workspace/git';
 import { lineComment, parseDiff } from '../src/renderer/src/panel/diff';
+
+/** The store and how to close it, apart. */
+class Opened {
+  readonly conversations;
+  readonly close;
+  constructor(file: string) {
+    const store = new Store(file);
+    this.conversations = store.conversations;
+    this.close = () => store.close();
+  }
+}
 
 let dir: string;
 beforeEach(() => (dir = mkdtempSync(join(tmpdir(), 'ia-desktop-ws-'))));
@@ -179,6 +191,66 @@ describe('banco de dados', () => {
     store.touchProject('c:\\p');
     expect(store.listProjects()).toEqual(['C:\\p']);
     store.close();
+  });
+});
+
+describe('organização das conversas', () => {
+  const entry = (nativeId: string, updatedAt = 1) => ({ provider: 'codex' as const, nativeId, title: 'original', updatedAt, cwd: 'C:\\p' });
+
+  it('guarda nome, fixação e arquivo sem que um apague o outro', () => {
+    const { conversations, close } = new Opened(join(dir, 'b.db'));
+    conversations.update(entry('a'), { title: 'Frete' });
+    conversations.update(entry('a'), { pinned: true });
+    conversations.update(entry('a'), { archived: true });
+    conversations.update(entry('a'), { pinned: false });
+    expect(conversations.decorate([entry('a'), entry('b')])).toMatchObject([
+      { title: 'Frete', pinned: false, archived: true },
+      { title: 'original', pinned: false, archived: false },
+    ]);
+    close();
+  });
+
+  it('busca no que foi dito, sem acentos e com palavras incompletas', async () => {
+    const { conversations, close } = new Opened(join(dir, 'c.db'));
+    const texts: Record<string, string> = { a: 'O cálculo do frete está errado', b: 'Outra coisa' };
+    const reads: string[] = [];
+    let version = 1;
+    const search = new ConversationSearch(conversations, {
+      history: async () => conversations.decorate([entry('a', version), entry('b'), entry('quebrada')]),
+      read: async ({ nativeId }) => {
+        reads.push(nativeId);
+        if (!texts[nativeId]) throw new Error('ilegível');
+        return [{ type: 'item', item: { kind: 'user', id: '1', text: texts[nativeId] } }];
+      },
+    });
+    const { hits, unread } = await search.search('calculo fre');
+    expect(unread).toBe(0);
+    expect(hits.map(({ entry: { nativeId } }) => nativeId)).toEqual(['a']);
+    expect(hits[0]!.snippet).toContain('\u0001cálculo\u0002');
+    // Read once, and again only when it changes. One that failed waits before the next try.
+    expect(reads).toEqual(['a', 'b', 'quebrada']);
+    texts.a = 'Agora fala de cupom';
+    version = 2;
+    expect((await search.search('frete')).hits).toEqual([]);
+    expect(reads.slice(3)).toEqual(['a']);
+    // Symbols are not operators.
+    expect((await search.search('cupom" (')).hits).toHaveLength(1);
+    expect((await search.search('"*')).hits).toEqual([]);
+    // A failure keeps what was already known, and what is no longer listed does not show up.
+    texts.a = '';
+    version = 3;
+    expect((await search.search('cupom')).hits).toHaveLength(1);
+    conversations.index(entry('removida'), 'cupom cupom cupom');
+    expect((await search.search('cupom')).hits.map(({ entry: { nativeId } }) => nativeId)).toEqual(['a']);
+    close();
+  });
+
+  it('responde com o que já sabe quando uma leitura demora', async () => {
+    const { conversations, close } = new Opened(join(dir, 'd.db'));
+    conversations.index(entry('a'), 'frete');
+    const search = new ConversationSearch(conversations, { history: async () => conversations.decorate([entry('a'), entry('lenta')]), read: () => new Promise(() => {}) }, 50);
+    expect(await search.search('frete')).toMatchObject({ hits: [{ entry: { nativeId: 'a' } }], unread: 1 });
+    close();
   });
 });
 

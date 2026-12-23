@@ -1,6 +1,6 @@
 import type { EnvStatus, ProviderId } from '@shared/provider';
 import type { AgentCommand, Attachment, ModelOption, RequestAnswer, SessionEvent, SessionSettings } from '@shared/session';
-import type { HistoryEntry } from '@shared/workspace';
+import type { CliHistoryEntry } from '@shared/workspace';
 
 export interface StartOptions {
   cwd: string;
@@ -26,7 +26,7 @@ export interface AgentProvider {
   listModels(): Promise<ModelOption[]>;
   listCommands(cwd: string): Promise<AgentCommand[]>;
   /** Conversations the CLI keeps for this folder, wherever they were started. */
-  listHistory(cwd: string): Promise<HistoryEntry[]>;
+  listHistory(cwd: string): Promise<CliHistoryEntry[]>;
   readHistory(cwd: string, nativeId: string): Promise<SessionEvent[]>;
   start(options: StartOptions): Promise<AgentSession>;
   /** Stops processes shared between sessions. */
