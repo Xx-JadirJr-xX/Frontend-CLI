@@ -17,6 +17,8 @@ export interface Added {
   repeated: number;
   /** The list has no room for more, and some were left out. */
   full: boolean;
+  /** Names of what was gone when it was looked for. */
+  missing: string[];
 }
 
 export interface PictureInfo {
@@ -73,6 +75,12 @@ export interface Work {
   thumbnail: Uint8Array<ArrayBuffer> | null;
 }
 
+/** A file that is ready, and has no place yet. */
+export interface Prepared {
+  id: string;
+  size: number;
+}
+
 export interface DrawnPixels {
   width: number;
   height: number;
@@ -106,10 +114,10 @@ export interface ImageApi {
   /** Kept from the first change on. */
   saveEdits(work: string, edits: Edits): Promise<void>;
   saveThumbnail(work: string, thumbnail: DrawnPixels): Promise<void>;
-  /** Makes the file and says how large it is. It waits for `saveResult`. */
-  prepareResult(work: string, pixels: DrawnPixels, options: EncodeOptions): Promise<number>;
-  /** Asks where to put what was prepared. The name of the file, or null when the user gives up. */
-  saveResult(work: string): Promise<string | null>;
+  /** Makes the file. It waits for `saveResult`, until another one is made. */
+  prepareResult(work: string, pixels: DrawnPixels, options: EncodeOptions): Promise<Prepared>;
+  /** Asks where to put what was prepared, by its id. The name of the file, or null when the user gives up. */
+  saveResult(id: string): Promise<string | null>;
   copyResult(pixels: DrawnPixels): Promise<void>;
 }
 

@@ -112,6 +112,8 @@ describe('lista', () => {
     pictures.remove([added[0]!.id]);
     expect(() => pictures.get(added[0]!.id)).toThrow('não está mais na lista');
     await expect(pictures.add(['relativo.png'])).rejects.toThrow('inválido');
+    // One that is gone does not take the others with it.
+    expect(await new Pictures().add([join(root, 'viagem', '10.png'), join(root, 'sumiu.png')])).toMatchObject({ pictures: [{ name: '10.png' }], missing: ['sumiu.png'] });
   });
 });
 
@@ -258,6 +260,31 @@ describe('edições guardadas', () => {
     await works.save(work.id, { ...covered, adjust: { ...NO_ADJUST, blur: 1 } });
     finish(Buffer.from('mostra'));
     await late;
+    expect((await works.list())[0]!.thumbnail).toBeNull();
+  });
+
+  it('abrir de novo espera o que ainda é gravado, e recusa miniaturas da vez anterior', async () => {
+    const folder = place();
+    const works = new Works(folder);
+    const first = await works.find('a.png', original);
+    works.open(first);
+    await works.save(first.id, NO_EDITS);
+    let finish = (_: Buffer) => {};
+    const late = works.saveThumbnail(first.id, () => new Promise((resolve) => (finish = resolve)));
+    const saving = works.save(first.id, covered);
+    const again = await works.findSaved(first.id);
+    expect(again.edits).toEqual(covered);
+    await saving;
+    works.open(again);
+    finish(Buffer.from('mostra'));
+    await late;
+    expect((await works.list())[0]!.thumbnail).toBeNull();
+
+    const other = works.saveThumbnail(first.id, () => new Promise((resolve) => (finish = resolve)));
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    works.open(await works.findSaved(first.id));
+    finish(Buffer.from('mostra'));
+    await other;
     expect((await works.list())[0]!.thumbnail).toBeNull();
   });
 

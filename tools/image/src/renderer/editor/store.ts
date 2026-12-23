@@ -69,6 +69,8 @@ export async function openWith(load: () => Promise<OpenPicture | null>): Promise
   try {
     const opened = await load();
     if (!opened) return false;
+    // It is the one already here, and what is here may be newer than what was read from the disk.
+    if (opened.work === get().editing?.work) return true;
     if (!(await flush())) throw new Error('As últimas mudanças da imagem aberta não puderam ser guardadas. Salve-a, ou feche-a, antes de abrir outra.');
     close();
     const { width, height, pixels, edits, ...rest } = opened;

@@ -28,6 +28,7 @@ export class Pictures {
     const seen = new Set<string>();
     let repeated = 0;
     let full = false;
+    const missing: string[] = [];
     const take = async (path: string, folder: string) => {
       const key = path.toLowerCase();
       if (seen.has(key)) return;
@@ -47,18 +48,19 @@ export class Pictures {
         added.push(picture);
       }
     };
+    if (!paths.every((path) => isAbsolute(path))) throw new Error('Arquivo inválido.');
     for (const path of paths) {
-      if (!isAbsolute(path)) throw new Error('Arquivo inválido.');
       const info = await stat(path).catch(() => null);
-      if (!info) throw new Error(`"${basename(path)}" não existe mais.`);
-      if (!info.isDirectory()) await take(path, '');
+      // The others are still worth adding.
+      if (!info) missing.push(basename(path));
+      else if (!info.isDirectory()) await take(path, '');
       // The name of the folder itself goes along, so two of them do not mix.
       else for await (const file of picturesIn(path)) {
         if (full) break;
         await take(file, relative(dirname(path), dirname(file)));
       }
     }
-    return { pictures: added, repeated, full };
+    return { pictures: added, repeated, full, missing };
   }
 
   get(id: string): PictureFile {

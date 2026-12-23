@@ -158,10 +158,33 @@ try {
   assert.ok((await seen()).data.equals(screen.data));
   console.log('ok copia o resultado e abre o que foi copiado');
 
-  // The edits cannot be written: a folder is where their file should go.
+  // The picture that is open is opened again, right after a change: nothing goes back in time.
   await page.getByRole('button', { name: 'Fechar a imagem' }).click();
   await page.locator('.work-open').click();
   await canvas.waitFor();
+  await answerDialogs(app, { open: [file] });
+  await page.keyboard.press('n');
+  await click(400, 750);
+  await page.keyboard.press('Control+o');
+  await page.waitForTimeout(400);
+  await page.keyboard.press('Control+z');
+  assert.ok((await seen()).data.equals(screen.data));
+  assert.equal(await page.getByRole('button', { name: 'Refazer' }).isEnabled(), true);
+  // An export that is no longer the last one made cannot be saved in its place.
+  const mixed = await page.evaluate(async (work) => {
+    const options = { format: 'png', quality: 90, lossless: true, keepDetails: false, background: '#ffffff' };
+    const pixels = () => ({ width: 1, height: 1, data: new Uint8Array(4) });
+    const [older] = [await window.app.prepareResult(work, pixels(), options), await window.app.prepareResult(work, pixels(), options)];
+    return window.app.saveResult(older.id).then(() => 'salvou', (error) => error.message);
+  }, (await workFolder()).split(/[\\/]/).at(-1));
+  assert.match(mixed, /não está mais pronto/);
+  console.log('ok reabrir não volta no tempo, e só o último arquivo preparado pode ser salvo');
+  await page.getByRole('button', { name: 'Fechar a imagem' }).click();
+  await page.locator('.work').waitFor();
+  await page.locator('.work-open').click();
+  await canvas.waitFor();
+
+  // The edits cannot be written: a folder is where their file should go.
   const edits = join(await workFolder(), 'work.json');
   renameSync(edits, `${edits}.antes`);
   mkdirSync(join(edits, 'dentro'), { recursive: true });

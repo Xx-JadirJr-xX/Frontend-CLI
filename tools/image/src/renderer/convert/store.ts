@@ -59,6 +59,7 @@ export function addRows(added: Added | null): void {
   const rows = added.pictures.filter(({ id }) => !known.has(id)).map((picture): Row => ({ ...picture, info: null, problem: null, status: WAITING }));
   set((state) => ({ rows: [...state.rows, ...rows], selected: state.selected ?? rows[0]?.id ?? null, last: null }));
   if (added.full) tell('A lista aceita até 5.000 imagens. As que passaram disso ficaram de fora.', 'error');
+  else if (added.missing.length) tell(`Não existe mais: ${added.missing.slice(0, 3).join(', ')}${added.missing.length > 3 ? ` e outras ${added.missing.length - 3}` : ''}.`, 'error');
   else if (!rows.length) tell(added.pictures.length ? 'Essas imagens já estão na lista.' : 'Nenhuma imagem foi encontrada ali.');
 }
 

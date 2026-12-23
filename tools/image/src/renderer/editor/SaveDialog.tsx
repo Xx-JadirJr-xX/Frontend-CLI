@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { tell } from '@platform/renderer/notices';
 import { errorText } from '@platform/renderer/ui/format';
 import { DEFAULT_OPTIONS, forFormat, OUTPUT_FORMATS, type EncodeOptions } from '@tool/shared/convert';
-import type { DrawnPixels } from '@tool/shared/ipc';
+import type { DrawnPixels, Prepared } from '@tool/shared/ipc';
 import { EncodeFields } from '../common/EncodeFields';
 import { formatBytes } from '../common/format';
 import { latestOnly } from '../common/latest';
@@ -20,7 +20,7 @@ export function SaveDialog({ editing, onClose }: { editing: Editing; onClose: ()
     const same = OUTPUT_FORMATS.find((id) => id === format) ?? 'png';
     return { ...forFormat(same), background, keepDetails, ...(same === 'jpeg' && { quality: 90 }) };
   });
-  const [ready, setReady] = useState<{ options: EncodeOptions; size: number } | null>(null);
+  const [ready, setReady] = useState<({ options: EncodeOptions } & Prepared) | null>(null);
   const [error, setError] = useState<string | null>(null);
   /** The file is ready, and only the place did not work. Another one may. */
   const [refused, setRefused] = useState<string | null>(null);
@@ -33,11 +33,11 @@ export function SaveDialog({ editing, onClose }: { editing: Editing; onClose: ()
     dialog.current?.querySelector<HTMLInputElement>('input:checked')?.focus();
     // Drawn once: nothing changes behind this window.
     pixels.current = finalPixels();
-    const made = latestOnly<EncodeOptions, number>(
+    const made = latestOnly<EncodeOptions, Prepared>(
       async (options) => window.app.prepareResult(work, await pixels.current!, options),
-      (options, size) => {
+      (options, prepared) => {
         setError(null);
-        setReady({ options, size });
+        setReady({ options, ...prepared });
       },
       (reason) => setError(errorText(reason)),
     );
@@ -50,10 +50,11 @@ export function SaveDialog({ editing, onClose }: { editing: Editing; onClose: ()
   }, [options]);
   const isReady = ready?.options === options;
   const save = async () => {
+    if (!ready || !isReady) return;
     setSaving(true);
     setRefused(null);
     try {
-      const name = await window.app.saveResult(work);
+      const name = await window.app.saveResult(ready.id);
       if (!name) return;
       tell(`"${name}" foi salva.`);
       dialog.current?.close();

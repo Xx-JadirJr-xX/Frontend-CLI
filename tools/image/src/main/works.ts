@@ -43,6 +43,7 @@ export class Works {
 
   /** Goes on with the edits of the same picture, if there are any. */
   async find(name: string, original: Buffer): Promise<OpenWork> {
+    await this.writing;
     const hash = hashOf(original);
     for (const id of await this.ids()) {
       const work = await this.read(id);
@@ -52,6 +53,7 @@ export class Works {
   }
 
   async findSaved(id: string): Promise<OpenWork> {
+    await this.writing;
     const work = await this.read(id);
     const original = work && (await readFile(join(this.place(id), 'original')).catch(() => null));
     // The points of the edits only make sense over the same picture.
@@ -98,7 +100,8 @@ export class Works {
     if (!work.edits) return;
     const data = await make();
     return this.queue(async () => {
-      if (work.revision === revision && this.current.has(id)) await replaceFile(join(this.place(id), 'thumbnail.webp'), data);
+      // The same image may have been opened again, and changed there.
+      if (work.revision === revision && this.current.get(id) === work) await replaceFile(join(this.place(id), 'thumbnail.webp'), data);
     });
   }
 

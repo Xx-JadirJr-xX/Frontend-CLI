@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { basename, dirname, extname, join } from 'node:path';
 import { dialog, shell, type OpenDialogOptions } from 'electron';
 import type { AppHost, RunningApp } from '@platform/main/app/run';
@@ -31,7 +32,7 @@ export function startImage({ register, broadcast, window, data }: AppHost): Runn
   let destination: string | null = null;
   let batch: Batch | null = null;
   /** The file that waits for a place to go. */
-  let prepared: { work: string; format: OutputFormat; data: Uint8Array } | null = null;
+  let prepared: { id: string; name: string; format: OutputFormat; data: Uint8Array } | null = null;
   /** Where the last result went, and where the last picture came from. */
   let lastFolder: string | null = null;
 
@@ -114,16 +115,17 @@ export function startImage({ register, broadcast, window, data }: AppHost): Runn
       await works.saveThumbnail(valid.id.parse(work), async () => (await encode(thumbnail, options, new Uint8Array())).data);
     },
     async prepareResult(work, pixels, options) {
-      const { id, original } = works.get(valid.id.parse(work));
+      const { name, original } = works.get(valid.id.parse(work));
       const { data: file } = await encode(pixels, options, original);
-      prepared = { work: id, format: options.format, data: file };
-      return file.length;
+      const id = randomUUID();
+      prepared = { id, name, format: options.format, data: file };
+      return { id, size: file.length };
     },
-    async saveResult(work) {
+    async saveResult(id) {
       const parent = window();
-      const { id, name } = works.get(valid.id.parse(work));
-      if (prepared?.work !== id || !parent) throw new Error('Prepare o arquivo de novo.');
-      const { format, data: file } = prepared;
+      // An older one that took longer may have come after it.
+      if (prepared?.id !== valid.id.parse(id) || !parent) throw new Error('O arquivo não está mais pronto. Feche esta janela e salve de novo.');
+      const { name, format, data: file } = prepared;
       const { label, extension } = FORMATS[format];
       const suggestion = `${withoutExtension(name)}-editada.${extension}`;
       // Windows asks before it lets the user pick a file that exists.
