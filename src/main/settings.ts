@@ -10,6 +10,7 @@ const fields = {
   textSize: size,
   codeSize: size,
   notifications: z.boolean(),
+  welcomed: z.boolean(),
   defaults: z.object({ claude: conversation, codex: conversation }),
 } satisfies Record<keyof AppSettings, z.ZodType>;
 

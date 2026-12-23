@@ -1,11 +1,12 @@
 import { FolderOpen } from 'lucide-react';
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { PROVIDER_IDS, PROVIDERS, isReady, type EnvStatus, type ProviderId } from '@shared/provider';
 import { PERMISSIONS, sessionStatus, type SessionSettings } from '@shared/session';
 import { loadChoices, saveChoices, type Choices } from './choices';
 import { SettingsFields } from './session/SettingsFields';
 import { useModels } from './session/useModels';
 import { useApp } from './store';
+import { Suggestions } from './welcome/Suggestions';
 import { errorText, folderName, samePath } from './ui/format';
 
 export function NewSessionScreen({ statuses }: { statuses: Partial<Record<ProviderId, EnvStatus>> }) {
@@ -51,6 +52,12 @@ export function NewSessionScreen({ statuses }: { statuses: Partial<Record<Provid
     saveChoices(next);
   };
 
+  const field = useRef<HTMLTextAreaElement>(null);
+  const suggest = (text: string, inPlace: boolean) => {
+    if (inPlace && choices.isolate) update({ isolate: false });
+    setPrompt(text);
+    field.current?.focus();
+  };
   const start = async () => {
     if (!canStart || !choices.cwd) return;
     setBusy(true);
@@ -91,6 +98,7 @@ export function NewSessionScreen({ statuses }: { statuses: Partial<Record<Provid
           <textarea
             autoFocus
             rows={5}
+            ref={field}
             aria-label="Tarefa"
             placeholder="Descreva a tarefa"
             value={prompt}
@@ -116,6 +124,7 @@ export function NewSessionScreen({ statuses }: { statuses: Partial<Record<Provid
             </button>
           </div>
         </div>
+        {!prompt && <Suggestions onChoose={suggest} />}
         <SettingsFields
           settings={settings}
           models={models}

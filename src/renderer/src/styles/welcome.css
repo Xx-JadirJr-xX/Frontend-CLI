@@ -1,0 +1,56 @@
+.welcome {
+  display: grid;
+  align-content: start;
+  gap: 28px;
+  width: 100%;
+  max-width: 680px;
+  margin: 0 auto;
+  padding: 48px 24px;
+}
+
+.welcome > header {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+}
+
+.welcome h1 {
+  margin-top: 8px;
+  font-size: 26px;
+  line-height: 1.25;
+}
+
+.welcome > section > h2 {
+  font-size: 16px;
+}
+
+.welcome > header p {
+  color: var(--muted);
+}
+
+.welcome > section {
+  display: grid;
+  justify-items: start;
+  gap: 10px;
+}
+
+.welcome .provider-list {
+  width: 100%;
+}
+
+.suggestions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.suggestions .button {
+  color: var(--muted);
+}
+
+.suggestions .button:hover {
+  color: var(--text);
+}

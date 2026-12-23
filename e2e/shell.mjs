@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { fakeProfile } from './fake-clis.mjs';
 import { launchApp, shots } from './launch.mjs';
 
-const profile = fakeProfile({ codex: readFileSync(new URL('./fake-codex.cjs', import.meta.url), 'utf8') });
+const profile = fakeProfile({ codex: readFileSync(new URL('./fake-codex.cjs', import.meta.url), 'utf8') }, {});
 const open = async () => {
   const session = await launchApp(profile);
   session.page.setDefaultTimeout(60_000);
@@ -15,7 +15,20 @@ const colorScheme = (page) => page.evaluate(() => matchMedia('(prefers-color-sch
 
 const first = await open();
 try {
-  const { page } = first;
+  const { app, page } = first;
+  await app.evaluate(({ dialog }) => (dialog.showOpenDialog = async () => ({ filePaths: ['C:\\Windows'] })));
+  await page.getByRole('heading', { name: 'Boas-vindas ao IA Desktop' }).waitFor();
+  await page.getByRole('button', { name: 'Escolher pasta' }).click();
+  await page.getByRole('button', { name: 'C:\\Windows' }).waitFor();
+  await page.getByRole('button', { name: 'Começar' }).waitFor();
+  await page.screenshot({ path: join(shots, 'welcome.png') });
+  await page.getByRole('button', { name: 'Começar' }).click();
+  await page.getByRole('button', { name: 'Conhecer o projeto' }).click();
+  assert.match(await page.getByLabel('Tarefa').inputValue(), /^Explique o que este projeto faz/);
+  assert.equal(await page.getByRole('button', { name: 'Iniciar', exact: true }).isEnabled(), true);
+  await page.getByLabel('Tarefa').fill('');
+  console.log('ok boas-vindas');
+
   await page.getByRole('button', { name: 'Configurações' }).click();
   await page.getByLabel('Tema', { exact: true }).selectOption('dark');
   await page.waitForFunction(() => matchMedia('(prefers-color-scheme: dark)').matches);

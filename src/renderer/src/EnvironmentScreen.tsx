@@ -37,7 +37,7 @@ export function EnvironmentScreen({ statuses, checking, refresh }: EnvironmentSt
   );
 }
 
-function ProviderRow({ id, status }: { id: ProviderId; status: EnvStatus | undefined }) {
+export function ProviderRow({ id, status }: { id: ProviderId; status: EnvStatus | undefined }) {
   const provider = PROVIDERS[id];
   return (
     <section className="provider" data-provider={id} data-testid={`provider-${id}`}>

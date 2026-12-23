@@ -8,8 +8,8 @@ const ENTRY = {
   codex: ['@openai', 'codex', 'bin', 'codex.js'],
 };
 
-/** Builds a user profile holding only the given CLIs, laid out as npm installs them. */
-export function fakeProfile(scripts) {
+/** Builds a user profile holding only the given CLIs, laid out as npm installs them. The first-start guide counts as seen. */
+export function fakeProfile(scripts, settings = { welcomed: true }) {
   const home = mkdtempSync(join(tmpdir(), 'ia-desktop-e2e-'));
   const npm = join(home, 'npm');
   for (const [id, code] of Object.entries(scripts)) {
@@ -18,6 +18,8 @@ export function fakeProfile(scripts) {
     writeFileSync(entry, code);
     writeFileSync(join(npm, `${id}.cmd`), '');
   }
+  mkdirSync(join(home, 'data'));
+  writeFileSync(join(home, 'data', 'settings.json'), JSON.stringify(settings));
   const system = join(process.env.SystemRoot ?? 'C:\\Windows', 'System32');
   return {
     userData: join(home, 'data'),

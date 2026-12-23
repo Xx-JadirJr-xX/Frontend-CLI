@@ -12,6 +12,7 @@ import './styles/git.css';
 import './styles/settings.css';
 import './styles/code.css';
 import './styles/palette.css';
+import './styles/welcome.css';
 
 // Until this is drawn, the page shows the splash that is part of index.html.
 void connect().finally(() =>

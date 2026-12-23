@@ -17,6 +17,7 @@ import { useStored } from './shell/useStored';
 import { SessionScreen } from './session/SessionScreen';
 import { useApp } from './store';
 import { useEnvironment } from './useEnvironment';
+import { WelcomeScreen } from './welcome/WelcomeScreen';
 
 const SIDEBAR_WIDTH = 264;
 
@@ -27,7 +28,7 @@ export function App() {
   const view = useApp((state) => state.view);
   const show = useApp((state) => state.show);
   const sessions = useApp((state) => state.sessions);
-  const { textSize, codeSize } = useApp((state) => state.settings);
+  const { textSize, codeSize, welcomed } = useApp((state) => state.settings);
   const greeted = useRef(false);
 
   useEffect(() => {
@@ -38,17 +39,17 @@ export function App() {
 
   // With no CLI ready there is nothing to start, so the first screen explains what is missing.
   useEffect(() => {
-    if (environment.checking || greeted.current) return;
+    if (environment.checking || greeted.current || !welcomed) return;
     greeted.current = true;
     // Unless the user has gone somewhere else in the meantime.
     const untouched = useApp.getState().view.screen === 'new';
     if (untouched && !PROVIDER_IDS.some((id) => isReady(environment.statuses[id]))) show({ screen: 'environment' });
-  }, [environment.checking, environment.statuses, show]);
+  }, [environment.checking, environment.statuses, show, welcomed]);
 
   const commands = useCommands();
   const palette = usePalette((state) => state.mode);
   const latest = useRef(commands);
-  latest.current = commands;
+  latest.current = welcomed ? commands : [];
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       const command = latest.current.find(({ shortcut }) => shortcut && matchesShortcut(event, shortcut));
@@ -69,27 +70,33 @@ export function App() {
   const session = view.screen === 'session' ? sessions[view.id] : undefined;
   return (
     <div className="app">
-      <TitleBar />
+      <TitleBar plain={!welcomed} />
       {palette === 'commands' && <CommandPalette commands={commands} />}
-      <div className="shell" style={{ '--sidebar': sidebar ? `${width}px` : '0px' } as CSSProperties} data-sidebar={sidebar || undefined}>
-        {sidebar && (
-          <>
-            <Sidebar statuses={environment.statuses} />
-            <Splitter label="Largura da barra lateral" side="left" keep={520} min={200} max={480} value={width} onChange={setWidth} onReset={() => setWidth(SIDEBAR_WIDTH)} />
-          </>
-        )}
-        {session ? (
-          <SessionScreen key={session.id} session={session} statuses={environment.statuses} />
-        ) : view.screen === 'git' ? (
-          <GitScreen key={view.cwd} cwd={view.cwd} statuses={environment.statuses} />
-        ) : view.screen === 'environment' ? (
-          <EnvironmentScreen {...environment} />
-        ) : view.screen === 'settings' ? (
-          <SettingsScreen statuses={environment.statuses} />
-        ) : (
-          <NewSessionScreen statuses={environment.statuses} />
-        )}
-      </div>
+      {!welcomed ? (
+        <div className="shell">
+          <WelcomeScreen {...environment} />
+        </div>
+      ) : (
+        <div className="shell" style={{ '--sidebar': sidebar ? `${width}px` : '0px' } as CSSProperties} data-sidebar={sidebar || undefined}>
+          {sidebar && (
+            <>
+              <Sidebar statuses={environment.statuses} />
+              <Splitter label="Largura da barra lateral" side="left" keep={520} min={200} max={480} value={width} onChange={setWidth} onReset={() => setWidth(SIDEBAR_WIDTH)} />
+            </>
+          )}
+          {session ? (
+            <SessionScreen key={session.id} session={session} statuses={environment.statuses} />
+          ) : view.screen === 'git' ? (
+            <GitScreen key={view.cwd} cwd={view.cwd} statuses={environment.statuses} />
+          ) : view.screen === 'environment' ? (
+            <EnvironmentScreen {...environment} />
+          ) : view.screen === 'settings' ? (
+            <SettingsScreen statuses={environment.statuses} />
+          ) : (
+            <NewSessionScreen statuses={environment.statuses} />
+          )}
+        </div>
+      )}
       <Toast />
     </div>
   );

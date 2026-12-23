@@ -10,6 +10,8 @@ export interface AppSettings {
   codeSize: number;
   /** Windows notifications while the app is in the background. */
   notifications: boolean;
+  /** The first-start guide has been seen. */
+  welcomed: boolean;
   /** What a new conversation starts with. */
   defaults: Record<ProviderId, SessionSettings>;
 }
@@ -28,5 +30,6 @@ export const DEFAULT_SETTINGS: AppSettings = {
   textSize: 14,
   codeSize: 13,
   notifications: true,
+  welcomed: false,
   defaults: { claude: conversation, codex: conversation },
 };
