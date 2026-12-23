@@ -20,7 +20,7 @@ export function fakeProfile(scripts, settings = { welcomed: true }) {
   }
   mkdirSync(join(home, 'data'));
   writeFileSync(join(home, 'data', 'settings.json'), // Tests never take a key from the rest of the computer.
-  JSON.stringify({ globalShortcut: null, ...settings }));
+  JSON.stringify({ globalShortcut: null, lastTool: 'ia-desktop', ...settings }));
   const system = join(process.env.SystemRoot ?? 'C:\\Windows', 'System32');
   return {
     userData: join(home, 'data'),

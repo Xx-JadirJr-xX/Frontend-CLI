@@ -41,7 +41,7 @@ jobs:
       - uses: actions/upload-artifact@v7
         if: env.OFFER == 'true'
         with:
-          name: IA-Desktop-instalador${{ env.SUFFIX }}
+          name: Dev-Workstation-instalador${{ env.SUFFIX }}
           path: release/*-instalador.exe
           if-no-files-found: error
           compression-level: 0
@@ -49,7 +49,7 @@ jobs:
       - uses: actions/upload-artifact@v7
         if: env.OFFER == 'true'
         with:
-          name: IA-Desktop-portatil${{ env.SUFFIX }}
+          name: Dev-Workstation-portatil${{ env.SUFFIX }}
           path: release/*-portatil.exe
           if-no-files-found: error
           compression-level: 0

@@ -13,14 +13,14 @@ assert.ok(!existsSync(join(folder, 'resources', 'app.asar.unpacked', 'node_modul
 
 const profile = fakeProfile({ claude: readFileSync(new URL('./fake-claude.cjs', import.meta.url), 'utf8') });
 const app = await _electron.launch({
-  executablePath: join(folder, 'IA Desktop.exe'),
+  executablePath: join(folder, 'Dev Workstation.exe'),
   args: ['--disable-gpu', `--user-data-dir=${profile.userData}`],
   env: cleanEnv({ ...profile.env, PATH: `${profile.env.PATH};${gitFolder()}` }),
 });
 const page = await app.firstWindow();
 page.setDefaultTimeout(60_000);
 try {
-  assert.equal(await page.title(), 'IA Desktop');
+  assert.equal(await page.title(), 'Dev Workstation');
   const project = mkdtempSync(join(tmpdir(), 'loja-'));
   await app.evaluate(({ dialog }, path) => {
     dialog.showOpenDialog = async () => ({ filePaths: [path] });
@@ -38,6 +38,11 @@ try {
   await page.keyboard.press('Enter');
   await page.locator('.xterm-rows', { hasText: 'soma-42' }).waitFor();
   console.log('ok terminal');
+} catch (error) {
+  // The only trace of a failure on the build machine.
+  console.log('foco em:', await page.evaluate(() => document.activeElement?.outerHTML.slice(0, 200)).catch(() => '?'));
+  console.log('terminal:', await page.locator('.xterm-rows').innerText({ timeout: 1000 }).catch(() => 'fechado'));
+  throw error;
 } finally {
   const child = app.process();
   await Promise.race([app.close().catch(() => {}), new Promise((done) => setTimeout(done, 5000))]);

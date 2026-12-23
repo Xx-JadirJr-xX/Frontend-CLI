@@ -10,15 +10,16 @@ const relaxCspInDev = {
     html.replace(/<meta\s+http-equiv="Content-Security-Policy"[\s\S]*?\/>/, ''),
 };
 
-const shared = { '@shared': resolve(__dirname, 'src/shared') };
+const alias = Object.fromEntries(['platform', 'tools', 'app'].map((name) => [`@${name}`, resolve(__dirname, 'src', name)]));
+const input = (path: string) => ({ rollupOptions: { input: { index: resolve(__dirname, 'src/app', path) } } });
 
 export default defineConfig({
-  main: { resolve: { alias: shared } },
-  preload: { resolve: { alias: shared } },
+  main: { resolve: { alias }, build: input('main/index.ts') },
+  preload: { resolve: { alias }, build: input('preload/index.ts') },
   renderer: {
-    root: 'src/renderer',
-    resolve: { alias: shared },
-    build: { rollupOptions: { input: resolve(__dirname, 'src/renderer/index.html') } },
+    root: 'src/app/renderer',
+    resolve: { alias },
+    build: input('renderer/index.html'),
     plugins: [react(), relaxCspInDev],
   },
 });

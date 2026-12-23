@@ -1,0 +1,212 @@
+.app {
+  display: grid;
+  /* The height Windows gives its buttons, which changes with the zoom. */
+  grid-template-rows: env(titlebar-area-height, 36px) minmax(0, 1fr) auto;
+  height: 100%;
+}
+
+.titlebar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  /* The rest of the bar belongs to the window buttons that Windows draws. */
+  width: env(titlebar-area-width, 100%);
+  margin-left: env(titlebar-area-x, 0);
+  padding: 0 12px;
+  background: var(--surface);
+  -webkit-app-region: drag;
+  user-select: none;
+}
+
+.app:has(.titlebar) {
+  background: var(--surface);
+}
+
+.titlebar :is(button, input) {
+  -webkit-app-region: no-drag;
+}
+
+.titlebar-name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.shell {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-height: 0;
+  border-top: 1px solid var(--line);
+  background: var(--bg);
+}
+
+.shell[data-sidebar] {
+  /* Never takes so much that the conversation is left without room. */
+  grid-template-columns: min(var(--sidebar), 40vw) 0 minmax(0, 1fr);
+}
+
+/* Has no width of its own: it lies over the border between the two areas. */
+.splitter {
+  position: relative;
+  z-index: 2;
+  width: 9px;
+  margin-left: -5px;
+  cursor: col-resize;
+  touch-action: none;
+}
+
+.splitter::after {
+  position: absolute;
+  inset: 0 4px;
+  background: transparent;
+  content: '';
+}
+
+.splitter:is(:hover, :active, :focus-visible)::after {
+  background: var(--accent);
+}
+
+.splitter:focus-visible {
+  outline: 0;
+}
+
+.shell > main {
+  min-height: 0;
+  overflow: auto;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.muted {
+  color: var(--muted);
+}
+
+.error {
+  color: var(--danger);
+  overflow-wrap: anywhere;
+}
+
+[data-provider='claude'] {
+  --provider: var(--claude);
+}
+
+[data-provider='codex'] {
+  --provider: var(--codex);
+}
+
+b[data-provider] {
+  color: var(--provider);
+  font-weight: 600;
+}
+
+.menu {
+  position: fixed;
+  z-index: 10;
+  display: grid;
+  min-width: 170px;
+  padding: 5px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--raised);
+  box-shadow: 0 8px 28px rgb(0 0 0 / 0.2);
+}
+
+.menu button {
+  height: 32px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  text-align: left;
+}
+
+.menu button:is(:hover, :focus-visible) {
+  background: var(--accent-soft);
+  outline: 0;
+}
+
+.settings {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+
+.settings label {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 13px;
+}
+
+.settings span {
+  color: var(--muted);
+}
+
+.settings select {
+  max-width: 190px;
+  padding: 3px 2px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+}
+
+.settings select:hover:not(:disabled) {
+  background: var(--sunken);
+}
+
+.settings option {
+  background: var(--raised);
+}
+
+.hint {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.toast {
+  position: fixed;
+  right: 16px;
+  bottom: 42px;
+  z-index: 10;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  max-width: 420px;
+  padding: 10px 8px 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--raised);
+  box-shadow: 0 8px 28px rgb(0 0 0 / 0.2);
+  overflow-wrap: anywhere;
+}
+
+.toast[data-tone='error'] {
+  border-color: var(--danger);
+}
+
+.crash {
+  display: grid;
+  height: 100%;
+  align-content: center;
+  justify-items: center;
+  gap: 12px;
+  padding: 32px;
+}
+
+.crash h1 {
+  font-size: 20px;
+}
+
+.crash pre {
+  max-width: 100%;
+  overflow: auto;
+  color: var(--muted);
+}

@@ -2,12 +2,12 @@ import { execFileSync } from 'node:child_process';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import type { ProviderId } from '@shared/provider';
-import type { PendingRequest, RequestAnswer, SessionSettings, SessionSnapshot } from '@shared/session';
-import { ClaudeProvider } from '../../src/main/providers/claude';
-import { CodexProvider } from '../../src/main/providers/codex';
-import { SessionManager } from '../../src/main/sessions/manager';
-import type { UsageRecord } from '../../src/main/store';
+import type { ProviderId } from '@platform/shared/provider';
+import type { PendingRequest, RequestAnswer, SessionSettings, SessionSnapshot } from '@platform/shared/session';
+import { ClaudeProvider } from '@platform/main/providers/claude';
+import { CodexProvider } from '@platform/main/providers/codex';
+import { SessionManager } from '@tools/ia-desktop/main/sessions/manager';
+import type { UsageRecord } from '@tools/ia-desktop/main/store';
 
 // These tests may themselves run inside a Claude Code session.
 for (const key of Object.keys(process.env)) if (/^(CLAUDE|ANTHROPIC_BASE_URL|CODEX_COMPANION)/.test(key)) delete process.env[key];
