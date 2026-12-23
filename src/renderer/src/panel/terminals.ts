@@ -43,7 +43,11 @@ export function openTerminal(key: string, cwd: string, onError: (reason: unknown
     entry.id = id;
     if (!open.has(key)) void window.dueto.stopTerminal(id);
     else void window.dueto.resizeTerminal(id, terminal.cols, terminal.rows);
-  }, onError);
+  }, (reason: unknown) => {
+    // Opening the tab again tries once more.
+    closeTerminal(key);
+    onError(reason);
+  });
   return entry;
 }
 

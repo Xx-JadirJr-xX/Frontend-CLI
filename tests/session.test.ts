@@ -119,6 +119,22 @@ describe('SessionManager', () => {
     expect(session.send).toHaveBeenCalledTimes(2);
   });
 
+  it('aplica a permissão escolhida enquanto o CLI ainda iniciava, antes da mensagem', async () => {
+    const calls: string[] = [];
+    const { manager, provider, session } = setup({
+      updateSettings: vi.fn(async (changes) => void calls.push(`permissão ${changes.permission}`)),
+      send: vi.fn(async () => void calls.push('mensagem')),
+    });
+    let ready!: () => void;
+    provider.start.mockImplementationOnce(() => new Promise((resolve) => (ready = () => resolve(session))));
+    const { id } = await manager.openHistory({ ...past, settings: { ...past.settings, permission: 'edits' } });
+    const sending = manager.send(id, 'vai');
+    await manager.updateSettings(id, { permission: 'ask' });
+    ready();
+    await sending;
+    expect(calls).toEqual(['permissão ask', 'mensagem']);
+  });
+
   it('retoma depois que o processo caiu', async () => {
     const { create, manager, provider, emit } = setup();
     const { id } = await create();

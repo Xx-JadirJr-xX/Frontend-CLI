@@ -23,7 +23,7 @@ export const terminalSize = z.number().int().min(1).max(1000);
 
 export const historyEntry = z.object({ provider, nativeId: id, title: z.string().max(100_000), updatedAt: z.number() });
 
-export const changedFile = z.object({ path: path.min(1), from: path.nullable(), untracked: z.boolean() });
+export const changedFile = z.object({ path: path.min(1), from: path.nullable(), untracked: z.boolean(), kind: z.enum(['add', 'update', 'delete', 'rename', 'conflict']) });
 
 export const answer = z.discriminatedUnion('kind', [
   z.object({

@@ -97,10 +97,13 @@ function Stat({ added, removed }: { added: number; removed: number }) {
   );
 }
 
+const sameLine = (a: DiffLine, b: DiffLine) => a.kind === b.kind && a.number === b.number && a.text === b.text;
+
 function FileChanges({ cwd, file, version, sessionId }: { cwd: string; file: ChangedFile; version: number; sessionId: string }) {
   const [lines, setLines] = useState<DiffLine[] | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [commenting, setCommenting] = useState<number | null>(null);
+  // The line itself, not its position: the diff can change while the user is typing.
+  const [commenting, setCommenting] = useState<DiffLine | null>(null);
   const [comment, setComment] = useState('');
   const setDraft = useApp((state) => state.setDraft);
 
@@ -126,8 +129,14 @@ function FileChanges({ cwd, file, version, sessionId }: { cwd: string; file: Cha
   if (error) return <p className="error panel-note">{error}</p>;
   if (!lines) return null;
   if (lines.length === 0) return <p className="panel-note">Sem linhas para mostrar.</p>;
+  const target = commenting ? lines.findIndex((line) => sameLine(line, commenting)) : -1;
   return (
     <div className="review" role="group" aria-label={`Alterações de ${file.path}`}>
+      {commenting && target < 0 && (
+        <p className="panel-note" role="status">
+          A linha que você comentava mudou. Escolha a linha de novo; o texto foi mantido.
+        </p>
+      )}
       {lines.map((line, index) =>
         line.kind === 'hunk' ? (
           // The first marker only helps when it names the surrounding function.
@@ -136,11 +145,11 @@ function FileChanges({ cwd, file, version, sessionId }: { cwd: string; file: Cha
           </div>
         ) : (
           <div key={index} className="review-line" data-line={line.kind}>
-            <button aria-label={`Comentar a linha ${line.number}`} onClick={() => setCommenting(commenting === index ? null : index)}>
+            <button aria-label={`Comentar a linha ${line.number}`} onClick={() => setCommenting(target === index ? null : line)}>
               {line.number}
             </button>
             <code>{line.text || ' '}</code>
-            {commenting === index && (
+            {target === index && (
               <form
                 onSubmit={(event) => {
                   event.preventDefault();

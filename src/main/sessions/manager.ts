@@ -41,6 +41,10 @@ interface Entry {
   timer: NodeJS.Timeout | null;
 }
 
+function changedSettings(from: SessionSettings, to: SessionSettings): Partial<SessionSettings> {
+  return Object.fromEntries(Object.entries(to).filter(([key, value]) => from[key as keyof SessionSettings] !== value));
+}
+
 const FLUSH_MS = 40;
 
 export function titleFrom(prompt: string): string {
@@ -144,14 +148,32 @@ export class SessionManager {
   /** The running agent, started or resumed when there is none. */
   private async connect(entry: Entry): Promise<AgentSession> {
     if (entry.agent) return entry.agent;
+    entry.starting ??= this.start(entry).finally(() => (entry.starting = null));
+    return entry.starting;
+  }
+
+  private async start(entry: Entry): Promise<AgentSession> {
     const { provider, cwd, settings, nativeId } = entry.snapshot;
-    entry.starting ??= this.options.providers[provider]
-      .start({ cwd, settings, ...(nativeId && { resume: nativeId }), emit: (event) => this.emit(entry, event) })
-      .finally(() => (entry.starting = null));
-    const agent = await entry.starting;
-    if (this.entries.get(entry.snapshot.id) !== entry) {
+    const agent = await this.options.providers[provider].start({
+      cwd,
+      settings,
+      ...(nativeId && { resume: nativeId }),
+      emit: (event) => this.emit(entry, event),
+    });
+    try {
+      // The user may have changed something while the CLI was starting. What the screen shows
+      // has to be in force before the first message, above all the permission.
+      for (let applied = settings; applied !== entry.snapshot.settings; ) {
+        const wanted = entry.snapshot.settings;
+        await agent.updateSettings(changedSettings(applied, wanted));
+        applied = wanted;
+        // `updateSettings` reports back with an equal copy, which needs no further round.
+        if (Object.keys(changedSettings(applied, entry.snapshot.settings)).length === 0) break;
+      }
+      if (this.entries.get(entry.snapshot.id) !== entry) throw new Error('A conversa foi fechada antes de começar.');
+    } catch (error) {
       await agent.close();
-      throw new Error('A conversa foi fechada antes de começar.');
+      throw error;
     }
     entry.agent = agent;
     return agent;

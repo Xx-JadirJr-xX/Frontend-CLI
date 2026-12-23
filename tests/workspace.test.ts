@@ -71,9 +71,34 @@ describe('alterações do Git', () => {
     expect(await fileDiff(join(dir, 'sub'), files[0]!)).toContain('+a');
   });
 
+  it('trata colchetes como parte do nome', async () => {
+    run('init', '-q');
+    for (const name of ['a[1].txt', 'a1.txt']) write(name, 'x\n');
+    run('add', '-A');
+    run('commit', '-qm', 'x');
+    write('a[1].txt', 'certo\n');
+    write('a1.txt', 'errado\n');
+    const { files } = await changes(dir);
+    const diff = await fileDiff(dir, files.find(({ path }) => path === 'a[1].txt')!);
+    expect(diff).toContain('+certo');
+    expect(diff).not.toContain('errado');
+  });
+
+  it('mostra uma única alteração quando o arquivo foi removido do índice e recriado', async () => {
+    run('init', '-q');
+    write('a.txt', 'um\ndois\n');
+    run('add', '-A');
+    run('commit', '-qm', 'x');
+    run('rm', '-q', '--cached', 'a.txt');
+    write('a.txt', 'um\ntrês\n');
+    const { files } = await changes(dir);
+    expect(files).toEqual([{ path: 'a.txt', from: null, kind: 'update', untracked: true, added: 1, removed: 1 }]);
+    expect(parseDiff(await fileDiff(dir, files[0]!)).map(({ kind }) => kind)).toEqual(['hunk', 'same', 'del', 'add']);
+  });
+
   it('não lê arquivos de fora do repositório', async () => {
     run('init', '-q');
-    await expect(fileDiff(dir, { path: '../../segredo.txt', from: null, untracked: true })).rejects.toThrow();
+    await expect(fileDiff(dir, { path: '../../segredo.txt', from: null, untracked: true, kind: 'add' })).rejects.toThrow();
   });
 });
 
@@ -141,6 +166,8 @@ describe('banco de dados', () => {
       INSERT INTO usage VALUES ('codex', 'a', 'C:\\p', NULL, 10, 5, 1, NULL, 1); PRAGMA user_version = 1;`);
     old.close();
     const store = new Store(file);
+    // Projects used before the list existed are on it.
+    expect(store.listProjects()).toEqual(['C:\\p']);
     const usage = { input: 30, cached: 0, output: 3, contextUsed: null, contextWindow: null, costUsd: 0.5 };
     // The second report of a conversation replaces the first.
     for (const input of [20, 30]) store.recordUsage({ provider: 'claude', nativeId: 'b', cwd: 'C:\\p', model: null, usage: { ...usage, input } });
@@ -150,7 +177,7 @@ describe('banco de dados', () => {
     ]);
     store.touchProject('C:\\P');
     store.touchProject('c:\\p');
-    expect(store.listProjects()).toEqual(['C:\\P']);
+    expect(store.listProjects()).toEqual(['C:\\p']);
     store.close();
   });
 });

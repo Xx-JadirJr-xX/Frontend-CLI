@@ -18,7 +18,8 @@ const MIGRATIONS = [
      updated_at INTEGER NOT NULL,
      PRIMARY KEY (provider, native_id)
    );`,
-  `CREATE TABLE projects (path TEXT PRIMARY KEY COLLATE NOCASE, opened_at INTEGER NOT NULL);`,
+  `CREATE TABLE projects (path TEXT PRIMARY KEY COLLATE NOCASE, opened_at INTEGER NOT NULL);
+   INSERT OR IGNORE INTO projects SELECT cwd, MAX(updated_at) FROM usage GROUP BY cwd COLLATE NOCASE;`,
 ];
 
 export interface UsageRecord {

@@ -29,6 +29,7 @@ interface AppState {
 /** Events of a conversation whose snapshot has not arrived yet. */
 const early = new Map<string, SessionMessage[]>();
 const closed = new Set<string>();
+let latestLoad = 0;
 
 function catchUp(snapshot: SessionSnapshot): SessionSnapshot {
   const missed = early.get(snapshot.id) ?? [];
@@ -68,7 +69,10 @@ export const useApp = create<AppState>()((set, get) => ({
     set({ sessions: { ...get().sessions, [current.id]: current }, view: { screen: 'session', id: current.id } });
   },
   async loadProjects() {
-    set({ projects: await window.dueto.listProjects() });
+    const load = ++latestLoad;
+    const projects = await window.dueto.listProjects();
+    // An older request can finish last, with projects that have changed since.
+    if (load === latestLoad) set({ projects });
   },
   async removeProject(path) {
     await window.dueto.removeProject(path);

@@ -32,10 +32,18 @@ try {
   await page.keyboard.press('Enter');
   await page.getByText('Você disse: Oi').waitFor();
 
-  // The diff, and a comment on one of its lines.
+  // The diff, and a comment on one of its lines, which moves while the comment is being written.
   await page.getByRole('button', { name: /frete\.ts/ }).click();
   await page.getByRole('button', { name: 'Comentar a linha 2' }).last().click();
   await page.getByLabel('Comentário').fill('use uma constante');
+  const source = readFileSync(join(project, 'frete.ts'), 'utf8');
+  writeFileSync(join(project, 'frete.ts'), `// nova linha\n${source}`);
+  await page.getByRole('button', { name: 'Atualizar alterações' }).click();
+  await page.getByText('A linha que você comentava mudou').waitFor();
+  writeFileSync(join(project, 'frete.ts'), source);
+  await page.getByRole('button', { name: 'Atualizar alterações' }).click();
+  assert.equal(await page.getByLabel('Comentário').inputValue(), 'use uma constante');
+  await page.getByLabel('Comentário').focus();
   await page.keyboard.press('Enter');
   assert.equal(await page.getByLabel('Mensagem').inputValue(), 'Em frete.ts, linha 2 (`return peso * 3;`): use uma constante');
   await page.screenshot({ path: join(shots, 'panel-changes.png') });

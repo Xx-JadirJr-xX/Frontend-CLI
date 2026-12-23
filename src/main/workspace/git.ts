@@ -6,8 +6,8 @@ import type { ChangedFile, ChangeKind, WorkspaceChanges } from '@shared/workspac
 
 const MAX_DIFF = 2_000_000;
 
-/** Repository settings that would run other programs are switched off for the app's own reads. */
-const SAFE = ['-c', 'core.fsmonitor=false', '-c', 'core.quotepath=false', '-c', 'color.ui=false'];
+/** Paths are names, not patterns: `a[1].txt` is one file. Repository settings that would run other programs are switched off for the app's own reads. */
+const SAFE = ['--literal-pathspecs', '-c', 'core.fsmonitor=false', '-c', 'core.quotepath=false', '-c', 'color.ui=false'];
 
 export class GitError extends Error {}
 
@@ -90,15 +90,33 @@ export async function changes(cwd: string): Promise<WorkspaceChanges> {
     git(root, ['status', '--porcelain=v2', '-z', '--branch', '--untracked-files=all']),
     baseline(root).then((base) => git(root, ['diff', '--numstat', '-z', '--no-ext-diff', '--no-textconv', '-M', base])),
   ]);
-  const { branch, files } = parseStatus(status);
+  const { branch, files: entries } = parseStatus(status);
   const counts = parseNumstat(numstat);
+  // A file removed from the index and written again is listed twice, as deleted and as new.
+  const recreated = new Set(entries.filter(({ untracked }) => untracked).map(({ path }) => path));
+  const replaced = new Set(entries.filter(({ kind, path }) => kind === 'delete' && recreated.has(path)).map(({ path }) => path));
+  const files = entries
+    .filter(({ kind, path }) => !(kind === 'delete' && replaced.has(path)))
+    .map((file) => (replaced.has(file.path) ? { ...file, kind: 'update' as const } : file));
   return {
     root,
     branch,
     files: await Promise.all(
-      files.map(async (file) => ({ ...file, ...(file.untracked ? await countNewFile(join(root, file.path)) : (counts.get(file.path) ?? { added: 0, removed: 0 })) })),
+      files.map(async (file) => ({ ...file, ...(file.untracked ? await countUntracked(root, file) : (counts.get(file.path) ?? { added: 0, removed: 0 })) })),
     ),
   };
+}
+
+type UntrackedFile = Pick<ChangedFile, 'path' | 'kind'>;
+
+/** Compares the file on disk with the committed one, going around the index that no longer has it. */
+const againstCommit = async (root: string, path: string, ...options: string[]) =>
+  git(root, ['diff', '--no-ext-diff', '--no-textconv', ...options, `${await baseline(root)}:${path}`, `./${path}`]);
+
+async function countUntracked(root: string, { path, kind }: UntrackedFile) {
+  if (kind !== 'update') return countNewFile(join(root, path));
+  const [added, removed] = (await againstCommit(root, path, '--numstat')).split('\t');
+  return added === undefined || removed === undefined || added === '-' ? { added: null, removed: null } : { added: Number(added), removed: Number(removed) };
 }
 
 async function countNewFile(path: string): Promise<{ added: number | null; removed: number | null }> {
@@ -113,15 +131,18 @@ async function countNewFile(path: string): Promise<{ added: number | null; remov
   }
 }
 
-export async function fileDiff(cwd: string, file: Pick<ChangedFile, 'path' | 'from' | 'untracked'>): Promise<string> {
+export async function fileDiff(cwd: string, file: Pick<ChangedFile, 'path' | 'from' | 'untracked' | 'kind'>): Promise<string> {
   const root = await repositoryRoot(cwd);
   if (!root) return '';
   // Tracked paths come from Git's index; a new file is read from disk, so its place is checked.
   if (file.untracked) await insideProject(root, file.path);
   const options = ['--no-ext-diff', '--no-textconv', '-M'];
-  const diff = file.untracked
-    ? // `--no-index` exits with 1 when the files differ, which is always the case here.
-      await git(root, ['diff', '--no-index', ...options, '--', '/dev/null', file.path], { allowExit: [1] })
-    : await git(root, ['diff', ...options, await baseline(root), '--', ...(file.from ? [file.from] : []), file.path]);
+  const compare = async () => {
+    if (!file.untracked) return git(root, ['diff', ...options, await baseline(root), '--', ...(file.from ? [file.from] : []), file.path]);
+    if (file.kind === 'update') return againstCommit(root, file.path);
+    // `--no-index` exits with 1 when the files differ, which is always the case here.
+    return git(root, ['diff', '--no-index', ...options, '--', '/dev/null', file.path], { allowExit: [1] });
+  };
+  const diff = await compare();
   return diff.length > MAX_DIFF ? `${diff.slice(0, MAX_DIFF)}\n[diff cortado: arquivo muito grande]` : diff;
 }
