@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { addStep, MAX_STEPS, MAX_STEPS_LENGTH, type Step } from '@tool/shared/drawing';
 import { INK, paletteOf, replaceColor, toHex, UNSAID, usesInk } from '@tool/shared/svg/colors';
 import { composeIcon, fit, sized, takeTitle } from '@tool/shared/svg/compose';
-import { readSvg } from '@tool/shared/svg/read';
+import { readSvg, type SvgElement } from '@tool/shared/svg/read';
 import { setEnds, setStrokeWidth, strokeOf } from '@tool/shared/svg/stroke';
 import { writeSvg } from '@tool/shared/svg/write';
 
@@ -48,18 +48,28 @@ describe('cores', () => {
 });
 
 describe('linhas', () => {
+  const widths = (root: SvgElement) => [...writeSvg(root).matchAll(/stroke-width="([^"]+)"/g)].map(([, width]) => width);
   it('mudam na mesma proporção', () => {
     const root = read('<path stroke-width="2" d="M0 0"/><path stroke-width="2px" d="M0 0"/><path stroke-width="1" d="M0 0"/>', 'stroke="red"');
     expect(strokeOf(root)).toEqual({ width: 2, ends: 'straight' });
-    const thick = setStrokeWidth(root, 3);
-    expect([...writeSvg(thick).matchAll(/stroke-width="([^"]+)"/g)].map(([, width]) => width)).toEqual(['1.5', '3', '3', '1.5']);
+    expect(widths(setStrokeWidth(root, 3))).toEqual(['3', '3', '1.5']);
+  });
+
+  it('contam pelo que é desenhado, com o que vem dos grupos', () => {
+    // The thin width is written twice and drawn once.
+    const root = read('<g stroke-width="4"><path d="M0 0"/><path d="M0 0"/></g><g stroke-width="1"><path stroke-width="1" d="M0 0"/></g><path stroke="none" stroke-width="9" d="M0 0"/>', 'stroke="red"');
+    expect(strokeOf(root)?.width).toBe(4);
+    const only = read('<rect width="2" height="2"/><path stroke="blue" stroke-width="2" d="M0 0"/>');
+    expect(strokeOf(setStrokeWidth(only, 3))?.width).toBe(3);
+    expect(widths(setStrokeWidth(only, 3))).toEqual(['3']);
   });
 
   it('sem espessura escrita valem 1, e sem linhas não há o que mudar', () => {
-    const root = read('<path stroke="red" d="M0 0"/>');
+    const root = read('<path stroke="red" d="M0 0"/><path stroke="red" d="M1 1"/><path stroke="red" stroke-width="3" d="M0 0"/>');
     expect(strokeOf(root)?.width).toBe(1);
-    expect(strokeOf(setStrokeWidth(root, 2.5))?.width).toBe(2.5);
+    expect(widths(setStrokeWidth(root, 2.5))).toEqual(['2.5', '7.5']);
     expect(strokeOf(read('<path stroke="none" d="M0 0"/>'))).toBeNull();
+    expect(strokeOf(read('<path d="M0 0"/>', 'stroke-width="2"'))).toBeNull();
   });
 
   it('trocam as pontas de todas', () => {
