@@ -27,10 +27,16 @@ window.app.onEvent((event) => {
   }
 });
 
+const codeSize = () => parseInt(getComputedStyle(document.documentElement).getPropertyValue('--code-size')) || 13;
+
 export function openTerminal(key: string, cwd: string, onError: (reason: unknown) => void): OpenTerminal {
   const existing = open.get(key);
-  if (existing) return existing;
-  const terminal = new Terminal({ fontFamily: "'Cascadia Code', Consolas, monospace", fontSize: 13, theme: THEME });
+  if (existing) {
+    // The size may have changed in the settings since it was opened.
+    existing.terminal.options.fontSize = codeSize();
+    return existing;
+  }
+  const terminal = new Terminal({ fontFamily: "'Cascadia Code', Consolas, monospace", fontSize: codeSize(), theme: THEME });
   const fit = new FitAddon();
   terminal.loadAddon(fit);
   const element = document.createElement('div');

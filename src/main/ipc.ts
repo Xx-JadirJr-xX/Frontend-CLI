@@ -9,6 +9,7 @@ import { gitApi } from './git-api';
 import type { AgentProvider } from './providers/types';
 import type { RepositoryGuard } from './sessions/guard';
 import type { SessionManager } from './sessions/manager';
+import { settingsChange, type SettingsFile } from './settings';
 import type { Store } from './store';
 import { listDirectory, readProjectFile } from './workspace/files';
 import { changes, fileDiff } from './workspace/git';
@@ -24,6 +25,7 @@ export interface IpcContext {
   limits: Map<ProviderId, Map<string, UsageLimit>>;
   terminals: Terminals;
   guard: RepositoryGuard;
+  settings: SettingsFile;
   /** Where the copies of projects are kept. */
   worktreeHome: string;
 }
@@ -131,7 +133,9 @@ export function registerIpc(context: IpcContext): void {
     answerRequest: async (id, requestId, answer) =>
       sessions.answer(valid.id.parse(id), valid.id.parse(requestId), valid.answer.parse(answer)),
     interruptSession: async (id) => sessions.interrupt(valid.id.parse(id)),
-    updateSettings: async (id, changes) => sessions.updateSettings(valid.id.parse(id), valid.settings.partial().parse(changes)),
+    getSettings: async () => context.settings.get(),
+    updateSettings: async (changes) => context.settings.update(settingsChange.parse(changes)),
+    updateSession: async (id, changes) => sessions.updateSettings(valid.id.parse(id), valid.settings.partial().parse(changes)),
     closeSession: async (id) => sessions.close(valid.id.parse(id)),
     listProjects: () =>
       Promise.all(

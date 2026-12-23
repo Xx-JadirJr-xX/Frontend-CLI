@@ -1,7 +1,7 @@
 import { FolderOpen } from 'lucide-react';
 import { useEffect, useState, type FormEvent } from 'react';
 import { PROVIDER_IDS, PROVIDERS, isReady, type EnvStatus, type ProviderId } from '@shared/provider';
-import { PERMISSIONS, sessionStatus } from '@shared/session';
+import { PERMISSIONS, sessionStatus, type SessionSettings } from '@shared/session';
 import { loadChoices, saveChoices, type Choices } from './choices';
 import { SettingsFields } from './session/SettingsFields';
 import { useModels } from './session/useModels';
@@ -22,7 +22,10 @@ export function NewSessionScreen({ statuses }: { statuses: Partial<Record<Provid
   // If the remembered provider cannot run, offer the one that can.
   const ready = (id: ProviderId) => isReady(statuses[id]);
   const provider = statuses[choices.provider] && !ready(choices.provider) ? (PROVIDER_IDS.find(ready) ?? choices.provider) : choices.provider;
-  const settings = choices.settings[provider];
+  const defaults = useApp((state) => state.settings.defaults[provider]);
+  /** What was changed for this conversation only. */
+  const [changes, setChanges] = useState<Partial<Record<ProviderId, Partial<SessionSettings>>>>({});
+  const settings = { ...defaults, ...changes[provider] };
   const models = useModels(provider, ready(provider));
   // Starting before the check is over could ignore the user's wish for a separate copy.
   const checkingFolder = choices.isolate && canIsolate === null;
@@ -116,7 +119,7 @@ export function NewSessionScreen({ statuses }: { statuses: Partial<Record<Provid
         <SettingsFields
           settings={settings}
           models={models}
-          onChange={(changes) => update({ settings: { ...choices.settings, [provider]: { ...settings, ...changes } } })}
+          onChange={(change) => setChanges({ ...changes, [provider]: { ...changes[provider], ...change } })}
         />
         <p className="hint">{PERMISSIONS[settings.permission].description}.</p>
         {canIsolate && (

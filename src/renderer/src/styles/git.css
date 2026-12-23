@@ -268,7 +268,7 @@
 .line-number {
   padding-right: 10px;
   color: var(--muted);
-  font: 12px/1.75 var(--mono);
+  font: calc(var(--code-size, 13px) - 1px) / 1.75 var(--mono);
   text-align: right;
 }
 

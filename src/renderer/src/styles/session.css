@@ -265,7 +265,7 @@ div.tool {
   display: inline-flex;
   flex: none;
   gap: 6px;
-  font: 12px var(--mono);
+  font: calc(var(--code-size, 13px) - 1px) var(--mono);
 }
 
 .added {

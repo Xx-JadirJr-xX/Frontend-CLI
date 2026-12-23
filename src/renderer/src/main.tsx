@@ -8,6 +8,7 @@ import './styles/environment.css';
 import './styles/session.css';
 import './styles/panel.css';
 import './styles/git.css';
+import './styles/settings.css';
 
 // Until this is drawn, the page shows the splash that is part of index.html.
 void connect().finally(() =>

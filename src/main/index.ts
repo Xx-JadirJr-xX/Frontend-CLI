@@ -1,5 +1,5 @@
 import { join } from 'node:path';
-import { app, BrowserWindow, Notification, shell } from 'electron';
+import { app, BrowserWindow, nativeTheme, Notification, shell } from 'electron';
 import { EVENT_CHANNEL, type AppEvent } from '@shared/ipc';
 import type { ProviderId } from '@shared/provider';
 import type { SessionSnapshot, SessionStatus, UsageLimit } from '@shared/session';
@@ -9,6 +9,7 @@ import { ClaudeProvider } from './providers/claude';
 import { CodexProvider } from './providers/codex';
 import { RepositoryGuard } from './sessions/guard';
 import { SessionManager } from './sessions/manager';
+import { SettingsFile } from './settings';
 import { Store } from './store';
 import { isWebUrl } from './validation';
 import { followTheme, windowColors } from './window-colors';
@@ -38,7 +39,7 @@ function notify(session: SessionSnapshot, before: SessionStatus, after: SessionS
 }
 
 /** Builds the services behind the interface and returns how to shut them down. */
-function startServices(): () => Promise<void> {
+function startServices(settings: SettingsFile): () => Promise<void> {
   const store = new Store(join(app.getPath('userData'), 'ia-desktop.db'));
   const limits = new Map<ProviderId, Map<string, UsageLimit>>();
   const onLimit = (provider: ProviderId) => (limit: UsageLimit) => {
@@ -54,14 +55,16 @@ function startServices(): () => Promise<void> {
     providers,
     broadcast: (sessionId, seq, event) => broadcast({ type: 'session', sessionId, seq, event }),
     recordUsage: (record) => store.recordUsage(record),
-    onStatus: notify,
+    onStatus: (...change) => {
+      if (settings.get().notifications) notify(...change);
+    },
     beforeWork: (cwd) => guard.assertFree(cwd),
   });
   const terminals = new Terminals({
     data: (id, data) => broadcast({ type: 'terminal-data', id, data }),
     exit: (id) => broadcast({ type: 'terminal-exit', id }),
   });
-  registerIpc({ window: () => window, providers, sessions, store, limits, terminals, guard, worktreeHome: join(app.getPath('userData'), 'worktrees') });
+  registerIpc({ window: () => window, providers, sessions, store, limits, terminals, guard, settings, worktreeHome: join(app.getPath('userData'), 'worktrees') });
   return async () => {
     terminals.dispose();
     await sessions.dispose();
@@ -113,7 +116,13 @@ if (!app.requestSingleInstanceLock()) {
   // Windows needs this name to show notifications.
   app.setAppUserModelId('br.iadesktop.app');
   void app.whenReady().then(() => {
-    const stopServices = startServices();
+    const settings = new SettingsFile(join(app.getPath('userData'), 'settings.json'), (changed) => {
+      nativeTheme.themeSource = changed.theme;
+      broadcast({ type: 'settings', settings: changed });
+    });
+    // Before the window exists, so it never flashes in the other theme.
+    nativeTheme.themeSource = settings.get().theme;
+    const stopServices = startServices(settings);
     createWindow();
     followTheme(() => window);
     app.on('activate', () => {

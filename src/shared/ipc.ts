@@ -1,6 +1,7 @@
 import type { CommitDetails, CommitFile, ConflictText, GitCommit, GitOverview, GitState, Outcome } from './git';
 import type { EnvStatus, ProviderId } from './provider';
 import type { ChangedFile, DirectoryEntry, FileContent, HistoryEntry, Project, UsageRow, WorkspaceChanges } from './workspace';
+import type { AppSettings, SettingsChange } from './settings';
 import type { ModelOption, Origin, RequestAnswer, SessionEvent, SessionSettings, SessionSnapshot, UsageLimit } from './session';
 
 export interface NewSession {
@@ -58,6 +59,8 @@ export interface GitApi {
 
 /** Everything the interface can ask the main process to do. */
 export interface AppApi extends GitApi {
+  getSettings(): Promise<AppSettings>;
+  updateSettings(changes: SettingsChange): Promise<AppSettings>;
   checkEnvironment(provider: ProviderId): Promise<EnvStatus>;
   listModels(provider: ProviderId): Promise<ModelOption[]>;
   openExternal(url: string): Promise<void>;
@@ -68,7 +71,7 @@ export interface AppApi extends GitApi {
   sendMessage(sessionId: string, text: string): Promise<void>;
   answerRequest(sessionId: string, requestId: string, answer: RequestAnswer): Promise<void>;
   interruptSession(sessionId: string): Promise<void>;
-  updateSettings(sessionId: string, changes: Partial<SessionSettings>): Promise<void>;
+  updateSession(sessionId: string, changes: Partial<SessionSettings>): Promise<void>;
   closeSession(sessionId: string): Promise<void>;
   listLimits(): Promise<Partial<Record<ProviderId, UsageLimit[]>>>;
 
@@ -110,7 +113,9 @@ export const CHANNELS = {
   sendMessage: 'session:send',
   answerRequest: 'session:answer',
   interruptSession: 'session:interrupt',
-  updateSettings: 'session:settings',
+  updateSession: 'session:settings',
+  getSettings: 'settings:get',
+  updateSettings: 'settings:update',
   closeSession: 'session:close',
   listLimits: 'limits:list',
   listProjects: 'project:list',
@@ -163,6 +168,7 @@ export const CHANNELS = {
 
 export type AppEvent =
   | { type: 'session'; sessionId: string; seq: number; event: SessionEvent }
+  | { type: 'settings'; settings: AppSettings }
   | { type: 'limit'; provider: ProviderId; limit: UsageLimit }
   | { type: 'terminal-data'; id: string; data: string }
   | { type: 'terminal-exit'; id: string }

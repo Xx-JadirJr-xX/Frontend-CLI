@@ -3,7 +3,6 @@ import { useEffect, useId, useState } from 'react';
 import { parseConflicts, resolveParts, type ConflictChoice } from '@shared/conflict';
 import { sideNames, type ConflictFile, type ConflictText, type GitProgress } from '@shared/git';
 import { PROVIDER_IDS, PROVIDERS, isReady, type EnvStatus, type ProviderId } from '@shared/provider';
-import { loadChoices } from '../choices';
 import { useApp } from '../store';
 import { errorText } from '../ui/format';
 import { conflictPrompt } from './conflictPrompt';
@@ -50,7 +49,7 @@ function AskAgent({ git, progress, statuses }: Props) {
       await createSession({
         provider,
         cwd: git.cwd,
-        settings: { ...loadChoices().settings[provider], permission: 'edits' },
+        settings: { ...useApp.getState().settings.defaults[provider], permission: 'edits' },
         prompt: conflictPrompt(progress),
         isolate: false,
         origin: null,

@@ -26,6 +26,8 @@ export async function launchApp({ userData, env = {} } = {}) {
     // Without the GPU, other programs using it cannot slow the tests down.
     args: [root, '--disable-gpu', ...(userData ? [`--user-data-dir=${userData}`] : [])],
     env: cleanEnv(env),
+    // Playwright would otherwise force the light theme.
+    colorScheme: null,
   });
   const page = await app.firstWindow();
   const errors = [];

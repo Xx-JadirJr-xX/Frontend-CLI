@@ -2,7 +2,6 @@ import { ArrowRightLeft } from 'lucide-react';
 import { useState } from 'react';
 import { PROVIDERS, type ProviderId } from '@shared/provider';
 import type { SessionSnapshot } from '@shared/session';
-import { loadChoices } from '../choices';
 import { useApp } from '../store';
 import { errorText } from '../ui/format';
 import { handoffPrompt, lastAnswer, reviewReply, type HandoffKind } from './handoff';
@@ -22,7 +21,7 @@ export function HandoffMenu({ session, ready }: { session: SessionSnapshot; read
   const start = async (kind: HandoffKind) => {
     setBusy(true);
     setError(null);
-    const preferred = loadChoices().settings[target];
+    const preferred = useApp.getState().settings.defaults[target];
     try {
       await createSession({
         provider: target,

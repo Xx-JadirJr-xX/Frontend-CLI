@@ -63,7 +63,7 @@ export function Composer({ session }: { session: SessionSnapshot }) {
             settings={session.settings}
             models={models}
             disabled={lost}
-            onChange={(changes) => void attempt(() => window.app.updateSettings(id, changes))}
+            onChange={(changes) => void attempt(() => window.app.updateSession(id, changes))}
           />
           <div className="composer-actions">
             {running && (

@@ -3,16 +3,19 @@ import { closeTerminal } from './panel/terminals';
 import type { AppEvent, NewSession } from '@shared/ipc';
 import type { ProviderId } from '@shared/provider';
 import type { HistoryEntry, Project } from '@shared/workspace';
+import { DEFAULT_SETTINGS, type AppSettings, type SettingsChange } from '@shared/settings';
 import { applyEvent, type SessionSnapshot, type UsageLimit } from '@shared/session';
 
 type SessionMessage = Extract<AppEvent, { type: 'session' }>;
 
-export type View = { screen: 'new' } | { screen: 'git'; cwd: string } | { screen: 'environment' } | { screen: 'session'; id: string };
+export type View = { screen: 'new' } | { screen: 'git'; cwd: string } | { screen: 'environment' } | { screen: 'settings' } | { screen: 'session'; id: string };
 
 interface AppState {
   sessions: Record<string, SessionSnapshot>;
   limits: Partial<Record<ProviderId, UsageLimit[]>>;
   view: View;
+  settings: AppSettings;
+  updateSettings: (changes: SettingsChange) => Promise<void>;
   projects: Project[];
   /** Unsent text of each conversation, kept while the user looks at another one. */
   drafts: Record<string, string>;
@@ -47,6 +50,10 @@ export const useApp = create<AppState>()((set, get) => ({
   projects: [],
   drafts: {},
   view: { screen: 'new' },
+  settings: DEFAULT_SETTINGS,
+  async updateSettings(changes) {
+    set({ settings: await window.app.updateSettings(changes) });
+  },
   show: (view) => set({ view, message: null }),
   async createSession(session) {
     const snapshot = await window.app.createSession(session);
@@ -99,6 +106,7 @@ export const useApp = create<AppState>()((set, get) => ({
 
 function receive(message: AppEvent): void {
   const { sessions, limits } = useApp.getState();
+  if (message.type === 'settings') useApp.setState({ settings: message.settings });
   if (message.type === 'limit') {
     const others = (limits[message.provider] ?? []).filter(({ label }) => label !== message.limit.label);
     useApp.setState({ limits: { ...limits, [message.provider]: [...others, message.limit] } });
@@ -121,8 +129,9 @@ export async function connect(): Promise<void> {
   void useApp.getState().loadProjects();
   // Conversations may have been started in the terminal in the meantime.
   window.addEventListener('focus', () => void useApp.getState().loadProjects());
-  const [open, limits] = await Promise.all([window.app.listSessions(), window.app.listLimits()]);
+  const [open, limits, settings] = await Promise.all([window.app.listSessions(), window.app.listLimits(), window.app.getSettings()]);
   useApp.setState((state) => ({
+    settings,
     limits: { ...limits, ...state.limits },
     sessions: { ...Object.fromEntries(open.map((session) => [session.id, catchUp(session)])), ...state.sessions },
   }));

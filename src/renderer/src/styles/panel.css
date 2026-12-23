@@ -136,7 +136,7 @@ p.panel-note:not(.error) {
 .review-hunk {
   padding: 3px 12px 3px 60px;
   color: var(--muted);
-  font: 12px var(--mono);
+  font: calc(var(--code-size, 13px) - 1px) var(--mono);
 }
 
 .review-line {
@@ -159,7 +159,7 @@ p.panel-note:not(.error) {
   border: 0;
   background: none;
   color: var(--muted);
-  font: 12px var(--mono);
+  font: calc(var(--code-size, 13px) - 1px) var(--mono);
   text-align: right;
 }
 

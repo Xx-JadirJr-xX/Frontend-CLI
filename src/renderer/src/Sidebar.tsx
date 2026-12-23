@@ -1,4 +1,4 @@
-import { Folder, GitBranch, Plus, SlidersHorizontal, X } from 'lucide-react';
+import { Cable, Folder, GitBranch, Plus, Settings, X } from 'lucide-react';
 import { useState } from 'react';
 import { PROVIDER_IDS, PROVIDERS, isReady, type EnvStatus, type ProviderId } from '@shared/provider';
 import { sessionStatus, type SessionSnapshot, type SessionStatus } from '@shared/session';
@@ -59,8 +59,11 @@ export function Sidebar({ statuses }: { statuses: Partial<Record<ProviderId, Env
         ))}
       </div>
       <button className="sidebar-foot" aria-current={view.screen === 'environment'} onClick={() => show({ screen: 'environment' })}>
-        <SlidersHorizontal size={15} aria-hidden /> Ambiente
+        <Cable size={15} aria-hidden /> Ambiente
         {pending > 0 && <span className="badge">{pending === 1 ? '1 pendência' : `${pending} pendências`}</span>}
+      </button>
+      <button className="sidebar-foot" aria-current={view.screen === 'settings'} onClick={() => show({ screen: 'settings' })}>
+        <Settings size={15} aria-hidden /> Configurações
       </button>
     </nav>
   );
