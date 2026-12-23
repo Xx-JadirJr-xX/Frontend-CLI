@@ -46,7 +46,7 @@ describe('arquitetura', () => {
   });
 
   it('toda ferramenta pronta tem uma pasta', () => {
-    const folders = readdirSync(join(root, 'tools'));
-    expect(TOOL_IDS.filter((id) => TOOLS[id].status === 'ready')).toEqual(folders);
+    const ready: string[] = TOOL_IDS.filter((id) => TOOLS[id].status === 'ready');
+    expect(ready.sort()).toEqual(readdirSync(join(root, 'tools')).sort());
   });
 });

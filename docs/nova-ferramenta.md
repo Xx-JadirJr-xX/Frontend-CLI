@@ -33,7 +33,7 @@ A tela começa por `ToolFrame`, que traz a barra de título, a paleta e os atalh
 </ToolFrame>
 ```
 
-- A tela é desmontada quando o usuário vai para outra ferramenta. O que não pode se perder fica em um store do zustand, fora dos componentes.
+- Quando o usuário vai para outra ferramenta, a tela fica escondida, não é desmontada. O que ele escreveu continua lá, mas os efeitos (`useEffect`) são desligados e voltam quando ela reaparece. O que precisa continuar enquanto isso vai para `start` ou para um store.
 - `start` roda uma vez, ao abrir o programa, para o que continua com a ferramenta fechada.
 - `useActivity` diz à tela inicial o que está acontecendo, como "2 comparações em andamento".
 - Avisos usam `tell` e `attempt`, de `@platform/renderer/notices`. Arquivos não salvos usam `reportUnsaved`.

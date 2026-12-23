@@ -70,6 +70,14 @@ try {
   errors.length = 0;
   console.log('ok site isolado, e o disco também');
 
+  // Going to the start screen and back does not load the site again.
+  await inside('window.visita = 1');
+  await page.keyboard.press('Control+Shift+H');
+  await page.getByRole('button', { name: 'Abrir IA Desktop' }).click();
+  await page.getByRole('button', { name: 'Anexar print' }).waitFor();
+  assert.equal(await inside('window.visita'), 1);
+  console.log('ok site continua ao voltar do início');
+
   await page.getByRole('button', { name: 'Anexar print' }).click();
   await page.locator('.composer .attachments img').waitFor();
   await page.getByRole('button', { name: 'Citar 1 erro' }).click();

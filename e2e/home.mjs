@@ -51,6 +51,21 @@ try {
   assert.equal(await page.getByLabel('Mensagem', { exact: true }).inputValue(), 'ainda escrevendo');
   await page.getByText('Você disse: Oi').waitFor();
   await page.screenshot({ path: join(shots, 'tool.png') });
+
+  // A form half filled in is still there, and coming back shows the tools whatever was open before.
+  await page.getByRole('button', { name: 'Extensões' }).click();
+  await page.getByRole('button', { name: 'Adicionar servidor' }).click();
+  await page.getByLabel('Nome do servidor').fill('pela metade');
+  await page.getByRole('button', { name: 'Início', exact: true }).click();
+  await page.keyboard.press('Control+,');
+  await page.getByRole('navigation').locator('[aria-current=true]', { hasText: 'Configurações' }).waitFor();
+  await page.keyboard.press('Control+Shift+P');
+  await page.keyboard.type('ia desktop');
+  await page.keyboard.press('Enter');
+  assert.equal(await page.getByLabel('Nome do servidor').inputValue(), 'pela metade');
+  await page.keyboard.press('Control+Shift+H');
+  await page.getByRole('heading', { name: 'Ferramentas', level: 1 }).waitFor();
+  await page.getByRole('button', { name: 'Abrir IA Desktop' }).click();
   assert.deepEqual(first.errors, []);
   console.log('ok ir e voltar de uma ferramenta');
 } catch (error) {

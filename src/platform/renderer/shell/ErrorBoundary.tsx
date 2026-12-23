@@ -19,7 +19,14 @@ export class ErrorBoundary extends Component<{ children: ReactNode; onLeave?: ()
           Tentar de novo
         </button>
         {this.props.onLeave && (
-          <button className="button" onClick={this.props.onLeave}>
+          <button
+            className="button"
+            onClick={() => {
+              this.props.onLeave?.();
+              // Coming back is another try.
+              this.setState({ error: null });
+            }}
+          >
             Ir para o início
           </button>
         )}
