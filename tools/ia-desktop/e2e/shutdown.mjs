@@ -34,14 +34,18 @@ async function run([name, clis]) {
   const processes = async () =>
     Number(await powershell(`@(Get-CimInstance Win32_Process -Filter "Name='node.exe'" | Where-Object { $_.CommandLine -like '*${profile}*' }).Count`));
 
-  const child = spawn(electronPath, [join(root, 'workstation'), '--tool=ia-desktop', '--disable-gpu', `--workstation-root=${data}`], { env: cleanEnv(env), stdio: 'ignore' });
+  const child = spawn(electronPath, [join(root, 'tools', 'ia-desktop'), '--disable-gpu', `--workstation-root=${data}`], { env: cleanEnv(env), stdio: 'ignore' });
   let left = 0;
   const exited = new Promise((resolve) => child.on('exit', () => resolve((left = Date.now()))));
   try {
     if (clis.codex) await until('o Codex iniciar', async () => (await processes()) >= 1);
     // Has no effect until the window is on screen, so it is repeated until the app leaves.
     const close = () => powershell(`Get-Process -Id ${child.pid} -ErrorAction SilentlyContinue | ForEach-Object { $_.CloseMainWindow() }`);
-    await until('a janela fechar', async () => (await close().catch(() => '')) === 'True' || child.exitCode !== null);
+    await until('a janela fechar', async () => {
+      if ((await close().catch(() => '')) === 'True') return true;
+      assert.equal(child.exitCode, null, `${name}: o app saiu antes de ser fechado`);
+      return false;
+    });
     // The app itself is done in milliseconds. On a busy machine Electron can take long to unload.
     const asked = Date.now();
     assert.ok(await Promise.race([exited, sleep(45_000, false)]), `${name}: o app não encerrou`);

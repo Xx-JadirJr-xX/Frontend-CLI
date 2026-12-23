@@ -89,8 +89,13 @@ try {
   await message.pressSequentially('/rev');
   await page.getByRole('option', { name: '/revisar-pr' }).waitFor();
   assert.equal(await page.getByRole('option').filter({ hasText: 'desligada' }).count(), 0);
+  // A slow machine takes long to draw. What is typed meanwhile still goes after the command.
+  await page.evaluate(() => {
+    const draw = window.requestAnimationFrame.bind(window);
+    window.requestAnimationFrame = (then) => Number(setTimeout(() => ((window.requestAnimationFrame = draw), draw(then)), 40));
+  });
   await page.keyboard.press('Tab');
-  await message.pressSequentially('42');
+  await message.pressSequentially('42', { delay: 80 });
   await page.keyboard.press('Enter');
   await page.getByText('Você disse: skill revisar-pr: $revisar-pr 42').waitFor();
   await say('/compact');
