@@ -43,6 +43,22 @@ interface Skill {
   path: string;
 }
 
+/** What brings tools that do not need the computer the conversation runs in. */
+const TOOL_FEATURES = ['shell_tool', 'unified_exec', 'view_image', 'apps', 'plugins', 'multi_agent', 'image_generation', 'browser_use', 'computer_use', 'in_app_browser', 'tool_suggest', 'hooks'];
+
+/** A conversation with no access to the computer, to sites, or to the servers in the user's configuration. */
+async function withoutTools(rpc: CodexRpc, cwd: string): Promise<Params> {
+  const { config } = await rpc.request<{ config: { mcp_servers?: Record<string, unknown> | null } }>('config/read', { cwd });
+  return {
+    environments: [],
+    config: {
+      web_search: 'disabled',
+      ...Object.fromEntries(TOOL_FEATURES.map((name) => [`features.${name}`, false])),
+      ...Object.fromEntries(Object.keys(config.mcp_servers ?? {}).map((name) => [`mcp_servers.${name}.enabled`, false])),
+    },
+  };
+}
+
 async function listSkills(rpc: CodexRpc, cwd: string): Promise<Skill[]> {
   const { data } = await rpc.request<{ data: { skills: (Skill & { enabled: boolean; shortDescription?: string })[] }[] }>('skills/list', { cwds: [cwd] });
   return data
@@ -287,6 +303,7 @@ export class CodexProvider implements AgentProvider {
       approvalPolicy,
       sandbox,
       ...(options.settings.model && { model: options.settings.model }),
+      ...(options.tools === false && (await withoutTools(rpc, options.cwd))),
     };
     const [{ thread, model }, defaultModel] = await Promise.all([
       rpc.request<{ thread: { id: string }; model: string }>(

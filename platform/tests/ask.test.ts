@@ -28,7 +28,10 @@ describe('uma pergunta', () => {
     expect(seen).toEqual(['Azul', 'Azul claro']);
     // Only reads, unless it is told otherwise.
     expect(options().settings).toEqual({ model: 'm', effort: null, permission: 'plan' });
+    expect(options()).not.toHaveProperty('tools');
     expect(session.close).toHaveBeenCalled();
+    await ask(provider, { cwd: '.', prompt: 'x', tools: false });
+    expect(options().tools).toBe(false);
   });
 
   it('recusa o que a IA pedir no caminho', async () => {
