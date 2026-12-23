@@ -84,6 +84,16 @@
   color: var(--provider);
 }
 
+.palette-path {
+  flex: none;
+  max-width: 55%;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .palette-note {
   padding: 6px 16px;
   border-top: 1px solid var(--line);

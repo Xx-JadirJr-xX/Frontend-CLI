@@ -91,3 +91,21 @@ export interface Worktree {
   /** The folder the user chose. */
   project: string;
 }
+
+export interface TextSearch {
+  query: string;
+  regex: boolean;
+  matchCase: boolean;
+}
+
+export interface TextMatch {
+  path: string;
+  line: number;
+  text: string;
+}
+
+export interface TextSearchResult {
+  matches: TextMatch[];
+  /** There were too many to show. */
+  more: boolean;
+}

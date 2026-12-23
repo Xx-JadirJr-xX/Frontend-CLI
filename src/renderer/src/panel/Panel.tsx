@@ -3,6 +3,7 @@ import type { SessionSnapshot } from '@shared/session';
 import { PANEL_TABS, useLayout, type PanelTab } from '../shell/layout';
 import { ChangesTab } from './ChangesTab';
 import { FilesTab } from './FilesTab';
+import { SearchTab } from './SearchTab';
 import { TerminalTab } from './TerminalTab';
 import { UsageTab } from './UsageTab';
 
@@ -38,6 +39,7 @@ export function Panel({ session }: { session: SessionSnapshot }) {
       <div className="panel-body" id="panel-body" role="tabpanel" aria-labelledby={`tab-${tab}`}>
         {tab === 'changes' && <ChangesTab session={session} />}
         {tab === 'files' && <FilesTab session={session} />}
+        {tab === 'search' && <SearchTab session={session} />}
         {tab === 'terminal' && <TerminalTab sessionId={session.id} cwd={session.cwd} />}
         {tab === 'usage' && <UsageTab session={session} />}
       </div>

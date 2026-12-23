@@ -16,6 +16,7 @@ import type { Store } from './store';
 import { FileIndex } from './workspace/file-index';
 import { listDirectory, readProjectFile, writeProjectFile } from './workspace/files';
 import { changes, fileDiff, summary } from './workspace/git';
+import { searchText } from './workspace/text-search';
 import type { Terminals } from './workspace/terminals';
 import { assertRemovable, canIsolate, commitAll, countPendingCommits, createWorktree, listIgnored, mergeWorktree, removeWorktree } from './workspace/worktrees';
 import * as valid from './validation';
@@ -240,6 +241,7 @@ export function registerIpc(context: IpcContext): void {
     getFileDiff: async (cwd, file) => fileDiff(trusted(cwd), valid.changedFile.parse(file)),
     searchFiles: async (cwd, query, limit, committedOnly) =>
       fileIndex.search(trusted(cwd), valid.note.parse(query), valid.resultLimit.parse(limit), committedOnly === true),
+    searchText: async (cwd, search) => searchText(trusted(cwd), valid.textSearch.parse(search)),
     listDirectory: async (cwd, path) => listDirectory(trusted(cwd), valid.path.parse(path)),
     readFile: async (cwd, path) => readProjectFile(trusted(cwd), valid.path.parse(path)),
     writeFile: async (cwd, path, original, content) =>

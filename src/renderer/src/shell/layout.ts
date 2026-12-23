@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 
 /** What is open around the conversation. Shared because the title bar, shortcuts and menus all change it. */
-export const PANEL_TABS = { changes: 'Alterações', files: 'Arquivos', terminal: 'Terminal', usage: 'Uso' };
+export const PANEL_TABS = { changes: 'Alterações', files: 'Arquivos', search: 'Buscar', terminal: 'Terminal', usage: 'Uso' };
 export type PanelTab = keyof typeof PANEL_TABS;
 
 interface Layout {

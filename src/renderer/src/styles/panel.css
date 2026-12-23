@@ -286,6 +286,54 @@ p.panel-note:not(.error) {
   overflow: hidden;
 }
 
+.text-search .icon-button[aria-pressed='true'] {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.search-results {
+  overflow-y: auto;
+}
+
+.search-results h3 {
+  padding: 8px 12px 2px;
+  overflow: hidden;
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.search-results small {
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.search-results ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.search-results li button {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr);
+  width: 100%;
+  padding: 0 12px 0 0;
+  border: 0;
+  background: none;
+  text-align: left;
+}
+
+.search-results li button:hover {
+  background: var(--bg);
+}
+
+.search-results code {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .terminal-pane {
   flex: 1;
   min-height: 0;

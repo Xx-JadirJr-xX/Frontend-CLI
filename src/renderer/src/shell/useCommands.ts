@@ -18,7 +18,7 @@ export interface Command {
 }
 
 const THEMES: Record<Theme, string> = { system: 'igual ao Windows', light: 'claro', dark: 'escuro' };
-const TAB_SHORTCUTS: Partial<Record<PanelTab, string>> = { changes: 'Ctrl+Shift+G', files: 'Ctrl+Shift+E', terminal: "Ctrl+'" };
+const TAB_SHORTCUTS: Partial<Record<PanelTab, string>> = { changes: 'Ctrl+Shift+G', files: 'Ctrl+Shift+E', search: 'Ctrl+Shift+F', terminal: "Ctrl+'" };
 
 /** While editing, closing means the file. One with changes is left for the button on its tab, which asks. */
 function closeFocusedFile(cwd: string): boolean {
@@ -62,6 +62,7 @@ export function useCommands(): Command[] {
             run: () => openTab(tab),
           }))
         : []),
+      current !== undefined && { id: 'open-file', title: 'Abrir arquivo do projeto', shortcut: 'Ctrl+P', run: () => openPalette('files') },
       cwd !== undefined && { id: 'git', title: 'Abrir o Git deste projeto', run: () => show({ screen: 'git', cwd }) },
       { id: 'settings', title: 'Configurações', shortcut: 'Ctrl+,', everywhere: true, run: () => show({ screen: 'settings' }) },
       { id: 'environment', title: 'Ambiente: verificar os CLIs', run: () => show({ screen: 'environment' }) },

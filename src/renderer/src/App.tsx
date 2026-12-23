@@ -12,6 +12,7 @@ import { Splitter } from './shell/Splitter';
 import { StatusBar } from './shell/StatusBar';
 import { TitleBar } from './shell/TitleBar';
 import { CommandPalette } from './shell/Palette';
+import { QuickOpen } from './shell/QuickOpen';
 import { matchesShortcut } from './shell/shortcuts';
 import { useCommands } from './shell/useCommands';
 import { usePalette } from './shell/usePalette';
@@ -75,6 +76,7 @@ export function App() {
       <TitleBar plain={!welcomed} />
       {palette === 'commands' && <CommandPalette commands={commands} />}
       {palette === 'conversations' && <ConversationSearch />}
+      {palette === 'files' && session && <QuickOpen cwd={session.cwd} />}
       {!welcomed ? (
         <div className="shell">
           <WelcomeScreen {...environment} />

@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { FileIndex, listFiles } from '../src/main/workspace/file-index';
+import { searchText } from '../src/main/workspace/text-search';
 import { complete, findTrigger, mention } from '../src/renderer/src/session/completion';
 import { TestRepo } from './repo';
 
@@ -56,6 +57,28 @@ describe('arquivos do projeto', () => {
     expect(await listFiles(repo.dir, true)).toEqual(['a.txt', 'b.txt']);
   });
 
+  it('busca texto, com símbolos ao pé da letra ou como expressão', async () => {
+    const repo = TestRepo.create();
+    cleanups.push(() => repo.remove());
+    repo.write('.gitignore', 'dist/\n');
+    repo.write('dist/x.js', 'total(a)');
+    repo.write('src/ação.ts', 'const x = 1;\r\nTotal(a)\r\n');
+    const find = async (query: string, regex = false, matchCase = false) => (await searchText(repo.dir, { query, regex, matchCase })).matches;
+    expect(await find('total(a')).toEqual([{ path: 'src/ação.ts', line: 2, text: 'Total(a)' }]);
+    expect(await find('total(a', false, true)).toEqual([]);
+    expect(await find('^const.*[0-9];', true)).toHaveLength(1);
+    // Says so when a file has more than what is shown.
+    repo.write('muitos.txt', 'zebra\n'.repeat(101));
+    const many = await searchText(repo.dir, { query: 'zebra', regex: false, matchCase: true });
+    expect(many).toMatchObject({ more: true });
+    expect(many.matches).toHaveLength(100);
+    repo.write('enorme.js', `${'zebra;'.repeat(2_000_000)}\n`);
+    expect((await searchText(repo.dir, { query: 'zebra;', regex: false, matchCase: true })).matches[0]!.text.length).toBe(300);
+    // Not taken as an option.
+    expect(await find('--help')).toEqual([]);
+    await expect(find('(', true)).rejects.toThrow('não é válida');
+  });
+
   it('funciona fora do Git, sem entrar em node_modules', async () => {
     const dir = mkdtempSync(join(tmpdir(), 'ia-desktop-idx-'));
     cleanups.push(() => rmSync(dir, { recursive: true, force: true }));
@@ -64,5 +87,7 @@ describe('arquivos do projeto', () => {
       writeFileSync(join(dir, folder, 'x.txt'), '');
     }
     expect(await listFiles(dir)).toEqual(['a/x.txt']);
+    for (const folder of ['a', 'node_modules']) writeFileSync(join(dir, folder, 'x.txt'), 'achado');
+    expect((await searchText(dir, { query: 'achado', regex: false, matchCase: true })).matches.map(({ path }) => path)).toEqual(['a/x.txt']);
   });
 });

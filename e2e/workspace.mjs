@@ -110,6 +110,23 @@ try {
   assert.equal(readFileSync(join(project, 'frete.ts'), 'utf8'), source2);
   console.log('ok editor');
 
+  await page.keyboard.press('Control+p');
+  await page.keyboard.type('fret:3');
+  await page.getByRole('option', { name: 'frete.ts' }).waitFor();
+  await page.keyboard.press('Enter');
+  await page.locator('.cm-activeLine', { hasText: '}' }).waitFor();
+  await page.keyboard.press('Control+Shift+F');
+  await page.getByLabel('Buscar no projeto').fill('PESO *');
+  await page.getByText('1 resultado em 1 arquivo').waitFor();
+  await page.screenshot({ path: join(shots, 'text-search.png') });
+  await page.getByRole('button', { name: 'Diferenciar maiúsculas' }).click();
+  await page.getByText('Nada encontrado.').waitFor();
+  await page.getByRole('button', { name: 'Diferenciar maiúsculas' }).click();
+  await page.locator('.search-results button').click();
+  await page.locator('.cm-activeLine', { hasText: 'return peso' }).waitFor();
+  await page.getByRole('button', { name: 'Fechar frete.ts' }).click();
+  console.log('ok abrir rápido e busca');
+
   const field = page.getByLabel('Mensagem', { exact: true });
   await field.fill('');
   await field.pressSequentially('Leia @fret');

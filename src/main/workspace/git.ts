@@ -1,10 +1,11 @@
-import { execFile } from 'node:child_process';
+import { execFile, spawn } from 'node:child_process';
 import { readFile, stat } from 'node:fs/promises';
 import { join } from 'node:path';
 import { insideProject } from './files';
 import type { ChangedFile, ChangeKind, RepositorySummary, WorkspaceChanges } from '@shared/workspace';
 
 const MAX_DIFF = 2_000_000;
+const MAX_LINE = 10_000;
 
 /** Repository settings that would run other programs are switched off for the app's own reads. */
 const SAFE = ['-c', 'core.fsmonitor=false', '-c', 'core.quotepath=false', '-c', 'color.ui=false'];
@@ -33,6 +34,37 @@ interface GitOptions {
  * paths, because others use patterns of their own: `stash` would leave new files behind.
  */
 const takesPaths = (args: string[]) => args.includes('--') || args.includes('--pathspec-from-file=-');
+
+/**
+ * Reads a command's output line by line, for when there may be more than is worth keeping.
+ * Stops it as soon as `onLine` returns false. Resolves to its exit code, or null when stopped.
+ */
+export function gitLines(cwd: string, args: string[], onLine: (line: string) => boolean): Promise<number | null> {
+  return new Promise((resolve, reject) => {
+    const child = spawn('git', [...SAFE, ...args], { cwd, windowsHide: true, env: { ...process.env, ...ENVIRONMENT }, stdio: ['ignore', 'pipe', 'pipe'] });
+    let rest = '';
+    let errors = '';
+    let stopped = false;
+    child.stdout.setEncoding('utf8').on('data', (chunk: string) => {
+      const lines = (rest + chunk).split('\n');
+      // Lines of minified code can have megabytes. Their beginning says enough.
+      rest = lines.pop()!.slice(0, MAX_LINE);
+      if (!stopped && !lines.every((line) => onLine(line))) {
+        stopped = true;
+        child.kill();
+      }
+    });
+    child.stderr.setEncoding('utf8').on('data', (chunk: string) => (errors = (errors + chunk).slice(-4000)));
+    child.on('error', (error: NodeJS.ErrnoException) => reject(new GitError(error.code === 'ENOENT' ? 'O Git não foi encontrado nesta máquina.' : error.message)));
+    child.on('close', (code) => {
+      if (stopped) return resolve(null);
+      if (rest) onLine(rest);
+      // 1 is how a search says it found nothing.
+      if (code === 0 || code === 1) resolve(code);
+      else reject(new GitError(errors.trim() || `O comando "git ${args[0]}" falhou (código ${code}).`));
+    });
+  });
+}
 
 export function git(cwd: string, args: string[], { allowExit = [], timeout = 30_000, input }: GitOptions = {}): Promise<string> {
   return new Promise((resolve, reject) => {

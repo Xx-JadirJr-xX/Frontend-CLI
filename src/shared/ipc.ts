@@ -1,6 +1,6 @@
 import type { CommitDetails, CommitFile, ConflictText, GitCommit, GitOverview, GitState, Outcome } from './git';
 import type { EnvStatus, ProviderId } from './provider';
-import type { ChangedFile, ConversationChange, ConversationHit, DirectoryEntry, FileContent, HistoryEntry, Project, RepositorySummary, UsageRow, WorkspaceChanges } from './workspace';
+import type { ChangedFile, ConversationChange, ConversationHit, DirectoryEntry, FileContent, HistoryEntry, Project, RepositorySummary, TextSearch, TextSearchResult, UsageRow, WorkspaceChanges } from './workspace';
 import type { AppSettings, SettingsChange } from './settings';
 import type { AgentCommand, Attachment, ModelOption, Origin, RequestAnswer, SessionEvent, SessionSettings, SessionSnapshot, UsageLimit } from './session';
 
@@ -111,6 +111,7 @@ export interface AppApi extends GitApi {
   getFileDiff(cwd: string, file: ChangedFile): Promise<string>;
   /** Paths inside the project, best match first. */
   searchFiles(cwd: string, query: string, limit: number, committedOnly: boolean): Promise<string[]>;
+  searchText(cwd: string, search: TextSearch): Promise<TextSearchResult>;
   listDirectory(cwd: string, path: string): Promise<DirectoryEntry[]>;
   readFile(cwd: string, path: string): Promise<FileContent>;
   /** Fails, writing nothing, when the file is no longer what `original` says. */
@@ -160,6 +161,7 @@ export const CHANNELS = {
   getChanges: 'workspace:changes',
   getFileDiff: 'workspace:diff',
   searchFiles: 'workspace:search-files',
+  searchText: 'workspace:search-text',
   listDirectory: 'workspace:list',
   readFile: 'workspace:read',
   writeFile: 'workspace:write',
