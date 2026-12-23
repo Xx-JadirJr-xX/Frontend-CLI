@@ -81,10 +81,11 @@ export function Editor({ project }: { project: Project }) {
   const empty = project.clips.length === 0;
   const total = durationOf(project);
   const [name, setName] = useState<string | null>(null);
-  const rename = () => {
-    const next = name?.trim();
-    if (next && next !== project.name) change((old) => ({ ...old, name: next.slice(0, 120) }));
-    setName(null);
+  // Kept as it is typed, so that closing the window does not lose it. An empty one goes back to what it was.
+  const rename = (text: string) => {
+    setName(text);
+    const next = text.trim();
+    if (next) change((old) => (old.name === next ? old : { ...old, name: next }), 'name');
   };
   return (
     <DropArea className="editor" onAdd={(result) => addToTimeline(accept(result))}>
@@ -92,7 +93,7 @@ export function Editor({ project }: { project: Project }) {
         <button className="icon-button" aria-label="Voltar para os projetos" title="Projetos" onClick={() => void closeProject()}>
           <ArrowLeft size={17} />
         </button>
-        <input className="project-name" aria-label="Nome do projeto" maxLength={120} value={name ?? project.name} onChange={(event) => setName(event.target.value)} onBlur={rename} onKeyDown={(event) => event.key === 'Enter' && event.currentTarget.blur()} />
+        <input className="project-name" aria-label="Nome do projeto" maxLength={120} value={name ?? project.name} onChange={(event) => rename(event.target.value)} onBlur={() => setName(null)} onKeyDown={(event) => event.key === 'Enter' && event.currentTarget.blur()} />
         <span className={saving === 'failed' ? 'error' : 'muted'} role="status">
           {SAVING[saving]}
         </span>

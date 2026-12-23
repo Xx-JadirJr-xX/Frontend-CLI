@@ -12,7 +12,8 @@
     "@koromix/koffi-win32-x64"
   ],
   "files": [
-    "ffmpeg"
+    "ffmpeg",
+    "licencas"
   ],
   "dependencies": {
     "@koromix/koffi-win32-x64": "3.5.1"

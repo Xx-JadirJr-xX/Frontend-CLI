@@ -3,6 +3,7 @@ import { dirname, join, parse } from 'node:path';
 import { codecOf, expectedBits, hasSizeLimit, isAudioFormat, roomFor, type ConversionSettings } from '@tool/shared/convert';
 import type { MediaInfo } from '@tool/shared/media';
 import { processor, type Encoders } from '../ffmpeg/encoders';
+import { FfmpegError } from '../ffmpeg/errors';
 import type { Ffmpeg } from '../ffmpeg/run';
 import { checkRoom, type FreeSpace } from '../jobs/disk';
 import { fileName, publish, type Partials } from '../jobs/partial';
@@ -34,7 +35,8 @@ export async function withFallback<T>(encoders: Encoders, codec: Parameters<Enco
   try {
     return await run(encoder);
   } catch (error) {
-    if (signal.aborted) throw error;
+    // What has nothing to do with the card would go wrong again.
+    if (signal.aborted || !(error instanceof FfmpegError) || /No space left|No such file|Permission denied/i.test(error.details)) throw error;
     note('A placa de vídeo não conseguiu. O processador está fazendo.');
     const result = await run(processor(codec));
     note('A placa de vídeo não conseguiu, e o processador fez no lugar dela.');

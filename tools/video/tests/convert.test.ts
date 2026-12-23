@@ -6,7 +6,8 @@ import type { MediaInfo } from '@tool/shared/media';
 import { budgetFor, conversionSteps } from '@tool/main/convert/args';
 import { conversion } from '@tool/main/convert/run';
 import { processor } from '@tool/main/ffmpeg/encoders';
-import { context, infoOf, make, partialsIn, pixel, sample, settings, workFolder, workshop } from './samples';
+import { Ffmpeg } from '@tool/main/ffmpeg/run';
+import { context, ffmpeg, infoOf, make, partialsIn, pixel, programs, sample, settings, workFolder, workshop } from './samples';
 
 const folder = workFolder();
 const hd: MediaInfo = { duration: 60, size: 90_000_000, format: 'mov,mp4', video: { codec: 'h264', width: 1920, height: 1080, fps: 30, pixelFormat: 'yuv420p', hdr: false }, audio: { codec: 'aac', channels: 2 } };
@@ -121,12 +122,20 @@ describe('conversão', () => {
 
   it('volta ao processador quando a placa de vídeo falha no meio', async () => {
     const shop = workshop(folder);
-    // Says it works, and then does not know what to do.
-    const encoders = Object.assign(shop.encoders, { best: async () => ({ codec: 'h264' as const, card: 'inexistente' as 'nvenc' }) });
+    // Says it works, and then FFmpeg really fails: Windows does not have this one.
+    const encoders = Object.assign(shop.encoders, { best: async () => ({ codec: 'h264' as const, card: 'nvenc' as const }) });
+    const tried: string[] = [];
+    const broken = Object.assign(new Ffmpeg(programs), {
+      run: (args: string[], options: object) => {
+        tried.push(args[args.indexOf('-c:v') + 1]!);
+        return ffmpeg.run(args.map((arg) => (arg === 'h264_nvenc' ? 'h264_vaapi' : arg)), options);
+      },
+    });
     const job = context();
-    const spec = conversion({ ...shop, encoders }, { path: source, info: await infoOf(source), folder: null }, settings({ hardware: true }));
+    const spec = conversion({ ...shop, encoders, ffmpeg: broken }, { path: source, info: await infoOf(source), folder: null }, settings({ hardware: true }));
     const { file } = await spec.run(job);
     expect((await infoOf(file)).video?.codec).toBe('h264');
+    expect(tried).toEqual(['h264_nvenc', 'libx264']);
     expect(job.notes.at(-1)).toContain('o processador fez no lugar');
   });
 
@@ -152,6 +161,20 @@ describe('conversão', () => {
     const spec = conversion({ ...workshop(folder), free: async () => 1000 }, { path: source, info, folder: null }, settings());
     await expect(spec.run(context())).rejects.toThrow(/Falta espaço no disco/);
     expect(readdirSync(folder)).toEqual(before);
+  });
+
+  it('explica quando a pasta de destino não existe mais', async () => {
+    await expect(convert(source, {}, join(folder, 'apagada'))).rejects.toThrow('A pasta de destino não existe mais');
+  });
+
+  it('não repete no processador o que a placa de vídeo não estragou', async () => {
+    const info = await infoOf(source);
+    const shop = workshop(folder);
+    const encoders = Object.assign(shop.encoders, { best: async () => ({ codec: 'h264' as const, card: 'nvenc' as const }) });
+    const job = context();
+    await expect(conversion({ ...shop, encoders }, { path: join(folder, 'sumiu.mp4'), info, folder }, settings({ hardware: true })).run(job)).rejects.toThrow('não está mais onde estava');
+    expect(job.notes).toEqual([]);
+    expect(partialsIn(folder)).toEqual([]);
   });
 
   it('explica um arquivo que não é vídeo', async () => {

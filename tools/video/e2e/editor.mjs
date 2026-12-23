@@ -64,6 +64,17 @@ try {
   assert.ok(took > 4.5 && took < 8, `levou ${took} s para tocar 5 s`);
   console.log(`ok toca do começo ao fim, passando pelo corte (${took.toFixed(1)} s)`);
 
+  // Louder than the file: the sound goes another way, and the picture has to go on.
+  await clips().first().getByRole('button').click();
+  await page.getByRole('slider', { name: 'Volume' }).fill('2');
+  await page.keyboard.press('Home');
+  await page.keyboard.press('Space');
+  await until(page, 'tocar mais alto', async () => (await position()) > '0:01,00');
+  await page.keyboard.press('Space');
+  await page.keyboard.press('Control+z');
+  await page.keyboard.press('Escape');
+  console.log('ok toca com o volume acima do normal');
+
   // Cuts the first in 1 and 2 seconds and takes away the beginning.
   await page.keyboard.press('Home');
   await page.keyboard.press('Shift+ArrowRight');

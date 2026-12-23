@@ -86,6 +86,7 @@ export const SHORTCUTS: Shortcut[] = [
   { keys: 'S', title: 'Dividir no cursor', run: split },
   { keys: '[', title: 'Começar o trecho no cursor', run: () => trim('start') },
   { keys: ']', title: 'Terminar o trecho no cursor', run: () => trim('end') },
+  { keys: 'Escape', title: 'Não selecionar nada', run: () => set({ selection: null, cropping: null }), hidden: true },
   { keys: 'Delete', title: 'Apagar o que está selecionado', run: removeSelected },
   { keys: 'Backspace', title: 'Apagar', run: removeSelected, hidden: true },
   { keys: 'D', title: 'Duplicar o trecho', run: duplicate },

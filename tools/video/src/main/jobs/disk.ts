@@ -14,6 +14,8 @@ export const freeSpace: FreeSpace = async (folder) => {
 
 /** Fails when the disk of the folder does not have room for this many bytes. */
 export async function checkRoom(folder: string, bytes: number, free: FreeSpace = freeSpace): Promise<void> {
-  const available = await free(folder);
+  const available = await free(folder).catch(() => {
+    throw new Error('A pasta de destino não existe mais ou está em um disco desligado. Escolha outra.');
+  });
   if (available < bytes + SPARE) throw new Error(`Falta espaço no disco: pode ser preciso ${gigabytes(bytes + SPARE)}, e há ${gigabytes(available)}.`);
 }

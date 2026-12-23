@@ -60,8 +60,8 @@ export function exportation({ ffmpeg, encoders, partials, free }: Workshop, { pr
     name: project.name,
     detail: describeSettings({ ...settings, fps: null, maxSize: null, sound: true }),
     async run(context) {
-      // The pieces and the result are there at the same time, and the sound of the pieces has no compression.
-      const bytes = durationOf(project) * ((2 * videoBits(exportSize(project, settings.resolution), project.fps, settings.quality)) / 8 + 192_000);
+      // The pieces and the result are there at the same time, which is about what the guess has to spare.
+      const bytes = durationOf(project) * (videoBits(exportSize(project, settings.resolution), project.fps, settings.quality) / 8 + 192_000);
       await checkRoom(folder, bytes, free);
       const work = await partials.create(folder, name);
       try {

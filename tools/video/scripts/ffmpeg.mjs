@@ -3,7 +3,7 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { createWriteStream, existsSync, readFileSync } from 'node:fs';
 import { mkdir, rename, rm, writeFile } from 'node:fs/promises';
-import { basename, join, resolve } from 'node:path';
+import { join, resolve } from 'node:path';
 import { Readable, Transform } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import { pathToFileURL } from 'node:url';
@@ -38,13 +38,13 @@ Código-fonte correspondente, de graça e para qualquer pessoa:
                       https://www.gyan.dev/ffmpeg/builds/
 `;
 
-const folder = resolve(import.meta.dirname, '..', 'ffmpeg');
+const HERE = resolve(import.meta.dirname, '..', 'ffmpeg');
 /** Written last, so a folder that has it is complete. */
 const STAMP = 'origem.json';
 
-export function hasFfmpeg(place = folder) {
+export function hasFfmpeg(folder = HERE) {
   try {
-    return JSON.parse(readFileSync(join(place, STAMP), 'utf8')).sha256 === SOURCE.sha256 && Object.values(WANTED).every((file) => existsSync(join(place, file)));
+    return JSON.parse(readFileSync(join(folder, STAMP), 'utf8')).sha256 === SOURCE.sha256 && Object.values(WANTED).every((file) => existsSync(join(folder, file)));
   } catch {
     return false;
   }
@@ -83,9 +83,12 @@ async function extract(file, target) {
   if (missing.size) throw new Error(`falta no pacote: ${[...missing].join(', ')}`);
 }
 
-/** Does nothing when it is already there. Safe to run twice at the same time. */
-export async function ensureFfmpeg() {
-  if (hasFfmpeg()) return;
+/**
+ * Does nothing when it is already there. Safe to run twice at the same time. The build says where
+ * the folder is: Vite puts this file inside its configuration, and it no longer knows its own place.
+ */
+export async function ensureFfmpeg(folder = HERE) {
+  if (hasFfmpeg(folder)) return;
   console.log(`Baixando o FFmpeg ${SOURCE.version} (${Math.round(SOURCE.size / 1_000_000)} MB)...`);
   const partial = `${folder}.parcial-${randomBytes(4).toString('hex')}`;
   try {
@@ -104,12 +107,12 @@ export async function ensureFfmpeg() {
     await writeFile(join(partial, 'LEIA-ME.txt'), NOTICE);
     await writeFile(join(partial, STAMP), JSON.stringify(SOURCE, null, 2));
     // Another run may have finished first, and its programs may already be in use.
-    if (hasFfmpeg()) return;
+    if (hasFfmpeg(folder)) return;
     await rm(folder, { recursive: true, force: true });
     await rename(partial, folder);
   } catch (error) {
-    if (hasFfmpeg()) return;
-    throw new Error(`Não foi possível preparar o FFmpeg: ${error.message}. Sem ele a ferramenta Vídeo não funciona e não pode ser empacotada. Tente de novo com: node tools/video/scripts/${basename(import.meta.filename)}`, { cause: error });
+    if (hasFfmpeg(folder)) return;
+    throw new Error(`Não foi possível preparar o FFmpeg: ${error.message}. Sem ele a ferramenta Vídeo não funciona e não pode ser empacotada. Tente de novo com: node tools/video/scripts/ffmpeg.mjs`, { cause: error });
   } finally {
     await rm(partial, { recursive: true, force: true });
   }

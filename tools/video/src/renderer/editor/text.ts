@@ -20,6 +20,8 @@ export const textBox = (item: TextItem, frame: Size) => measure((ruler ??= docum
 
 /** The preview and the finished video both come from here. Everything is in proportion to the frame. */
 export function drawText(context: CanvasRenderingContext2D, item: TextItem, frame: Size): void {
+  // It would be only a box with nothing in it, and it is not exported.
+  if (!item.text.trim()) return;
   const { lines, height, pad, box } = measure(context, item, frame);
   context.save();
   if (item.box) {

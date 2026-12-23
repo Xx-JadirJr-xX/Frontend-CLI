@@ -229,7 +229,7 @@ export function Timeline({ project, children }: { project: Project; children: Re
           <input type="range" min={Math.log(ZOOM.min)} max={Math.log(ZOOM.max)} step={0.05} value={Math.log(scale)} onChange={(event) => zoomTo(Math.exp(Number(event.target.value)))} onDoubleClick={() => setZoom(null)} title="Clique duas vezes para ver tudo" />
         </label>
       </div>
-      <div ref={scroller} className="timeline-scroll">
+      <div ref={scroller} className="timeline-scroll" onClick={(event) => !(event.target as Element).closest('.clip, .ruler') && select(null)}>
         <div className="tracks" style={{ width: total * scale + 40, marginLeft: EDGE }}>
           <div
             className="ruler"

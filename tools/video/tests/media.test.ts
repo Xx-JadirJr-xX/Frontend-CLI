@@ -19,6 +19,12 @@ const folder = workFolder();
 const video = sample(join(folder, 'praia.mp4'), { seconds: 2 });
 
 describe('FFmpeg', () => {
+  it('fica só na pasta da ferramenta, venha de onde vier', () => {
+    // The build used to bring a second one, to the folder above.
+    expect(readFileSync(join(__dirname, '..', 'electron.vite.config.ts'), 'utf8')).toContain("ensureFfmpeg(join(__dirname, 'ffmpeg'))");
+    expect(existsSync(join(__dirname, '../../ffmpeg'))).toBe(false);
+  });
+
   it('é a versão escolhida e vem com a licença e o endereço do código', async () => {
     await ensureFfmpeg();
     expect(hasFfmpeg()).toBe(true);
