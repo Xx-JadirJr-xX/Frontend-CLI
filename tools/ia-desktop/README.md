@@ -1,6 +1,6 @@
 # IA Desktop
 
-A primeira ferramenta da workstation. Reúne o Claude Code e o Codex em uma única interface, usando os CLIs oficiais já instalados e com login feito pelo usuário. Precisa de pelo menos um deles.
+Reúne o Claude Code e o Codex em uma única interface, usando os CLIs oficiais já instalados e com login feito pelo usuário. Precisa de pelo menos um deles.
 
 ## Recursos
 
@@ -19,7 +19,7 @@ A primeira ferramenta da workstation. Reúne o Claude Code e o Codex em uma úni
 
 | Atalho | O que faz |
 |---|---|
-| `Ctrl+Shift+H` | Início, com todas as ferramentas |
+| `Ctrl+Shift+H` | Abrir a Dev Workstation, com todas as ferramentas |
 | `Ctrl+Shift+P` | Todos os comandos |
 | `Ctrl+K` | Buscar nas conversas |
 | `Ctrl+P` | Abrir um arquivo do projeto |
@@ -29,7 +29,7 @@ A primeira ferramenta da workstation. Reúne o Claude Code e o Codex em uma úni
 | `Ctrl+B`, `Ctrl+J` | Mostrar ou esconder a barra lateral e o painel |
 | `Ctrl+Shift+G`, `Ctrl+Shift+E`, `Ctrl+Shift+F`, `Ctrl+'` | Alterações, arquivos, busca e terminal |
 | `Ctrl+,` | Configurações |
-| `Ctrl+Alt+D` | Abrir a workstation de qualquer programa. Pode ser trocado nas configurações |
+| `Ctrl+Alt+D` | Abrir o IA Desktop de qualquer programa, com ele em execução. Pode ser trocado nas configurações |
 
 ## Limites conhecidos
 
@@ -39,3 +39,5 @@ A primeira ferramenta da workstation. Reúne o Claude Code e o Codex em uma úni
 - A prévia do site abre endereços da internet, mas foi feita para o servidor do seu projeto: nega permissões e downloads, e links de nova janela abrem no navegador.
 - Ao sair do programa, o texto não enviado fica guardado, mas os anexos precisam ser adicionados de novo.
 - Na lista de servidores MCP, chaves e senhas são escondidas pelo formato. Uma que não pareça uma pode aparecer. Servidores que pedem chave devem ser adicionados pelo terminal.
+
+O pacote tem cerca de 3 MB.

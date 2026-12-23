@@ -1,0 +1,8 @@
+{
+  "name": "ai-compare",
+  "productName": "AI Compare",
+  "version": "0.1.0",
+  "private": true,
+  "description": "O mesmo pedido em vários modelos, com os resultados lado a lado.",
+  "main": "out/main/index.js"
+}

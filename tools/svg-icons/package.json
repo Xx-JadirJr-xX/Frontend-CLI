@@ -1,0 +1,8 @@
+{
+  "name": "svg-icons",
+  "productName": "SVG e ícones",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Criação de SVGs e de ícones nos tamanhos que cada sistema pede.",
+  "main": "out/main/index.js"
+}

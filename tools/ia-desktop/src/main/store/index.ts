@@ -67,7 +67,7 @@ export class Store {
   /** Those trusted here before the list became common to every tool. The projects as the user wrote them, the others only to be trusted. */
   trustedFolders(): { path: string; usedAt: number }[] {
     const projects = this.db.prepare('SELECT path, opened_at AS usedAt FROM projects').all();
-    const others = this.db.prepare('SELECT path, 0 AS usedAt FROM trusted_folders').all();
+    const others = this.db.prepare('SELECT path, 0 AS usedAt FROM trusted_folders ORDER BY path').all();
     const trusted = new Set(others.map(({ path }) => String(path)));
     return [...projects.filter(({ path }) => trusted.has(folderKey(String(path)))), ...others].map((row) => ({ path: String(row.path), usedAt: Number(row.usedAt) }));
   }

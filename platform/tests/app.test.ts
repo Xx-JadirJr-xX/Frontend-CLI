@@ -1,0 +1,79 @@
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { placesOf } from '@platform/main/app/places';
+import { Presence, readRunning } from '@platform/main/app/running';
+import { Folders } from '@platform/main/folders';
+import { SettingsFile } from '@platform/main/settings';
+import { compareVersions } from '@platform/shared/package';
+
+vi.mock('electron', () => ({ app: {}, dialog: {} }));
+
+let dir: string;
+beforeEach(() => (dir = mkdtempSync(join(tmpdir(), 'ia-desktop-app-'))));
+afterEach(() => rmSync(dir, { recursive: true, force: true }));
+
+describe('pastas de dados', () => {
+  const places = { root: 'C:\\dados\\Dev Workstation', former: 'C:\\dados\\IA Desktop' };
+  const having = (...folders: string[]) => (path: string) => folders.some((folder) => path === `${folder}\\ia-desktop.db`);
+
+  it('cada ferramenta tem a sua, dentro da comum', () => {
+    expect(placesOf('video', places, () => true)).toEqual({ root: places.root, data: `${places.root}\\data\\video` });
+    expect(placesOf('ia-desktop', places, () => false).data).toBe(`${places.root}\\data\\ia-desktop`);
+  });
+
+  it('o IA Desktop continua onde já estava', () => {
+    expect(placesOf('ia-desktop', places, having(places.former)).data).toBe(places.former);
+    expect(placesOf('ia-desktop', places, having(places.root, places.former)).data).toBe(places.root);
+    // Opening an old version later does not change where the new one keeps its data.
+    expect(placesOf('ia-desktop', places, having(`${places.root}\\data\\ia-desktop`, places.former)).data).toBe(`${places.root}\\data\\ia-desktop`);
+  });
+});
+
+it('sabe quais ferramentas estão abertas', () => {
+  expect(readRunning(dir)).toEqual({});
+  const presence = new Presence(dir, 'video');
+  expect(readRunning(dir)).toEqual({ video: null });
+  presence.set({ text: 'convertendo', tone: 'info' });
+  // One that crashed, and a damaged file.
+  writeFileSync(join(dir, 'running', 'image.json'), JSON.stringify({ pid: 2 ** 30, activity: null }));
+  writeFileSync(join(dir, 'running', 'svg-icons.json'), '{');
+  expect(readRunning(dir)).toEqual({ video: { text: 'convertendo', tone: 'info' } });
+  presence.clear();
+  expect(readRunning(dir)).toEqual({});
+});
+
+it('confiar em uma pasta vale para todas as ferramentas', () => {
+  const [one, other] = [new Folders(dir), new Folders(dir)];
+  one.trust('C:\\Loja\\', 5);
+  one.trust('C:\\Copia', 0);
+  other.trust('c:/loja', 9);
+  expect(other.isTrusted('C:\\LOJA')).toBe(true);
+  expect(other.isTrusted('C:\\Loja\\sub')).toBe(false);
+  // A copy made by a tool is trusted, but is not offered as a project.
+  expect(other.isTrusted('C:\\Copia')).toBe(true);
+  expect(one.recent()).toEqual(['C:\\Loja\\']);
+  one.close();
+  other.close();
+});
+
+it('duas ferramentas mudam as configurações sem se atropelar', async () => {
+  const file = join(dir, 'settings.json');
+  const told = vi.fn();
+  const [one, other] = [new SettingsFile(file, () => {}), new SettingsFile(file, told)];
+  const stop = other.follow(50);
+  one.update({ theme: 'dark' });
+  other.update({ textSize: 16 });
+  expect(new SettingsFile(file, () => {}).get()).toMatchObject({ theme: 'dark', textSize: 16 });
+  told.mockClear();
+  one.update({ codeSize: 18 });
+  await vi.waitFor(() => expect(told).toHaveBeenCalledWith(expect.objectContaining({ codeSize: 18, theme: 'dark' })), 5000);
+  stop();
+});
+
+it('compara versões por número', () => {
+  expect(compareVersions('0.10.0', '0.9.9')).toBeGreaterThan(0);
+  expect(compareVersions('1.0.0', '1.0.0')).toBe(0);
+  expect(compareVersions('1.0.2', '1.1.0')).toBeLessThan(0);
+});

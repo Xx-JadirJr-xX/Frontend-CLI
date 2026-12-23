@@ -2,11 +2,19 @@
 
 As escolhas que moldam o projeto, da mais recente para a mais antiga.
 
+## Cada ferramenta é um aplicativo que a workstation baixa (dezembro de 2026)
+
+Pedido do usuário: cada ferramenta com pasta, arquivos e instalação próprios, como na Adobe.
+
+- **Um pacote por ferramenta, e não um executável por ferramenta.** Um instalador completo teria mais de 100 MB para cada uma, por causa do Electron. O pacote do IA Desktop tem 3 MB, porque usa o motor da workstation. Para o usuário o resultado é o mesmo: baixa, instala, atualiza e desinstala cada uma separadamente.
+- **Um processo por ferramenta.** Uma que trava, ou que usa muita memória, não afeta as outras.
+- **O IA Desktop também é baixado.** Ele segue as mesmas regras, o que prova que elas bastam para uma ferramenta grande.
+- **Bibliotecas próprias em cada pasta.** Ferramentas diferentes podem evoluir ao mesmo tempo sem disputar arquivos.
+
 ## Uma workstation com várias ferramentas (dezembro de 2026)
 
 O projeto deixou de ser só o IA Desktop e passou a reunir várias ferramentas em um programa.
 
-- **Um programa, e não um instalador por ferramenta.** As ferramentas dividem a janela, as configurações e a conexão com as IAs. O custo é que o instalador cresce com todas. Se o vídeo pesar demais, ele pode virar um download à parte.
 - **Uma pasta por ferramenta, sem dependência entre elas.** Um erro na tela de uma não derruba as outras, e cada uma pode evoluir no próprio ritmo.
 - **A plataforma só recebe o que a segunda ferramenta precisar.** Adivinhar o que será comum costuma dar errado.
 - **O nome é Dev Workstation**, a estação de trabalho do desenvolvedor. IA Desktop passou a ser o nome só da primeira ferramenta.

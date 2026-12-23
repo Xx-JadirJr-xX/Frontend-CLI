@@ -1,88 +1,49 @@
 # Criar uma ferramenta
 
-As ferramentas planejadas já estão no catálogo, em `src/platform/shared/tools.ts`. Este é o caminho para uma delas ficar pronta. O exemplo usa `ai-compare`.
+## Começar
 
-## 1. A pasta
+1. Inclua o nome e o resumo em `platform/shared/tools.ts`.
+2. Rode `npm run new-tool -- minha-ferramenta`. Ele cria a pasta com tudo o que ela precisa para abrir.
+3. `npm run dev -- minha-ferramenta` abre a ferramenta e acompanha as mudanças.
+
+O nome da pasta também é o da pasta de dados no computador do usuário. Depois de publicada, ele não pode mudar.
+
+## As peças
+
+- **`src/main/index.ts`** chama `runApp`, que cuida da janela, dos dados e da saída. Opções: `agents: createAgents` para usar as IAs, `background: true` para atalho e bandeja, `webview: true` para mostrar outros sites.
+- **`src/main/start.ts`** monta os serviços da ferramenta. Recebe o `AppHost`, com as configurações, as pastas confiáveis, as IAs e a pasta de dados, e devolve como encerrar.
+- **`src/shared/ipc.ts`** lista o que a página pode pedir. Os canais começam com o nome da ferramenta. O `preload` e o `global.d.ts` já os usam.
+- **`src/renderer`** é a página. A tela começa por `ToolFrame`, que traz a barra de título, a paleta e os atalhos.
+
+Do lado da página, use o que é comum: `attempt` e `tell` para avisos, `reportUnsaved` para arquivos não salvos, `useActivity` para dizer à workstation o que está acontecendo, `useSettings` e as cores de `platform/renderer/styles/base.css`.
+
+## Bibliotecas
+
+- As comuns a todas estão no `package.json` da raiz.
+- Uma que só a sua ferramenta usa entra no `package.json` dela: `npm install nome`, dentro da pasta. Assim ferramentas diferentes não disputam o mesmo arquivo.
+- Uma com partes nativas vai também na lista `external`, para ir no pacote como está.
+- Pastas com programas de terceiros vão na lista `files`.
+
+## Conferir
 
 ```
-src/tools/ai-compare/
-  shared/ipc.ts       o que a página pode pedir (se precisar do processo principal)
-  main/index.ts       a parte no processo principal (se precisar)
-  renderer/index.ts   a parte na página
-  renderer/global.d.ts
+npm run check -- minha-ferramenta
+npm run e2e -- minha-ferramenta
+npm run pack -- minha-ferramenta
 ```
 
-O nome da pasta é o mesmo do catálogo.
+O último cria o pacote em `release/tools`, o mesmo arquivo que o usuário vai baixar.
 
-## 2. A página
+## Publicar
 
-`renderer/index.ts` exporta um `RendererTool`:
+1. Suba a versão no `package.json` da ferramenta e integre na `main`.
+2. No GitHub, em **Actions → Publicar ferramenta**, informe o nome da pasta.
 
-```ts
-import type { RendererTool } from '@platform/renderer/tool';
-import { AiCompare } from './AiCompare';
+O pacote é criado, testado e incluído no catálogo. As workstations passam a oferecê-lo sem precisar de atualização.
 
-export const aiCompare: RendererTool = { Screen: AiCompare };
-```
+## Pronta de verdade
 
-A tela começa por `ToolFrame`, que traz a barra de título, a paleta e os atalhos:
-
-```tsx
-<ToolFrame name="AI Compare" commands={commands} searchLabel="Buscar comandos">
-  <main>…</main>
-</ToolFrame>
-```
-
-- Quando o usuário vai para outra ferramenta, a tela fica escondida, não é desmontada. O que ele escreveu continua lá, mas os efeitos (`useEffect`) são desligados e voltam quando ela reaparece. O que precisa continuar enquanto isso vai para `start` ou para um store.
-- `start` roda uma vez, ao abrir o programa, para o que continua com a ferramenta fechada.
-- `useActivity` diz à tela inicial o que está acontecendo, como "2 comparações em andamento".
-- Avisos usam `tell` e `attempt`, de `@platform/renderer/notices`. Arquivos não salvos usam `reportUnsaved`.
-- As classes de CSS são globais. Comece as da ferramenta com o nome dela, como `.compare-grid`.
-
-## 3. O processo principal, se precisar
-
-`shared/ipc.ts` declara os métodos e um canal para cada um. Os canais começam com o nome da ferramenta:
-
-```ts
-export interface AiCompareApi {
-  compare(prompt: string): Promise<string>;
-}
-export const AI_COMPARE_CHANNELS = { compare: 'ai-compare:compare' } as const satisfies Record<keyof AiCompareApi, string>;
-```
-
-`main/index.ts` exporta uma função `StartTool`. Ela recebe o `ToolHost`, com as configurações, os CLIs das IAs e a pasta de dados, e devolve como encerrar:
-
-```ts
-export const startAiCompare: StartTool = (host) => {
-  host.register<AiCompareApi>(AI_COMPARE_CHANNELS, { compare: async (prompt) => … });
-  return { dispose: async () => {} };
-};
-```
-
-Valide com zod tudo o que vem da página.
-
-`renderer/global.d.ts` faz `window.app` conhecer os métodos:
-
-```ts
-import type { AiCompareApi } from '../shared/ipc';
-declare global {
-  interface AppBridge extends AiCompareApi {}
-}
-```
-
-## 4. Ligar ao programa
-
-| Arquivo | O que mudar |
-|---|---|
-| `src/platform/shared/tools.ts` | `status: 'ready'` |
-| `src/app/renderer/tools.ts` | Incluir o `RendererTool` |
-| `src/app/renderer/main.tsx` | Importar o CSS da ferramenta |
-| `src/app/main/tools.ts` | Incluir o `StartTool`, se houver |
-| `src/app/preload/index.ts` | Incluir os canais, se houver |
-| `tests/architecture.test.ts` | Incluir os canais na verificação de nomes repetidos |
-
-## 5. Pronta de verdade
-
-- Testes unitários em `tests/ai-compare` e um roteiro em `e2e`, incluído em `scripts/e2e.mjs`
-- Uma página em `docs`, e a situação atualizada no README e em [Ferramentas](ferramentas.md)
+- Testes unitários em `tests` e pelo menos um roteiro em `e2e`
+- README com recursos, atalhos e limites
 - `npm run check` e `npm run e2e` passando
+- O tamanho do pacote anotado no README

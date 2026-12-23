@@ -100,8 +100,8 @@ describe('Store', () => {
     const store = new Store(file);
     expect(store.trustedFolders()).toEqual([
       { path: 'C:\\Loja', usedAt: 7 },
-      { path: 'c:\\loja', usedAt: 0 },
       { path: 'c:\\antiga', usedAt: 0 },
+      { path: 'c:\\loja', usedAt: 0 },
     ]);
     store.close();
   });

@@ -136,3 +136,34 @@
 .tool-icon[data-tool='ia-desktop'] {
   background: #232a5c;
 }
+
+/* The colours of each tool's own icon. */
+.tool-icon[data-tool='designer-review'] {
+  background: #3d1f4f;
+  color: #e7a6ff;
+}
+
+.tool-icon[data-tool='video'] {
+  background: #4a1d24;
+  color: #ff9d9d;
+}
+
+.tool-icon[data-tool='image'] {
+  background: #123f3a;
+  color: #74e0cf;
+}
+
+.tool-icon[data-tool='ai-compare'] {
+  background: #1d3357;
+  color: #8fc0ff;
+}
+
+.tool-icon[data-tool='ai-test-generator'] {
+  background: #24421c;
+  color: #a8e08a;
+}
+
+.tool-icon[data-tool='svg-icons'] {
+  background: #4a3512;
+  color: #ffcf77;
+}

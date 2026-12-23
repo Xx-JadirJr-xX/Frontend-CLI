@@ -17,7 +17,7 @@ git('add', '-A');
 git('commit', '-qm', 'início');
 
 const script = (name) => readFileSync(new URL(name, import.meta.url), 'utf8');
-const profile = fakeProfile({ claude: script('./fake-claude.cjs'), codex: script('./fake-codex.cjs') });
+const profile = fakeProfile({ claude: script('../../../testing/fake-claude.cjs'), codex: script('../../../testing/fake-codex.cjs') });
 profile.env.PATH += `;${gitFolder()}`;
 const { app, page, errors, close } = await launchApp('ia-desktop', profile);
 page.setDefaultTimeout(60_000);

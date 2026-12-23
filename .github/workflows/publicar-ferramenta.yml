@@ -1,0 +1,40 @@
+# Makes a tool available to every workstation. Started by hand, and only for what is in `main`.
+name: Publicar ferramenta
+
+on:
+  workflow_dispatch:
+    inputs:
+      ferramenta:
+        description: Nome da pasta em tools
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+# One at a time: each publication changes the same catalogue.
+concurrency:
+  group: catalogo
+  cancel-in-progress: false
+
+jobs:
+  publicar:
+    if: github.ref == 'refs/heads/main'
+    runs-on: windows-latest
+    timeout-minutes: 40
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TOOL: ${{ inputs.ferramenta }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: npm ci --no-audit --no-fund
+      - run: node scripts/install-tools.mjs "$env:TOOL"
+      - run: npm run check -- "$env:TOOL"
+      - run: npm run pack -- "$env:TOOL"
+      - run: node scripts/publish.mjs "$env:TOOL"
