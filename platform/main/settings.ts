@@ -1,4 +1,4 @@
-import { readFileSync, renameSync, unwatchFile, watchFile, writeFileSync } from 'node:fs';
+import { readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { z } from 'zod';
 import { ACCELERATOR } from '@platform/shared/accelerator';
 import { DEFAULT_SETTINGS, SIZE_RANGE, type AppSettings, type SettingsChange } from '@platform/shared/settings';
@@ -52,8 +52,11 @@ export class SettingsFile {
 
   /** Looks at the file from time to time. Returns how to stop. */
   follow(interval = 1000): () => void {
-    watchFile(this.file, { interval, persistent: false }, () => this.set(this.read()));
-    return () => unwatchFile(this.file);
+    // Read again each time, in place of watching for a change: a watch begins by looking at the file,
+    // and what another app had written just before that would never be noticed.
+    const looking = setInterval(() => this.set(this.read()), interval);
+    looking.unref();
+    return () => clearInterval(looking);
   }
 
   update({ defaults, ...changes }: SettingsChange): AppSettings {

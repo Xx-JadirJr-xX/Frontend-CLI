@@ -72,6 +72,16 @@ it('duas ferramentas mudam as configurações sem se atropelar', async () => {
   stop();
 });
 
+it('percebe o que outra ferramenta mudou enquanto esta abria', async () => {
+  const file = join(dir, 'settings.json');
+  const [one, other] = [new SettingsFile(file, () => {}), new SettingsFile(file, () => {})];
+  // Between reading the file and beginning to follow it.
+  one.update({ theme: 'dark' });
+  const stop = other.follow(20);
+  await vi.waitFor(() => expect(other.get().theme).toBe('dark'), 3000);
+  stop();
+});
+
 it('compara versões por número', () => {
   expect(compareVersions('0.10.0', '0.9.9')).toBeGreaterThan(0);
   expect(compareVersions('1.0.0', '1.0.0')).toBe(0);
