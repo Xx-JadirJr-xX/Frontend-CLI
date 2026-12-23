@@ -1,5 +1,6 @@
-import { Check, Circle, LoaderCircle } from 'lucide-react';
-import { useLayoutEffect, useRef } from 'react';
+import { Check, Circle, LoaderCircle, PanelRight } from 'lucide-react';
+import { useLayoutEffect, useRef, useState } from 'react';
+import { Panel } from '../panel/Panel';
 import { PROVIDERS } from '@shared/provider';
 import { sessionStatus, type PlanStep, type SessionSnapshot, type TokenUsage } from '@shared/session';
 import { STATUS_LABEL } from '../Sidebar';
@@ -9,11 +10,18 @@ import { Composer } from './Composer';
 import { RequestCard } from './RequestCard';
 import { Timeline } from './Timeline';
 
+const PANEL_KEY = 'dueto.panel';
+
 export function SessionScreen({ session }: { session: SessionSnapshot }) {
   const { items, requests, provider, cwd, plan, usage } = session;
   const status = sessionStatus(session);
   const scroller = useRef<HTMLDivElement>(null);
   const following = useRef(true);
+  const [panel, setPanel] = useState(() => localStorage.getItem(PANEL_KEY) !== 'closed');
+  const togglePanel = () => {
+    localStorage.setItem(PANEL_KEY, panel ? 'closed' : 'open');
+    setPanel(!panel);
+  };
 
   // Follows the conversation unless the user scrolled up to read.
   useLayoutEffect(() => {
@@ -22,42 +30,48 @@ export function SessionScreen({ session }: { session: SessionSnapshot }) {
   }, [items, requests, plan]);
 
   return (
-    <main className="session">
-      <header className="session-head">
-        <h1 title={session.title}>{session.title}</h1>
-        <p>
-          <b data-provider={provider}>{PROVIDERS[provider].name}</b>
-          <span title={cwd}>{folderName(cwd)}</span>
-          <span className="session-status" data-status={status} role="status">
-            {STATUS_LABEL[status]}
-          </span>
-        </p>
-      </header>
-      <div
-        className="session-scroll"
-        ref={scroller}
-        tabIndex={-1}
-        onScroll={({ currentTarget: element }) => {
-          following.current = element.scrollHeight - element.scrollTop - element.clientHeight < 60;
-        }}
-      >
-        <div className="session-column">
-          <Timeline items={items} cwd={cwd} />
-          {status === 'running' && (
-            <p className="working">
-              <LoaderCircle size={15} className="spin" aria-hidden /> Trabalhando
-            </p>
-          )}
-          {requests.map((request) => (
-            <RequestCard key={request.id} request={request} sessionId={session.id} provider={provider} cwd={cwd} />
-          ))}
+    <main className="workspace" data-panel={panel || undefined}>
+      <div className="session">
+        <header className="session-head">
+          <h1 title={session.title}>{session.title}</h1>
+          <button className="icon-button" aria-label="Painel do projeto" aria-pressed={panel} onClick={togglePanel}>
+            <PanelRight size={16} />
+          </button>
+          <p>
+            <b data-provider={provider}>{PROVIDERS[provider].name}</b>
+            <span title={cwd}>{folderName(cwd)}</span>
+            <span className="session-status" data-status={status} role="status">
+              {STATUS_LABEL[status]}
+            </span>
+          </p>
+        </header>
+        <div
+          className="session-scroll"
+          ref={scroller}
+          tabIndex={-1}
+          onScroll={({ currentTarget: element }) => {
+            following.current = element.scrollHeight - element.scrollTop - element.clientHeight < 60;
+          }}
+        >
+          <div className="session-column">
+            <Timeline items={items} cwd={cwd} />
+            {status === 'running' && (
+              <p className="working">
+                <LoaderCircle size={15} className="spin" aria-hidden /> Trabalhando
+              </p>
+            )}
+            {requests.map((request) => (
+              <RequestCard key={request.id} request={request} sessionId={session.id} provider={provider} cwd={cwd} />
+            ))}
+          </div>
+        </div>
+        <div className="session-foot">
+          {plan.length > 0 && <Plan steps={plan} />}
+          <Composer session={session} />
+          <UsageLine session={session} usage={usage} />
         </div>
       </div>
-      <div className="session-foot">
-        {plan.length > 0 && <Plan steps={plan} />}
-        <Composer session={session} />
-        <UsageLine session={session} usage={usage} />
-      </div>
+      {panel && <Panel session={session} />}
     </main>
   );
 }

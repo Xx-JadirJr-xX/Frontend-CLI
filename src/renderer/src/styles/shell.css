@@ -52,63 +52,102 @@ b[data-provider] {
 .session-list {
   flex: 1;
   min-height: 0;
+  overflow-y: auto;
+}
+
+.project + .project {
+  margin-top: 16px;
+}
+
+.project header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 28px;
+  padding-left: 10px;
+  color: var(--muted);
+}
+
+.project h2 {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.project ul {
   margin: 0;
   padding: 0;
-  overflow-y: auto;
   list-style: none;
 }
 
-.session-list li {
+.project li {
   display: flex;
   align-items: center;
   border-radius: 6px;
 }
 
-.session-list li:hover {
+.project li:hover {
   background: var(--bg);
 }
 
-.session-list li[data-active] {
+.project li[data-active] {
   background: var(--accent-soft);
 }
 
-.session-list li > .icon-button {
+.project .icon-button {
   flex: none;
-  margin-right: 4px;
+  margin-right: 2px;
   opacity: 0;
 }
 
-.session-list li:is(:hover, :focus-within) > .icon-button {
+.project :is(li, header):is(:hover, :focus-within) > .icon-button {
   opacity: 1;
 }
 
 .session-link {
-  display: grid;
+  display: flex;
   flex: 1;
-  grid-template-columns: 8px minmax(0, 1fr);
   align-items: center;
-  column-gap: 10px;
+  gap: 8px;
   min-width: 0;
-  padding: 7px 4px 7px 10px;
+  padding: 5px 6px 5px 11px;
   border: 0;
   background: none;
   text-align: left;
 }
 
-.session-name,
-.session-meta {
-  grid-column: 2;
+.session-link[data-past] {
+  padding-left: 27px;
+  color: var(--muted);
+}
+
+.session-link b {
+  flex: none;
+  font-size: 12px;
+}
+
+.session-name {
+  flex: 1;
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.session-meta {
-  color: var(--muted);
-  font-size: 12px;
+.project-more {
+  margin: 4px 0 0 27px;
+  font-size: 13px;
+}
+
+.project .hint {
+  padding-left: 27px;
 }
 
 .status-dot {
+  flex: none;
   width: 8px;
   height: 8px;
   border-radius: 50%;

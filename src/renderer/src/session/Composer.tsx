@@ -1,15 +1,19 @@
 import { ArrowUp, Square } from 'lucide-react';
 import { useState } from 'react';
 import type { SessionSnapshot } from '@shared/session';
+import { useApp } from '../store';
 import { errorText } from '../ui/format';
 import { SettingsFields } from './SettingsFields';
 import { useModels } from './useModels';
 
 export function Composer({ session }: { session: SessionSnapshot }) {
-  const [text, setText] = useState('');
+  const text = useApp((state) => state.drafts[session.id] ?? '');
+  const setDraft = useApp((state) => state.setDraft);
   const [error, setError] = useState<string | null>(null);
   const models = useModels(session.provider);
-  const { id, running, closed } = session;
+  const { id, running } = session;
+  // Without an id there is nothing the CLI could resume.
+  const lost = session.closed && !session.nativeId;
 
   const attempt = async (action: () => Promise<void>) => {
     setError(null);
@@ -23,10 +27,10 @@ export function Composer({ session }: { session: SessionSnapshot }) {
   };
   const send = async () => {
     const message = text.trim();
-    if (!message || closed) return;
-    setText('');
+    if (!message || lost) return;
+    setDraft(id, '');
     // A message that was not delivered goes back to where the user can retry it.
-    if (!(await attempt(() => window.dueto.sendMessage(id, message)))) setText((current) => current || message);
+    if (!(await attempt(() => window.dueto.sendMessage(id, message)))) setDraft(id, (current) => current || message);
   };
   const stop = () => void attempt(() => window.dueto.interruptSession(id));
 
@@ -42,10 +46,10 @@ export function Composer({ session }: { session: SessionSnapshot }) {
           autoFocus
           rows={2}
           aria-label="Mensagem"
-          placeholder={closed ? 'Conversa encerrada' : running ? 'Acrescente uma instrução' : 'Continue a conversa'}
-          disabled={closed}
+          placeholder={lost ? 'Conversa encerrada' : running ? 'Acrescente uma instrução' : 'Continue a conversa'}
+          disabled={lost}
           value={text}
-          onChange={(event) => setText(event.target.value)}
+          onChange={(event) => setDraft(id, event.target.value)}
           onKeyDown={(event) => {
             if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
               event.preventDefault();
@@ -58,7 +62,7 @@ export function Composer({ session }: { session: SessionSnapshot }) {
           <SettingsFields
             settings={session.settings}
             models={models}
-            disabled={closed}
+            disabled={lost}
             onChange={(changes) => void attempt(() => window.dueto.updateSettings(id, changes))}
           />
           <div className="composer-actions">
@@ -67,7 +71,7 @@ export function Composer({ session }: { session: SessionSnapshot }) {
                 <Square size={12} aria-hidden /> Parar
               </button>
             )}
-            <button className="button" data-kind="primary" aria-label="Enviar" disabled={closed || !text.trim()} onClick={() => void send()}>
+            <button className="button" data-kind="primary" aria-label="Enviar" disabled={lost || !text.trim()} onClick={() => void send()}>
               <ArrowUp size={16} />
             </button>
           </div>

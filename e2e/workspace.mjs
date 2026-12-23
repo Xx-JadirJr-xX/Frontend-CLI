@@ -1,0 +1,96 @@
+// Projects, past conversations and the side panel, on a real Git repository.
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fakeProfile } from './fake-clis.mjs';
+import { launchApp, shots } from './launch.mjs';
+
+const project = mkdtempSync(join(tmpdir(), 'loja-'));
+const git = (...args) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...args], { cwd: project, stdio: 'pipe' });
+git('init', '-q', '-b', 'main');
+writeFileSync(join(project, 'frete.ts'), 'export function frete(peso: number) {\n  return peso * 2;\n}\n');
+git('add', '-A');
+git('commit', '-qm', 'início');
+writeFileSync(join(project, 'frete.ts'), 'export function frete(peso: number) {\n  return peso * 3;\n}\n');
+
+const profile = fakeProfile({ codex: readFileSync(new URL('./fake-codex.cjs', import.meta.url), 'utf8') });
+const gitDir = execFileSync('where', ['git']).toString().split(/\r?\n/)[0].replace(/\\git\.exe$/i, '');
+profile.env.PATH += `;${gitDir}`;
+const { app, page, errors, close } = await launchApp(profile);
+page.setDefaultTimeout(60_000);
+
+try {
+  await app.evaluate(({ dialog }, folder) => {
+    dialog.showOpenDialog = async () => ({ filePaths: [folder] });
+    dialog.showMessageBox = async () => ({ response: 0 });
+  }, project);
+  await page.getByRole('radio', { name: 'Codex' }).and(page.locator(':checked')).waitFor();
+  await page.getByRole('button', { name: 'Escolher pasta' }).click();
+  await page.getByLabel('Tarefa').fill('Oi');
+  await page.keyboard.press('Enter');
+  await page.getByText('Você disse: Oi').waitFor();
+
+  // The diff, and a comment on one of its lines, which moves while the comment is being written.
+  await page.getByRole('button', { name: /frete\.ts/ }).click();
+  await page.getByRole('button', { name: 'Comentar a linha 2' }).last().click();
+  await page.getByLabel('Comentário').fill('use uma constante');
+  const source = readFileSync(join(project, 'frete.ts'), 'utf8');
+  writeFileSync(join(project, 'frete.ts'), `// nova linha\n${source}`);
+  await page.getByRole('button', { name: 'Atualizar alterações' }).click();
+  await page.getByText('A linha que você comentava mudou').waitFor();
+  writeFileSync(join(project, 'frete.ts'), source);
+  await page.getByRole('button', { name: 'Atualizar alterações' }).click();
+  assert.equal(await page.getByLabel('Comentário').inputValue(), 'use uma constante');
+  await page.getByLabel('Comentário').focus();
+  await page.keyboard.press('Enter');
+  assert.equal(await page.getByLabel('Mensagem').inputValue(), 'Em frete.ts, linha 2 (`return peso * 3;`): use uma constante');
+  await page.screenshot({ path: join(shots, 'panel-changes.png') });
+  console.log('ok comentário no diff');
+
+  // A change made outside the app shows up after the next action of the agent.
+  writeFileSync(join(project, 'novo.ts'), 'export {};\n');
+  await page.getByLabel('Mensagem').press('Enter');
+  await page.getByRole('button', { name: /novo\.ts/ }).waitFor();
+  console.log('ok alterações atualizadas');
+
+  await page.getByRole('tab', { name: 'Arquivos' }).click();
+  await page.locator('.tree').getByRole('button', { name: 'frete.ts' }).click();
+  await page.locator('.file-view', { hasText: 'peso * 3' }).waitFor();
+  console.log('ok arquivos');
+
+  await page.getByRole('tab', { name: 'Terminal' }).click();
+  await page.locator('.xterm').waitFor();
+  await page.waitForTimeout(1500);
+  await page.keyboard.type("Write-Output ('soma-' + (40 + 2))");
+  await page.keyboard.press('Enter');
+  const screen = page.locator('.xterm-rows');
+  await screen.filter({ hasText: 'soma-42' }).waitFor();
+  await page.screenshot({ path: join(shots, 'panel-terminal.png') });
+  // Switching tabs keeps the terminal.
+  await page.getByRole('tab', { name: 'Uso' }).click();
+  await page.getByRole('cell', { name: /loja-/ }).waitFor();
+  await page.screenshot({ path: join(shots, 'panel-usage.png') });
+  await page.getByRole('tab', { name: 'Terminal' }).click();
+  await screen.filter({ hasText: 'soma-42' }).waitFor();
+  console.log('ok terminal e uso');
+
+  // A conversation started in the terminal continues here.
+  await page.getByRole('button', { name: 'Mostrar mais 2' }).click();
+  await page.getByRole('button', { name: /Conversa feita no terminal/ }).click();
+  await page.getByText('Resposta antiga.').waitFor();
+  await page.getByLabel('Mensagem').fill('Continue');
+  await page.keyboard.press('Enter');
+  await page.getByText('Você disse: Continue').waitFor();
+  assert.equal(await page.getByRole('button', { name: /^(Aguardando|Trabalhando|Concluída).*Conversa feita/ }).count(), 1);
+  assert.equal(await page.locator('[data-past]', { hasText: 'Conversa feita no terminal' }).count(), 0);
+  await page.screenshot({ path: join(shots, 'resumed.png') });
+  console.log('ok retomada do histórico');
+  assert.deepEqual(errors, []);
+} catch (error) {
+  await page.screenshot({ path: join(shots, 'workspace-failure.png') });
+  throw error;
+} finally {
+  await close();
+}

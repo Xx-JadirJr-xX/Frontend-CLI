@@ -64,6 +64,13 @@ const methods = {
     data: [{ id: 'modelo-a', displayName: 'Modelo A', description: '', hidden: false, isDefault: true, supportedReasoningEfforts: [{ reasoningEffort: 'low' }, { reasoningEffort: 'high' }] }],
   }),
   'thread/start': () => ({ thread: { id: `thread-${++threads}` }, model: 'modelo-a' }),
+  'thread/list': () => ({
+    data: ['Conversa feita no terminal', 'B', 'C', 'D', 'E', 'F', 'G'].map((name, index) => ({ id: `old-${index}`, name, preview: '', updatedAt: 1797000000 - index })),
+  }),
+  'thread/read': () => ({
+    thread: { turns: [{ items: [{ type: 'userMessage', id: 'u1', content: [{ type: 'text', text: 'Pedido antigo' }] }, { type: 'agentMessage', id: 'a1', text: 'Resposta antiga.' }] }] },
+  }),
+  'thread/resume': ({ threadId }) => ({ thread: { id: threadId }, model: 'modelo-a' }),
   'thread/unsubscribe': () => ({}),
   'config/read': () => ({ config: { model: null } }),
   'turn/steer': () => {

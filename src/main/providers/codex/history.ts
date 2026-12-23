@@ -1,0 +1,49 @@
+import type { SessionEvent } from '@shared/session';
+import type { HistoryEntry } from '@shared/workspace';
+import { mapItem, type CodexItem } from './mapper';
+import type { CodexRpc } from './rpc';
+
+interface CodexThread {
+  id: string;
+  name: string | null;
+  preview: string;
+  /** Seconds. */
+  updatedAt: number;
+  turns: { items: CodexItem[] }[];
+}
+
+export async function listCodexHistory(rpc: CodexRpc, cwd: string): Promise<HistoryEntry[]> {
+  const { data } = await rpc.request<{ data: CodexThread[] }>('thread/list', {
+    cwd,
+    limit: 50,
+    sortKey: 'updated_at',
+    // Reads the index only. Without it Codex scans every conversation file, which takes seconds.
+    useStateDbOnly: true,
+    // Leaves out the threads Codex opens for its own subagents.
+    sourceKinds: ['cli', 'vscode', 'exec', 'appServer'],
+  });
+  return data.map(({ id, name, preview, updatedAt }) => ({
+    provider: 'codex',
+    nativeId: id,
+    title: name || preview.trim().split('\n')[0] || 'Sem título',
+    updatedAt: updatedAt * 1000,
+  }));
+}
+
+export function mapCodexHistory(turns: CodexThread['turns']): SessionEvent[] {
+  return turns.flatMap(({ items }) =>
+    items.flatMap((item): SessionEvent[] => {
+      if (item.type === 'userMessage') {
+        const text = item.content.map((part) => part.text ?? '').join('\n').trim();
+        return text ? [{ type: 'item', item: { kind: 'user', id: item.id, text } }] : [];
+      }
+      const mapped = mapItem(item);
+      return mapped ? [{ type: 'item', item: mapped }] : [];
+    }),
+  );
+}
+
+export async function readCodexHistory(rpc: CodexRpc, nativeId: string): Promise<SessionEvent[]> {
+  const { thread } = await rpc.request<{ thread: CodexThread }>('thread/read', { threadId: nativeId, includeTurns: true });
+  return mapCodexHistory(thread.turns);
+}

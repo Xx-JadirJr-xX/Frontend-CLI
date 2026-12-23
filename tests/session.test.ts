@@ -58,7 +58,8 @@ describe('SessionManager', () => {
       updateSettings: vi.fn(async () => {}), close: vi.fn(async () => {}), ...agent,
     };
     const provider = {
-      id: 'codex' as const, checkEnvironment: vi.fn(), listModels: vi.fn(), dispose: vi.fn(),
+      id: 'codex' as const, checkEnvironment: vi.fn(), listModels: vi.fn(), dispose: vi.fn(), listHistory: vi.fn(),
+      readHistory: vi.fn(async (): Promise<SessionEvent[]> => [{ type: 'item', item: { kind: 'user', id: 'h', text: 'antes' } }]),
       start: vi.fn(async (options: StartOptions) => ((emit = options.emit), session)),
     };
     const broadcast = vi.fn();
@@ -101,6 +102,49 @@ describe('SessionManager', () => {
     await create();
     await manager.dispose(20);
     expect(provider.dispose).toHaveBeenCalled();
+  });
+
+  const past = { provider: 'codex' as const, cwd: 'C:\\p', settings: empty.settings, title: 'antiga', nativeId: 'n1' };
+
+  it('abrir o histórico não inicia o CLI; escrever retoma a mesma conversa', async () => {
+    const { manager, provider, session } = setup();
+    const [first, second] = await Promise.all([manager.openHistory(past), manager.openHistory(past)]);
+    expect(first.id).toBe(second.id);
+    expect(first.items).toMatchObject([{ text: 'antes' }]);
+    expect(provider.start).not.toHaveBeenCalled();
+    await manager.updateSettings(first.id, { permission: 'edits' });
+    await Promise.all([manager.send(first.id, 'um'), manager.send(first.id, 'dois')]);
+    expect(provider.start).toHaveBeenCalledOnce();
+    expect(provider.start.mock.calls[0]![0]).toMatchObject({ resume: 'n1', settings: { permission: 'edits' } });
+    expect(session.send).toHaveBeenCalledTimes(2);
+  });
+
+  it('aplica a permissão escolhida enquanto o CLI ainda iniciava, antes da mensagem', async () => {
+    const calls: string[] = [];
+    const { manager, provider, session } = setup({
+      updateSettings: vi.fn(async (changes) => void calls.push(`permissão ${changes.permission}`)),
+      send: vi.fn(async () => void calls.push('mensagem')),
+    });
+    let ready!: () => void;
+    provider.start.mockImplementationOnce(() => new Promise((resolve) => (ready = () => resolve(session))));
+    const { id } = await manager.openHistory({ ...past, settings: { ...past.settings, permission: 'edits' } });
+    const sending = manager.send(id, 'vai');
+    await manager.updateSettings(id, { permission: 'ask' });
+    ready();
+    await sending;
+    expect(calls).toEqual(['permissão ask', 'mensagem']);
+  });
+
+  it('retoma depois que o processo caiu', async () => {
+    const { create, manager, provider, emit } = setup();
+    const { id } = await create();
+    emit({ type: 'native-id', id: 'n2' });
+    emit({ type: 'closed', error: 'caiu' });
+    expect(manager.list()[0]!.closed).toBe(true);
+    await manager.send(id, 'de novo');
+    expect(provider.start.mock.calls[1]![0]).toMatchObject({ resume: 'n2' });
+    emit({ type: 'turn-started' });
+    expect(manager.list()[0]!.closed).toBe(false);
   });
 
   it('usa a primeira linha do pedido como título', () => {

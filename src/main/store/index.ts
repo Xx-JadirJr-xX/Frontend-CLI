@@ -1,6 +1,7 @@
 import { DatabaseSync } from 'node:sqlite';
 import type { ProviderId } from '@shared/provider';
 import type { TokenUsage } from '@shared/session';
+import type { UsageRow } from '@shared/workspace';
 
 /** Each entry upgrades the schema by one version. Never edit one that has shipped. */
 const MIGRATIONS = [
@@ -17,6 +18,8 @@ const MIGRATIONS = [
      updated_at INTEGER NOT NULL,
      PRIMARY KEY (provider, native_id)
    );`,
+  `CREATE TABLE projects (path TEXT PRIMARY KEY COLLATE NOCASE, opened_at INTEGER NOT NULL);
+   INSERT OR IGNORE INTO projects SELECT cwd, MAX(updated_at) FROM usage GROUP BY cwd COLLATE NOCASE;`,
 ];
 
 export interface UsageRecord {
@@ -59,6 +62,33 @@ export class Store {
     this.db
       .prepare('INSERT OR REPLACE INTO usage VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)')
       .run(provider, nativeId, cwd, model, usage.input, usage.cached, usage.output, usage.costUsd, Date.now());
+  }
+
+  /** Most recently used first. */
+  listProjects(): string[] {
+    return this.db.prepare('SELECT path FROM projects ORDER BY opened_at DESC').all().map((row) => String(row.path));
+  }
+
+  touchProject(path: string): void {
+    this.db
+      .prepare('INSERT INTO projects VALUES (?, ?) ON CONFLICT (path) DO UPDATE SET opened_at = excluded.opened_at')
+      .run(path, Date.now());
+  }
+
+  /** Takes the project off the list. Its files and conversations are not touched. */
+  removeProject(path: string): void {
+    this.db.prepare('DELETE FROM projects WHERE path = ?').run(path);
+  }
+
+  usageByProject(): UsageRow[] {
+    const rows = this.db
+      .prepare(
+        `SELECT provider, cwd, COUNT(*) AS conversations, SUM(input) AS input, SUM(cached) AS cached,
+                SUM(output) AS output, SUM(cost_usd) AS costUsd
+         FROM usage GROUP BY provider, cwd COLLATE NOCASE ORDER BY SUM(input) + SUM(output) DESC`,
+      )
+      .all();
+    return rows.map((row) => ({ ...row }) as unknown as UsageRow);
   }
 
   close(): void {
