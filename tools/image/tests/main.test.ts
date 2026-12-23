@@ -129,6 +129,22 @@ describe('motor', () => {
     expect(starts()).toBe(2);
   });
 
+  it('quando cai, os outros pedidos terminam, e só o culpado falha', async () => {
+    const { engine, starts } = fakeEngine(({ args }) => (args[0] === 'bomba' ? 'cai' : args[0]));
+    const names = ['a', 'b', 'bomba', 'c'];
+    const first = names.map((name) => engine.run('decode', name));
+    await new Promise((resolve) => setTimeout(resolve, 7));
+    const results = await Promise.allSettled([...first, engine.run('decode', 'depois')]);
+    expect(results.map((result) => (result.status === 'fulfilled' ? result.value : result.reason.message))).toEqual(['a', 'b', 'Esta imagem fez o leitor parar.', 'c', 'depois']);
+    expect(starts()).toBeGreaterThanOrEqual(3);
+  });
+
+  it('uma queda por outro motivo não faz ninguém falhar', async () => {
+    let falls = 1;
+    const { engine } = fakeEngine(({ args }) => (falls-- > 0 ? 'cai' : args[0]));
+    expect(await Promise.all(['a', 'b'].map((name) => engine.run('decode', name)))).toEqual(['a', 'b']);
+  });
+
   it('ao encerrar, ninguém fica esperando', async () => {
     const { engine } = fakeEngine(() => 'cala');
     const waiting = engine.run('decode', 'a');

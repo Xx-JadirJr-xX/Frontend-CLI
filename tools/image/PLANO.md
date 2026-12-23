@@ -38,7 +38,7 @@ Camadas, remover o fundo, receitas para aplicar a mesma edição em várias imag
 O Chromium sozinho deixaria de fora o TIFF e o AVIF, que estão no pedido, e o controle dos dados da foto. Por isso o `sharp` entra, mesmo com 9 MB a mais. A LGPL permite este uso porque a `libvips` vai como um arquivo separado, que pode ser trocado. O pacote leva os avisos de licença.
 
 - **BMP e ICO têm um leitor próprio**, pequeno e testado. O `sharp` distribuído não os lê, e a alternativa seria mandar arquivos desconhecidos para a página.
-- **O motor roda em um processo à parte.** Ele abre arquivos de qualquer origem com código em C. Se um arquivo o derrubar, só aquele arquivo falha, o processo volta e o lote continua.
+- **O motor roda em um processo à parte.** Ele abre arquivos de qualquer origem com código em C. Se um arquivo o derrubar, o processo volta e o que estava aberto é refeito, um de cada vez. Só o arquivo que o derruba de novo, sozinho, falha.
 - **O formato é reconhecido pelo conteúdo**, não pela extensão.
 - **Um SVG não busca nada de fora:** ele é lido da memória, sem endereço de origem.
 

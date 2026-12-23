@@ -2,7 +2,7 @@ import { basename, dirname, join } from 'node:path';
 import { FORMATS, type ConvertOptions, type OutputOptions } from '@tool/shared/convert';
 import type { BatchResult, ImageEvent } from '@tool/shared/ipc';
 import { fileName, withoutExtension } from '@tool/shared/naming';
-import { EngineStopped, type Engine } from './engine';
+import type { Engine } from './engine';
 import { writeNew } from './files';
 import type { PictureFile } from './pictures';
 
@@ -38,23 +38,19 @@ export class Batch {
 
   async run(order: Order): Promise<BatchResult> {
     const queue = [...order.files.entries()];
-    const suspects: typeof queue = [];
     const work = async () => {
-      for (let next = queue.shift(); next && !this.cancelled; next = queue.shift()) if (!(await this.convert(next, order))) suspects.push(next);
+      for (let next = queue.shift(); next && !this.cancelled; next = queue.shift()) await this.convert(next, order);
     };
     await Promise.race([this.stopped, Promise.all(Array.from({ length: AT_ONCE }, work))]);
-    // The engine stopped with more than one file open. Alone, only the one to blame fails again.
-    for (const next of suspects) if (!this.cancelled) await Promise.race([this.stopped, this.convert(next, order, true)]);
     return { ...this.result, cancelled: this.cancelled };
   }
 
-  /** Returns false when it is worth trying again. */
-  private async convert([index, file]: [number, PictureFile], { options, output, folder }: Order, alone = false): Promise<boolean> {
+  private async convert([index, file]: [number, PictureFile], { options, output, folder }: Order): Promise<void> {
     const { id, path } = file;
     this.tell({ type: 'image:progress', id, status: 'working' });
     try {
       const { data, width, height } = await this.engine.run('convert', path, options);
-      if (this.cancelled) return true;
+      if (this.cancelled) return;
       const name = fileName(output.name, { nome: withoutExtension(basename(path)), largura: width, altura: height, n: index + 1 });
       const target = output.place === 'folder' && folder ? join(folder, file.folder) : dirname(path);
       const written = await writeNew(target, name, FORMATS[options.format].extension, data);
@@ -64,11 +60,9 @@ export class Batch {
       this.result.after += data.length;
       this.tell({ type: 'image:progress', id, status: 'done', name: basename(written), size: data.length, width, height });
     } catch (error) {
-      if (this.cancelled) return true;
-      if (error instanceof EngineStopped && !alone) return false;
+      if (this.cancelled) return;
       this.result.failed += 1;
       this.tell({ type: 'image:progress', id, status: 'failed', message: error instanceof Error ? error.message : String(error) });
     }
-    return true;
   }
 }

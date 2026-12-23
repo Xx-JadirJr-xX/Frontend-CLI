@@ -87,6 +87,9 @@ try {
   await page.reload();
   await page.getByRole('heading', { name: 'Converter imagens' }).waitFor();
   assert.deepEqual(errors, []);
+} catch (error) {
+  await page.screenshot({ path: join(shots, 'image-convert-failed.png') }).catch(() => {});
+  throw error;
 } finally {
   await close();
 }
