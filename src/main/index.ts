@@ -1,8 +1,44 @@
 import { join } from 'node:path';
 import { app, BrowserWindow, nativeTheme, shell } from 'electron';
-import { isWebUrl, registerIpc } from './ipc';
+import { EVENT_CHANNEL, type AppEvent } from '@shared/ipc';
+import type { ProviderId } from '@shared/provider';
+import type { UsageLimit } from '@shared/session';
+import { registerIpc } from './ipc';
+import { ClaudeProvider } from './providers/claude';
+import { CodexProvider } from './providers/codex';
+import { SessionManager } from './sessions/manager';
+import { Store } from './store';
+import { isWebUrl } from './validation';
 
 let window: BrowserWindow | null = null;
+
+function broadcast(event: AppEvent): void {
+  if (window && !window.isDestroyed()) window.webContents.send(EVENT_CHANNEL, event);
+}
+
+/** Builds the services behind the interface and returns how to shut them down. */
+function startServices(): () => Promise<void> {
+  const store = new Store(join(app.getPath('userData'), 'dueto.db'));
+  const limits = new Map<ProviderId, Map<string, UsageLimit>>();
+  const onLimit = (provider: ProviderId) => (limit: UsageLimit) => {
+    limits.set(provider, (limits.get(provider) ?? new Map()).set(limit.label, limit));
+    broadcast({ type: 'limit', provider, limit });
+  };
+  const providers = {
+    claude: new ClaudeProvider(onLimit('claude')),
+    codex: new CodexProvider(app.getVersion(), onLimit('codex')),
+  };
+  const sessions = new SessionManager({
+    providers,
+    broadcast: (sessionId, seq, event) => broadcast({ type: 'session', sessionId, seq, event }),
+    recordUsage: (record) => store.recordUsage(record),
+  });
+  registerIpc({ window: () => window, providers, sessions, store, limits });
+  return async () => {
+    await sessions.dispose();
+    store.close();
+  };
+}
 
 function createWindow(): void {
   window = new BrowserWindow({
@@ -44,10 +80,22 @@ if (!app.requestSingleInstanceLock()) {
     window?.focus();
   });
   void app.whenReady().then(() => {
-    registerIpc((event) => event.senderFrame === window?.webContents.mainFrame);
+    const stopServices = startServices();
     createWindow();
     app.on('activate', () => {
       if (!window) createWindow();
+    });
+    // Leaves no CLI running behind. Never waits long enough to look like a hang.
+    let stopping: Promise<unknown> | null = null;
+    let stopped = false;
+    app.on('before-quit', (event) => {
+      if (stopped) return;
+      event.preventDefault();
+      stopping ??= Promise.race([stopServices(), new Promise((resolve) => setTimeout(resolve, 3000))]).finally(() => {
+        stopped = true;
+        // Electron ignores a request to quit made while it is still handling this one.
+        setTimeout(() => app.quit(), 0);
+      });
     });
   });
   app.on('window-all-closed', () => {

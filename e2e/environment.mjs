@@ -20,8 +20,9 @@ const scenarios = {
 };
 
 async function run([name, { clis, expected }]) {
-  const { app, page, errors } = await launchApp(fakeProfile(clis));
+  const { page, errors, close } = await launchApp(fakeProfile(clis));
   try {
+    await page.getByRole('button', { name: /^Ambiente/ }).click();
     await page.getByRole('button', { name: 'Verificar de novo' }).and(page.locator(':enabled')).waitFor({ timeout: 30_000 });
     for (const [id, label] of Object.entries(expected)) {
       assert.equal((await page.getByTestId(`provider-${id}`).locator('.state').innerText()).trim(), label, `${name}: ${id}`);
@@ -31,7 +32,7 @@ async function run([name, { clis, expected }]) {
     await page.screenshot({ path: join(shots, `environment-${name}.png`) });
     console.log(`ok ${name}`);
   } finally {
-    await app.close();
+    await close();
   }
 }
 

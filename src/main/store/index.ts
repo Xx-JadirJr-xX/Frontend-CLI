@@ -1,0 +1,67 @@
+import { DatabaseSync } from 'node:sqlite';
+import type { ProviderId } from '@shared/provider';
+import type { TokenUsage } from '@shared/session';
+
+/** Each entry upgrades the schema by one version. Never edit one that has shipped. */
+const MIGRATIONS = [
+  `CREATE TABLE trusted_folders (path TEXT PRIMARY KEY, trusted_at INTEGER NOT NULL);
+   CREATE TABLE usage (
+     provider TEXT NOT NULL,
+     native_id TEXT NOT NULL,
+     cwd TEXT NOT NULL,
+     model TEXT,
+     input INTEGER NOT NULL,
+     cached INTEGER NOT NULL,
+     output INTEGER NOT NULL,
+     cost_usd REAL,
+     updated_at INTEGER NOT NULL,
+     PRIMARY KEY (provider, native_id)
+   );`,
+];
+
+export interface UsageRecord {
+  provider: ProviderId;
+  nativeId: string;
+  cwd: string;
+  model: string | null;
+  usage: TokenUsage;
+}
+
+/** Windows paths are case-insensitive. */
+export function folderKey(path: string): string {
+  const trimmed = path.replace(/[\\/]+$/, '') || path;
+  return process.platform === 'win32' ? trimmed.replaceAll('/', '\\').toLowerCase() : trimmed;
+}
+
+/** What the app itself remembers. Conversations live in each CLI's own history. */
+export class Store {
+  protected readonly db: DatabaseSync;
+
+  constructor(file: string) {
+    this.db = new DatabaseSync(file);
+    this.db.exec('PRAGMA journal_mode = WAL; PRAGMA busy_timeout = 3000;');
+    const { user_version: version } = this.db.prepare('PRAGMA user_version').get() as { user_version: number };
+    MIGRATIONS.slice(version).forEach((sql, index) => {
+      this.db.exec(`BEGIN; ${sql} PRAGMA user_version = ${version + index + 1}; COMMIT;`);
+    });
+  }
+
+  isTrusted(path: string): boolean {
+    return this.db.prepare('SELECT 1 FROM trusted_folders WHERE path = ?').get(folderKey(path)) !== undefined;
+  }
+
+  trust(path: string): void {
+    this.db.prepare('INSERT OR IGNORE INTO trusted_folders VALUES (?, ?)').run(folderKey(path), Date.now());
+  }
+
+  /** The CLIs report totals per conversation, so the latest report replaces the previous one. */
+  recordUsage({ provider, nativeId, cwd, model, usage }: UsageRecord): void {
+    this.db
+      .prepare('INSERT OR REPLACE INTO usage VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)')
+      .run(provider, nativeId, cwd, model, usage.input, usage.cached, usage.output, usage.costUsd, Date.now());
+  }
+
+  close(): void {
+    this.db.close();
+  }
+}

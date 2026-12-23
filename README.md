@@ -13,7 +13,8 @@ Requisitos: Windows 10 ou 11, Node 24 e pelo menos um dos CLIs instalado.
 | `npm install` | Instala as dependências |
 | `npm run dev` | Abre o app com recarga automática |
 | `npm run check` | Roda tipos, testes e build em paralelo |
-| `npm run e2e:env` | Abre o app já compilado e confere a tela de ambiente |
+| `npm run e2e` | Abre o app compilado e testa a interface com CLIs simulados |
+| `npm run test:live` | Testa com os CLIs reais nos modelos mais baratos. Consome tokens |
 
 ## Estrutura
 
