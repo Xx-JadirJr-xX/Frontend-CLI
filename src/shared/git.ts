@@ -1,5 +1,8 @@
 import type { ChangeKind } from './workspace';
 
+/** The most commits the tree shows at once. */
+export const MAX_COMMITS = 20_000;
+
 export interface GitBranch {
   /** As the user knows it: `main`, `origin/main`. */
   name: string;

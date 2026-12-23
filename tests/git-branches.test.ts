@@ -36,6 +36,19 @@ describe('branches', () => {
     expect(repo.read('a.txt')).toBe('sem commit\n');
   });
 
+  it('não substitui um arquivo ignorado ao trocar, nem em uma branch do servidor', async () => {
+    repo.commit('ignora', { '.gitignore': '.env\n' });
+    repo.git('switch', '-qc', 'com-env');
+    repo.write('.env', 'da branch');
+    repo.git('add', '-f', '.env');
+    repo.git('commit', '-qm', 'env');
+    repo.git('switch', '-q', 'main');
+    repo.write('.env', 'meu');
+    await expect(switchBranch(repo.dir, 'com-env', false)).rejects.toThrow('só existem no projeto: .env');
+    await expect(createBranch(repo.dir, 'nova', repo.git('rev-parse', 'com-env'), true)).rejects.toThrow('.env');
+    expect(repo.read('.env')).toBe('meu');
+  });
+
   it('avisa antes de apagar commits que só existem ali', async () => {
     await createBranch(repo.dir, 'solta', first, true);
     repo.commit('único');

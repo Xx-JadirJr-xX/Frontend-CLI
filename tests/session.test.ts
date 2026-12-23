@@ -52,7 +52,7 @@ describe('applyEvent', () => {
 });
 
 describe('SessionManager', () => {
-  function setup(agent: Partial<AgentSession> = {}) {
+  function setup(agent: Partial<AgentSession> = {}, beforeWork?: () => Promise<void>) {
     let emit!: StartOptions['emit'];
     const session: AgentSession = {
       send: vi.fn(async () => {}), answer: vi.fn(), interrupt: vi.fn(async () => {}),
@@ -66,7 +66,7 @@ describe('SessionManager', () => {
     const broadcast = vi.fn();
     const recordUsage = vi.fn();
     const onStatus = vi.fn();
-    const manager = new SessionManager({ providers: { claude: provider as never, codex: provider }, broadcast, recordUsage, onStatus });
+    const manager = new SessionManager({ providers: { claude: provider as never, codex: provider }, broadcast, recordUsage, onStatus, ...(beforeWork && { beforeWork }) });
     const create = () => manager.create({ provider: 'codex', cwd: 'C:\\copia', project: 'C:\\p', worktree: null, origin: null, settings: empty.settings, prompt: 'Oi\nmais' });
     return { manager, create, session, provider, broadcast, recordUsage, onStatus, emit: (event: SessionEvent) => emit(event) };
   }
@@ -131,6 +131,7 @@ describe('SessionManager', () => {
     provider.start.mockImplementationOnce(() => new Promise((resolve) => (ready = () => resolve(session))));
     const { id } = await manager.openHistory({ ...past, settings: { ...past.settings, permission: 'edits' } });
     const sending = manager.send(id, 'vai');
+    await vi.waitFor(() => expect(provider.start).toHaveBeenCalled());
     await manager.updateSettings(id, { permission: 'ask' });
     ready();
     await sending;
@@ -155,6 +156,22 @@ describe('SessionManager', () => {
     expect(onStatus.mock.calls.map(([, before, after]) => `${before}>${after}`)).toEqual(['idle>running', 'running>waiting', 'waiting>idle']);
     expect(notice({ provider: 'claude', title: 'Frete' }, 'running', 'waiting')).toEqual({ title: 'Claude precisa de você', body: 'Frete' });
     expect(notice({ provider: 'claude', title: 'Frete' }, 'idle', 'running')).toBeNull();
+  });
+
+  it('conta como ativa desde o envio, e não envia quando a pasta está ocupada', async () => {
+    let busy = false;
+    let seen = 0;
+    const { create, manager, session } = setup({}, async () => {
+      seen = manager.active().length;
+      if (busy) throw new Error('ocupada');
+    });
+    const { id } = await create();
+    expect(seen).toBe(1);
+    expect(manager.active()).toEqual([]);
+    busy = true;
+    await expect(manager.send(id, 'x')).rejects.toThrow('ocupada');
+    expect(session.send).toHaveBeenCalledOnce();
+    expect(manager.active()).toEqual([]);
   });
 
   it('só avisa que uma conversa parou quando não foi o usuário que a encerrou', async () => {

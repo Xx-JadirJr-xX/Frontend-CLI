@@ -37,6 +37,18 @@ describe('commit de arquivos escolhidos', () => {
     expect(repo.git('status', '--porcelain')).toBe('');
   });
 
+  it('quando um hook recusa, devolve o que estava preparado', async () => {
+    repo.write('a.txt', 'preparado\n');
+    repo.git('add', 'a.txt');
+    repo.write('a.txt', 'preparado\ne mais\n');
+    repo.write('novo.txt', 'x');
+    repo.write('.git/hooks/pre-commit', '#!/bin/sh\necho reprovado >&2\nexit 1\n');
+    const before = repo.git('status', '--porcelain');
+    await expect(commitFiles(repo.dir, 'x', [file('a.txt'), file('novo.txt')])).rejects.toThrow('reprovado');
+    expect(repo.git('status', '--porcelain')).toBe(before);
+    expect(repo.git('show', ':a.txt')).toBe('preparado');
+  });
+
   it('exige uma escolha', async () => {
     await expect(commitFiles(repo.dir, 'x', [])).rejects.toThrow('Escolha');
   });

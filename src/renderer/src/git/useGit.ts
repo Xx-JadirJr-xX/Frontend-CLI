@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import type { GitCommit, GitOverview } from '@shared/git';
+import { MAX_COMMITS, type GitCommit, type GitOverview } from '@shared/git';
 import type { ChangedFile, WorkspaceChanges } from '@shared/workspace';
 import { workMarker } from '../panel/ChangesTab';
 import { useApp } from '../store';
@@ -127,8 +127,8 @@ export function useGit(cwd: string): GitTool {
     busy,
     error,
     done,
-    hasMore: reading.commits.length >= limit,
+    hasMore: reading.commits.length >= limit && limit < MAX_COMMITS,
     refresh,
-    showMore: () => setLimit(limit + PAGE),
+    showMore: () => setLimit(Math.min(limit + PAGE, MAX_COMMITS)),
   };
 }

@@ -105,11 +105,11 @@ export function parseNumstat(output: string): Map<string, { added: number | null
 /** The commit to compare with. A repository without commits is compared with an empty tree. */
 async function baseline(root: string): Promise<string> {
   const head = await git(root, ['rev-parse', '--verify', '--quiet', 'HEAD'], { allowExit: [1] });
-  return head.trim() || EMPTY_TREE;
+  return head.trim() || emptyTree(root);
 }
 
-/** Git knows this object in every repository, even when it was never written. */
-export const EMPTY_TREE = '4b825dc642cb6eb9a060e54bf8d69288fbee4904';
+/** Git knows this object in every repository, even when it was never written. Its id depends on the hash in use. */
+export const emptyTree = async (root: string) => (await git(root, ['hash-object', '-t', 'tree', '--stdin'], { input: '' })).trim();
 
 export async function changes(cwd: string): Promise<WorkspaceChanges> {
   const root = await repositoryRoot(cwd);

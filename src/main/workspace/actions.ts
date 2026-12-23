@@ -1,7 +1,9 @@
+import { copyFile, rename, rm } from 'node:fs/promises';
+import { resolve } from 'node:path';
 import type { ChangedFile } from '@shared/workspace';
 import { git, GitError } from './git';
 import { assertSha, requireRoot } from './history';
-import { currentBranch } from './worktrees';
+import { currentBranch, protectLocalFiles } from './worktrees';
 
 /** Hooks and the network can take a while. */
 const SLOW = { timeout: 5 * 60_000 };
@@ -20,15 +22,28 @@ export async function commitFiles(cwd: string, message: string, files: Pick<Chan
   const root = await requireRoot(cwd);
   const paths = [...new Set(files.flatMap(({ path, from }) => (from ? [from, path] : [path])))];
   if (!paths.length) throw new GitError('Escolha pelo menos um arquivo para o commit.');
-  // Unlike `git add`, this accepts a file that is gone from both the disk and the index.
-  await git(root, ['update-index', '--add', '--remove', '-z', '--stdin'], { ...SLOW, input: paths.map((path) => `${path}\0`).join('') });
-  await git(root, ['commit', '--only', '--message', message, '--pathspec-from-file=-', '--pathspec-file-nul'], { ...SLOW, input: paths.join('\0') });
+  // New files have to enter the index first. If a hook then refuses the commit, what the user
+  // had prepared there comes back.
+  const index = resolve(root, (await git(root, ['rev-parse', '--git-path', 'index'])).trim());
+  const backup = `${index}.dueto`;
+  const hadIndex = await copyFile(index, backup).then(() => true, () => false);
+  try {
+    // Unlike `git add`, this accepts a file that is gone from both the disk and the index.
+    await git(root, ['update-index', '--add', '--remove', '-z', '--stdin'], { ...SLOW, input: paths.map((path) => `${path}\0`).join('') });
+    await git(root, ['commit', '--only', '--message', message, '--pathspec-from-file=-', '--pathspec-file-nul'], { ...SLOW, input: paths.join('\0') });
+  } catch (error) {
+    if (hadIndex) await rename(backup, index);
+    else await rm(index, { force: true });
+    throw error;
+  }
+  await rm(backup, { force: true });
 }
 
 export async function createBranch(cwd: string, name: string, start: string, checkout: boolean): Promise<void> {
   const root = await requireRoot(cwd);
   await assertBranchName(root, name);
   assertSha(start);
+  if (checkout) await protectLocalFiles(root, 'HEAD', start);
   await git(root, checkout ? ['switch', '--no-track', '--create', name, start] : ['branch', '--no-track', name, start], SLOW);
 }
 
@@ -37,14 +52,21 @@ export async function switchBranch(cwd: string, name: string, remote: boolean): 
   const root = await requireRoot(cwd);
   await assertBranchName(root, name);
   if (!remote) {
+    await protectLocalFiles(root, 'HEAD', `refs/heads/${name}`);
     await git(root, ['switch', '--no-guess', name], SLOW);
     return;
   }
   const owner = (await git(root, ['remote'])).split('\n').filter((item) => item && name.startsWith(`${item}/`)).sort((a, b) => b.length - a.length)[0];
   if (!owner) throw new GitError(`Não encontrei o servidor da branch "${name}".`);
   const local = name.slice(owner.length + 1);
-  const exists = (await git(root, ['rev-parse', '--verify', '--quiet', `refs/heads/${local}`], { allowExit: [1] })).trim() !== '';
-  await git(root, exists ? ['switch', '--no-guess', local] : ['switch', '--create', local, '--track', name], SLOW);
+  const [found] = (await git(root, ['for-each-ref', '--format=%(refname) %(upstream:short)', `refs/heads/${local}`])).split('\n').filter((line) => line.startsWith(`refs/heads/${local} `));
+  const known = found !== undefined;
+  const follows = found?.split(' ')[1];
+  if (known && follows !== name) {
+    throw new GitError(`Já existe uma branch "${local}" aqui, que ${follows ? `segue "${follows}"` : 'não segue nenhuma do servidor'}. Para trabalhar em "${name}", crie uma branch com outro nome a partir do último commit dela.`);
+  }
+  await protectLocalFiles(root, 'HEAD', known ? `refs/heads/${local}` : `refs/remotes/${name}`);
+  await git(root, known ? ['switch', '--no-guess', local] : ['switch', '--create', local, '--track', name], SLOW);
 }
 
 /** Returns false, and keeps the branch, when it has commits that exist nowhere else. */
@@ -82,7 +104,10 @@ export async function fetchAll(cwd: string): Promise<void> {
 }
 
 export async function pull(cwd: string): Promise<void> {
-  await git(await requireRoot(cwd), ['pull', '--ff-only', '--quiet'], SLOW).catch(explain);
+  const root = await requireRoot(cwd);
+  await git(root, ['fetch', '--quiet'], SLOW).catch(explain);
+  await protectLocalFiles(root, 'HEAD', '@{upstream}');
+  await git(root, ['merge', '--ff-only', '--quiet', '@{upstream}'], SLOW).catch(explain);
 }
 
 export async function push(cwd: string): Promise<void> {

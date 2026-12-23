@@ -1,5 +1,5 @@
 import type { CommitDetails, CommitFile, GitBranch, GitCommit, GitOverview, GitRef, GitStash } from '@shared/git';
-import { EMPTY_TREE, git, GitError, KINDS, parseNumstat, repositoryRoot } from './git';
+import { emptyTree, git, GitError, KINDS, parseNumstat, repositoryRoot } from './git';
 import { currentBranch } from './worktrees';
 
 export async function requireRoot(cwd: string): Promise<string> {
@@ -129,7 +129,7 @@ const COMPARE = ['--no-ext-diff', '--no-textconv', '-M'];
 
 async function parentOf(root: string, sha: string): Promise<string> {
   const [, parent] = (await git(root, ['rev-list', '--parents', '--max-count=1', assertSha(sha)])).trim().split(' ');
-  return parent ?? EMPTY_TREE;
+  return parent ?? emptyTree(root);
 }
 
 export async function commitDetails(cwd: string, sha: string): Promise<CommitDetails> {

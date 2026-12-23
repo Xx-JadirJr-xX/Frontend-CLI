@@ -1,3 +1,5 @@
+import { execFileSync } from 'node:child_process';
+import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { layoutGraph } from '@shared/git';
 import { commitDetails, commitFileDiff, commits, overview, parseRefs } from '../src/main/workspace/history';
@@ -88,6 +90,16 @@ describe('leitura do repositório', () => {
     const [commit] = await commits(repo.dir, 10);
     expect(commit).toMatchObject({ subject: 'título "com" | aspas', author: 'Teste', parents: [], refs: [{ kind: 'head', name: 'main' }] });
     expect(await commitDetails(repo.dir, commit!.sha)).toMatchObject({ message: 'título "com" | aspas\n\ncorpo\nem duas linhas', email: 't@t' });
+  });
+
+  it('lê o primeiro commit de um repositório SHA-256', async () => {
+    execFileSync('git', ['init', '-q', '--object-format=sha256', join(repo.dir, 'novo')]);
+    const other = new TestRepo(join(repo.dir, 'novo'));
+    other.identify();
+    const sha = other.commit('um', { 'a.txt': 'a\n' });
+    const { files } = await commitDetails(other.dir, sha);
+    expect(files).toMatchObject([{ path: 'a.txt', kind: 'add', added: 1 }]);
+    expect(await commitFileDiff(other.dir, sha, files[0]!)).toContain('+a');
   });
 
   it('compara cada commit com o anterior, inclusive o primeiro e um merge', async () => {

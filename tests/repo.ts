@@ -34,13 +34,14 @@ export class TestRepo {
     return TestRepo.copy('vazio', (repo) => repo.init());
   }
 
-  private static copy(name: string, build: (repo: TestRepo) => void): TestRepo {
+  /** Prepares a repository once and hands out copies of it. */
+  static copy(name: string, build: (repo: TestRepo) => void): TestRepo {
     const dir = mkdtempSync(join(tmpdir(), 'dueto-git-'));
     cpSync(template(name, build), dir, { recursive: true });
     return new TestRepo(join(dir, 'repo'));
   }
 
-  private init(): void {
+  init(): void {
     execFileSync('git', ['init', '-q', '-b', 'main', this.dir]);
     this.identify();
   }

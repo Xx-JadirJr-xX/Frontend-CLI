@@ -7,6 +7,7 @@ import { registerIpc } from './ipc';
 import { notice } from './notifications';
 import { ClaudeProvider } from './providers/claude';
 import { CodexProvider } from './providers/codex';
+import { RepositoryGuard } from './sessions/guard';
 import { SessionManager } from './sessions/manager';
 import { Store } from './store';
 import { isWebUrl } from './validation';
@@ -47,17 +48,19 @@ function startServices(): () => Promise<void> {
     claude: new ClaudeProvider(onLimit('claude')),
     codex: new CodexProvider(app.getVersion(), onLimit('codex')),
   };
+  const guard = new RepositoryGuard();
   const sessions = new SessionManager({
     providers,
     broadcast: (sessionId, seq, event) => broadcast({ type: 'session', sessionId, seq, event }),
     recordUsage: (record) => store.recordUsage(record),
     onStatus: notify,
+    beforeWork: (cwd) => guard.assertFree(cwd),
   });
   const terminals = new Terminals({
     data: (id, data) => broadcast({ type: 'terminal-data', id, data }),
     exit: (id) => broadcast({ type: 'terminal-exit', id }),
   });
-  registerIpc({ window: () => window, providers, sessions, store, limits, terminals, worktreeHome: join(app.getPath('userData'), 'worktrees') });
+  registerIpc({ window: () => window, providers, sessions, store, limits, terminals, guard, worktreeHome: join(app.getPath('userData'), 'worktrees') });
   return async () => {
     terminals.dispose();
     await sessions.dispose();

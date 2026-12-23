@@ -5,8 +5,9 @@ import { CHANNELS, type DuetoApi } from '@shared/ipc';
 import { PROVIDER_IDS, type ProviderId } from '@shared/provider';
 import type { ModelOption, UsageLimit } from '@shared/session';
 import type { Project, Worktree } from '@shared/workspace';
-import { assertNobodyWorking, gitApi } from './git-api';
+import { gitApi } from './git-api';
 import type { AgentProvider } from './providers/types';
+import type { RepositoryGuard } from './sessions/guard';
 import type { SessionManager } from './sessions/manager';
 import type { Store } from './store';
 import { listDirectory, readProjectFile } from './workspace/files';
@@ -22,6 +23,7 @@ export interface IpcContext {
   store: Store;
   limits: Map<ProviderId, Map<string, UsageLimit>>;
   terminals: Terminals;
+  guard: RepositoryGuard;
   /** Where the copies of projects are kept. */
   worktreeHome: string;
 }
@@ -60,6 +62,7 @@ export function registerIpc(context: IpcContext): void {
     if (!store.isTrusted(cwd)) throw new Error('Esta pasta não foi marcada como confiável.');
     return cwd;
   };
+  const alone = <T>(cwd: string, run: () => Promise<T>) => context.guard.exclusively(cwd, sessions, run);
   const worktreeOf = (id: string): Worktree => {
     const { worktree } = sessions.get(valid.id.parse(id));
     if (!worktree) throw new Error('Esta conversa trabalha direto na pasta do projeto.');
@@ -73,7 +76,7 @@ export function registerIpc(context: IpcContext): void {
   const models = new Map<ProviderId, Promise<ModelOption[]>>();
 
   const api: DuetoApi = {
-    ...gitApi(trusted, sessions),
+    ...gitApi(trusted, alone),
     checkEnvironment: async (provider) => providers[valid.provider.parse(provider)].checkEnvironment(),
     async listModels(value) {
       const provider = valid.provider.parse(value);
@@ -152,14 +155,12 @@ export function registerIpc(context: IpcContext): void {
     usageByProject: async () => store.usageByProject(),
     canIsolate: async (cwd) => canIsolate(valid.path.parse(cwd)),
     async commitChanges(cwd, message) {
-      await assertNobodyWorking(sessions, trusted(cwd));
-      await commitAll(cwd, valid.message.parse(message));
+      await alone(trusted(cwd), () => commitAll(cwd, valid.message.parse(message)));
     },
     countPendingCommits: async (id) => countPendingCommits(worktreeOf(id)),
     async mergeWorktree(id) {
       const worktree = worktreeOf(id);
-      await assertNobodyWorking(sessions, worktree.project);
-      await mergeWorktree(worktree);
+      await alone(worktree.project, () => mergeWorktree(worktree));
     },
     listIgnored: async (id) => listIgnored(worktreeOf(id)),
     async removeWorktree(id) {
