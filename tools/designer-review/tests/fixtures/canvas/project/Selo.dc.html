@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Selo</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet><style>body { margin: 0; }</style></helmet>
+<div style="display: inline-block; padding: 6px 14px; border-radius: 999px; background: #DFF3E5; color: #23713F; font: 600 14px 'Segoe UI', sans-serif">{{ label }}</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"label":{"editor":"text","default":"Selo"},"$preview":{"width":120,"height":40}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return { label: this.props.isLate ? 'Atrasado' : this.props.label ?? 'Selo' };
+  }
+}
+</script>
+</body>
+</html>

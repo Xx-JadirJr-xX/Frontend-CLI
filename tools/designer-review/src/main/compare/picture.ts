@@ -1,0 +1,103 @@
+import pixelmatch from 'pixelmatch';
+import type { Rect } from '@tool/shared/model';
+
+/** Four bytes for each pixel, in the same order on both sides. */
+export interface Bitmap {
+  width: number;
+  height: number;
+  data: Uint8Array;
+}
+
+/** Small enough to ignore how each program smooths letters, big enough to see a colour that changed. */
+const THRESHOLD = 0.08;
+/** Side of the squares in which changed pixels are gathered. */
+const CELL = 8;
+
+/** The same picture on a bigger sheet. What is beyond it gets a colour no page has, so it counts as different. */
+function onSheet({ width, height, data }: Bitmap, sheet: { width: number; height: number }): Uint8Array {
+  if (width === sheet.width && height === sheet.height) return data;
+  const out = new Uint8Array(sheet.width * sheet.height * 4);
+  new Uint32Array(out.buffer).fill(0xffff00ff);
+  const row = Math.min(width, sheet.width) * 4;
+  for (let y = 0; y < Math.min(height, sheet.height); y += 1) out.set(data.subarray(y * width * 4, y * width * 4 + row), y * sheet.width * 4);
+  return out;
+}
+
+function maskOf(areas: Rect[], { width, height }: { width: number; height: number }): Uint8Array {
+  const mask = new Uint8Array(width * height);
+  for (const area of areas) {
+    const [left, end] = [Math.max(0, Math.floor(area.x)), Math.min(width, Math.ceil(area.x + area.width))];
+    for (let y = Math.max(0, Math.floor(area.y)); y < Math.min(height, Math.ceil(area.y + area.height)); y += 1) if (end > left) mask.fill(1, y * width + left, y * width + end);
+  }
+  return mask;
+}
+
+export interface PictureDifference {
+  /** The changed pixels in red over a faded copy. */
+  image: Bitmap;
+  /** From 0 to 1. */
+  share: number;
+  /** Where the changes are, the biggest first. Only where there is something on both sides. */
+  regions: { rect: Rect; share: number }[];
+}
+
+export function comparePictures(reference: Bitmap, target: Bitmap, ignored: Rect[] = []): PictureDifference {
+  const sheet = { width: Math.max(reference.width, target.width), height: Math.max(reference.height, target.height) };
+  const output = new Uint8Array(sheet.width * sheet.height * 4);
+  const [a, b] = [onSheet(reference, sheet), onSheet(target, sheet)];
+  const options = { threshold: THRESHOLD, ignoreMask: maskOf(ignored, sheet), checkerboard: false };
+  const count = pixelmatch(a, b, output, sheet.width, sheet.height, { ...options, alpha: 0.15, diffColor: [255, 40, 40], aaColor: [255, 255, 255] });
+  if (!count) return { image: { ...sheet, data: output }, share: 0, regions: [] };
+  const mask = new Uint8Array(output.length);
+  pixelmatch(a, b, mask, sheet.width, sheet.height, { ...options, diffMask: true });
+  return { image: { ...sheet, data: output }, share: count / (sheet.width * sheet.height), regions: regionsOf(mask, sheet, { width: Math.min(reference.width, target.width), height: Math.min(reference.height, target.height) }) };
+}
+
+/** Gathers changed pixels that are close to each other. */
+function regionsOf(mask: Uint8Array, sheet: { width: number; height: number }, { width, height }: { width: number; height: number }): PictureDifference['regions'] {
+  const columns = Math.ceil(width / CELL);
+  const rows = Math.ceil(height / CELL);
+  const counts = new Uint16Array(columns * rows);
+  for (let y = 0; y < height; y += 1) for (let x = 0; x < width; x += 1) if (mask[(y * sheet.width + x) * 4 + 3]) counts[Math.floor(y / CELL) * columns + Math.floor(x / CELL)]! += 1;
+  const seen = new Uint8Array(counts.length);
+  const regions: PictureDifference['regions'] = [];
+  for (let first = 0; first < counts.length; first += 1) {
+    if (!counts[first] || seen[first]) continue;
+    seen[first] = 1;
+    let [left, top, right, bottom, pixels] = [columns, rows, 0, 0, 0];
+    const queue = [first];
+    for (let cell = queue.pop(); cell !== undefined; cell = queue.pop()) {
+      const [column, row] = [cell % columns, Math.floor(cell / columns)];
+      left = Math.min(left, column);
+      right = Math.max(right, column);
+      top = Math.min(top, row);
+      bottom = Math.max(bottom, row);
+      pixels += counts[cell]!;
+      // Two squares away still counts as the same change: letters of a word have gaps between them.
+      for (let y = Math.max(0, row - 2); y <= Math.min(rows - 1, row + 2); y += 1) {
+        for (let x = Math.max(0, column - 2); x <= Math.min(columns - 1, column + 2); x += 1) {
+          const next = y * columns + x;
+          if (counts[next] && !seen[next]) {
+            seen[next] = 1;
+            queue.push(next);
+          }
+        }
+      }
+    }
+    const rect = { x: left * CELL, y: top * CELL, width: Math.min(width, (right + 1) * CELL) - left * CELL, height: Math.min(height, (bottom + 1) * CELL) - top * CELL };
+    // A few loose pixels are how a line was rounded.
+    if (pixels >= 12) regions.push({ rect, share: pixels / (rect.width * rect.height) });
+  }
+  return regions.sort((a, b) => b.rect.width * b.rect.height * b.share - a.rect.width * a.rect.height * a.share);
+}
+
+/** A piece of a picture. */
+export function crop({ width, height, data }: Bitmap, rect: Rect): Bitmap {
+  const [x, y] = [Math.max(0, Math.min(width - 1, Math.round(rect.x))), Math.max(0, Math.min(height - 1, Math.round(rect.y)))];
+  const size = { width: Math.max(1, Math.min(width - x, Math.round(rect.width))), height: Math.max(1, Math.min(height - y, Math.round(rect.height))) };
+  const out = new Uint8Array(size.width * size.height * 4);
+  for (let row = 0; row < size.height; row += 1) out.set(data.subarray(((y + row) * width + x) * 4, ((y + row) * width + x + size.width) * 4), row * size.width * 4);
+  return { ...size, data: out };
+}
+
+export const meets = (a: Rect, b: Rect, margin = 0) => a.x < b.x + b.width + margin && b.x < a.x + a.width + margin && a.y < b.y + b.height + margin && b.y < a.y + a.height + margin;
