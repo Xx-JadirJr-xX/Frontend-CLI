@@ -1,8 +1,473 @@
+import { randomUUID } from 'node:crypto';
+import { copyFile, mkdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
+import { basename, join } from 'node:path';
+import { dialog, shell, type MessageBoxOptions, type OpenDialogOptions } from 'electron';
+import { ask } from '@platform/main/ask';
 import type { AppHost, RunningApp } from '@platform/main/app/run';
-import { DESIGNER_REVIEW_CHANNELS, type DesignerReviewApi } from '@tool/shared/ipc';
+import type { Attachment } from '@platform/shared/session';
+import { DESIGNER_REVIEW_CHANNELS, type AiChoice, type DesignerReviewApi, type DesignerReviewEvent } from '@tool/shared/ipc';
+import { decisionKey, type Board, type Project, type Reference, type Screen, type ScreenResult, type Step } from '@tool/shared/model';
+import { withRisk } from '@tool/shared/risk';
+import { newId, screenFor, sideOf, windowHeight } from '@tool/shared/screens';
+import { addStep, describeStep, inSentence } from '@tool/shared/steps';
+import { judge } from './ai/judge';
+import { navigate } from './ai/navigate';
+import type { Recorded } from './browser/schema';
+import { forgetSite, siteSession } from './browser/sessions';
+import { copyFolder } from './reference/files';
+import { PAGE_SIZE, readReference } from './reference/read';
+import { unpack } from './reference/unpack';
+import { fixedSize, ReferenceView } from './reference/view';
+import { toHtml, toMarkdown } from './report';
+import { review } from './review';
+import { Store } from './store';
+import { openSite, type Target } from './target';
+import * as valid from './validation';
 
-/** Builds the services behind the tool. Everything the page sends has to be validated here. */
-export function startDesignerReview({ register }: AppHost): RunningApp {
-  register<DesignerReviewApi>(DESIGNER_REVIEW_CHANNELS, { ping: async () => 'pong' });
-  return { dispose: async () => {} };
+const siteBoard = (url: string): Board => ({ id: url, title: new URL(url).pathname === '/' ? new URL(url).host : decodeURIComponent(new URL(url).pathname), page: null, kind: 'page', scrolls: true, scale: 1, ...PAGE_SIZE });
+
+/** What is being done. One thing at a time: the windows, the AI and the user cannot be shared. */
+interface Work {
+  controller: AbortController;
+  goOn: (() => void) | null;
+}
+
+export function startDesignerReview({ register, broadcast, data, window, providers }: AppHost): RunningApp {
+  const store = new Store(join(data, 'reviews'));
+  const chosen = new Map<string, string>();
+  const tell = (event: DesignerReviewEvent) => broadcast(event);
+  let work: Work | null = null;
+  let recording: { projectId: string; screenId: string; target: Target; steps: Step[] } | null = null;
+  let ending: Promise<Project | null> | null = null;
+
+  /** By the user, which is not a failure. */
+  const isStopped = (error: unknown) => error instanceof Error && error.name === 'AbortError';
+
+  /** Runs something that takes long, telling what it is doing. */
+  async function busy<T>(text: string, start: (signal: AbortSignal, say: (text: string) => void) => Promise<T>): Promise<T> {
+    if (work || recording) throw new Error(recording ? 'Termine a gravação antes.' : 'Espere terminar o que está em andamento.');
+    const mine: Work = { controller: new AbortController(), goOn: null };
+    work = mine;
+    // A window nobody sees would keep the program open after the user closed it.
+    const main = window();
+    const onClosed = () => mine.controller.abort();
+    main?.once('closed', onClosed);
+    const say = (next: string) => tell({ type: 'review-work', work: { text: next, waits: false } });
+    say(text);
+    try {
+      return await start(mine.controller.signal, say);
+    } catch (error) {
+      if (isStopped(error)) throw new Error('Você interrompeu.', { cause: error });
+      throw error;
+    } finally {
+      main?.off('closed', onClosed);
+      work = null;
+      tell({ type: 'review-work', work: null });
+    }
+  }
+  const waitForUser = (signal: AbortSignal, say: (text: string) => void) => async (text: string) => {
+    tell({ type: 'review-work', work: { text, waits: true } });
+    await new Promise<void>((resolve, reject) => {
+      work!.goOn = resolve;
+      signal.addEventListener('abort', () => reject(signal.reason as Error), { once: true });
+    });
+    say('Continuando');
+  };
+
+  /** Asked in a window of the system, which no page can answer by itself. */
+  async function confirm(message: string, detail: string, yes: string): Promise<boolean> {
+    const options: MessageBoxOptions = { type: 'warning', title: 'Designer Review', message, detail, buttons: [yes, 'Cancelar'], defaultId: 1, cancelId: 1, noLink: true };
+    const parent = window();
+    const { response } = await (parent ? dialog.showMessageBox(parent, options) : dialog.showMessageBox(options));
+    return response === 0;
+  }
+
+  const findScreen = (project: Project, screenId: unknown) => {
+    const id = valid.id.parse(screenId);
+    const screen = project.screens.find((candidate) => candidate.id === id);
+    if (!screen) throw new Error('Esta tela não existe mais.');
+    return screen;
+  };
+
+  /** Copies what the user chose into an empty folder and finds out what it is. */
+  async function read(source: string, folder: string): Promise<Pick<Reference, 'kind' | 'boards' | 'notes'>> {
+    await mkdir(folder, { recursive: true });
+    const info = await stat(source).catch(() => {
+      throw new Error(`O protótipo não está mais em ${source}.`);
+    });
+    let left = 0;
+    if (info.isDirectory()) await copyFolder(source, folder);
+    else if (/\.zip$/i.test(source)) left = await unpack(source, folder);
+    else await copyFile(source, join(folder, basename(source)));
+    const reading = await readReference(folder);
+    if (left) reading.notes.push(`${left === 1 ? '1 arquivo do ZIP não faz' : `${left} arquivos do ZIP não fazem`} parte de uma página, e ${left === 1 ? 'ficou' : 'ficaram'} de fora.`);
+    if (reading.kind !== 'html') return reading;
+    // Only by showing it can the size of a page be known.
+    const view = new ReferenceView({ ...reading, source, online: false, readAt: 0 }, folder);
+    try {
+      for (const board of reading.boards.slice(0, 40)) {
+        const size = await fixedSize(view, board).catch(() => null);
+        if (size) Object.assign(board, size, { scrolls: false });
+      }
+    } finally {
+      view.close();
+    }
+    return reading;
+  }
+
+  async function openTarget(project: Project, screen: Screen, signal: AbortSignal, visible = false): Promise<Target> {
+    const board = project.reference.boards.find(({ id }) => id === screen.boardId);
+    return openSite(siteSession(project.id), screen, {
+      signal,
+      scale: board?.scale ?? 1,
+      ...(visible && {
+        visible: {
+          title: `${project.name}: aplicação`,
+          onClosed: () => work?.controller.abort(new Error('A janela da aplicação foi fechada.')),
+        },
+      }),
+    });
+  }
+
+  const pictureOf = async (path: string) => `data:image/png;base64,${(await readFile(path)).toString('base64')}`;
+
+  /** Asks one question, with pictures. The AI reads pages of strangers, so it gets no tools: nothing written there can make it open a file. */
+  async function question({ provider, model, effort }: AiChoice, prompt: string, pictures: (Buffer | string)[], signal: AbortSignal): Promise<string> {
+    const folder = join(data, 'ai', newId());
+    await mkdir(folder, { recursive: true });
+    try {
+      const attachments = await Promise.all(
+        pictures.map(async (picture, index): Promise<Attachment> => {
+          const path = join(folder, `imagem-${index + 1}.png`);
+          await (typeof picture === 'string' ? copyFile(picture, path) : writeFile(path, picture));
+          return { id: String(index), name: basename(path), kind: 'image', path };
+        }),
+      );
+      const { text } = await ask(providers[provider], { cwd: folder, prompt, attachments, settings: { model, effort }, tools: false, signal });
+      return text;
+    } finally {
+      await rm(folder, { recursive: true, force: true }).catch(() => {});
+    }
+  }
+
+  function onRecorded(recorded: Recorded): void {
+    if (!recording) return;
+    const { submits: _, ...action } = { submits: false, ...recorded };
+    recording.steps = addStep(recording.steps, withRisk(action, newId()));
+    tell({ type: 'review-recorded', steps: recording.steps });
+  }
+
+  /** What took someone's time is kept here, and not by the page, which may already be showing another review. */
+  const keepSteps = (id: string, screenId: string, steps: Step[]) =>
+    store.change(id, (project) => {
+      findScreen(project, screenId);
+      return { ...project, screens: project.screens.map((screen) => (screen.id === screenId ? { ...screen, steps } : screen)) };
+    });
+
+  /** When the steps cannot be saved the recording is still there, to try again. */
+  const endRecording = (keep: boolean): Promise<Project | null> =>
+    (ending ??= (async () => {
+      if (!recording) return null;
+      const { projectId, screenId, target, steps } = recording;
+      target.close();
+      const project = keep && steps.length ? await keepSteps(projectId, screenId, steps) : null;
+      recording = null;
+      return project;
+    })().finally(() => (ending = null)));
+
+  register<DesignerReviewApi>(DESIGNER_REVIEW_CHANNELS, {
+    listProjects: async () => (await store.list()).map(({ id, name, screens, updatedAt }) => ({ id, name, screens: screens.length, updatedAt })),
+    async openProject(id) {
+      return { project: await store.read(id), runs: await store.runs(id) };
+    },
+
+    async chooseReference(kind) {
+      const options: OpenDialogOptions =
+        kind === 'folder'
+          ? { title: 'Escolher a pasta do protótipo', properties: ['openDirectory'] }
+          : { title: 'Escolher o protótipo', properties: ['openFile'], filters: [{ name: 'Protótipos', extensions: ['zip', 'html', 'htm', 'png', 'jpg', 'jpeg', 'webp'] }] };
+      const parent = window();
+      const { filePaths } = await (parent ? dialog.showOpenDialog(parent, options) : dialog.showOpenDialog(options));
+      const [path] = filePaths;
+      if (!path) return null;
+      const id = newId();
+      chosen.set(id, path);
+      return { id, name: basename(path) };
+    },
+
+    async createProject(value) {
+      const { name, reference, target } = valid.newProject.parse(value);
+      const source = 'url' in reference ? reference.url : chosen.get(reference.choice);
+      if (!source) throw new Error('Escolha o protótipo de novo.');
+      const id = randomUUID();
+      return busy('Lendo o protótipo', async () => {
+        try {
+          const reading = 'url' in reference ? { kind: 'site' as const, boards: [siteBoard(source)], notes: [] } : await read(source, store.referenceOf(id));
+          const now = Date.now();
+          const project: Project = {
+            id,
+            name,
+            reference: { ...reading, source, online: false, readAt: now },
+            target: { kind: 'site', url: target },
+            screens: reading.boards.map((board) => screenFor(board, target)),
+            decisions: {},
+            createdAt: now,
+            updatedAt: now,
+          };
+          await store.create(project);
+          return project;
+        } catch (error) {
+          await rm(store.folderOf(id), { recursive: true, force: true }).catch(() => {});
+          throw error;
+        }
+      });
+    },
+
+    async refreshReference(id) {
+      const { reference } = await store.read(id);
+      if (reference.kind === 'site') throw new Error('Um site é lido de novo a cada comparação.');
+      return busy('Lendo o protótipo de novo', async () => {
+        const draft = join(store.folderOf(id), `reference-${newId()}`);
+        try {
+          const reading = await read(reference.source, draft);
+          const project = await store.replaceReference(id, draft, (project) => {
+            const known = new Set(project.screens.map(({ boardId }) => boardId));
+            const scales = new Map(project.reference.boards.map(({ id: board, scale }) => [board, scale]));
+            const boards = reading.boards.map((board) => {
+              const scale = scales.get(board.id) ?? board.scale;
+              return { ...board, scale, width: Math.round((board.width * board.scale) / scale), height: Math.round((board.height * board.scale) / scale) };
+            });
+            const sizes = new Map(boards.map((board) => [board.id, board]));
+            const before = new Map(project.reference.boards.map((board) => [board.id, board]));
+            // Follows the size of the board, unless the user chose another one.
+            const screens = project.screens.map((screen) => {
+              const [old, now] = [before.get(screen.boardId), sizes.get(screen.boardId)];
+              return old && now && screen.width === sideOf(old.width) && screen.height === windowHeight(old) ? { ...screen, width: sideOf(now.width), height: windowHeight(now) } : screen;
+            });
+            return {
+              ...project,
+              reference: { ...project.reference, ...reading, boards, readAt: Date.now() },
+              screens: [...screens, ...boards.filter((board) => !known.has(board.id)).map((board) => screenFor(board, project.target.url))],
+            };
+          });
+          await rm(join(store.folderOf(id), 'previews'), { recursive: true, force: true });
+          return project;
+        } finally {
+          await rm(draft, { recursive: true, force: true }).catch(() => {});
+        }
+      });
+    },
+
+    async updateProject(id, value) {
+      const { name, target, online, screens } = valid.changes.parse(value);
+      if (online !== undefined) await rm(join(store.folderOf(id), 'previews'), { recursive: true, force: true });
+      return store.change(id, (project) => ({
+        ...project,
+        name: name ?? project.name,
+        // Screens that started at the old address go along with it.
+        screens: screens ?? (target ? project.screens.map((screen) => (screen.url === project.target.url ? { ...screen, url: target } : screen)) : project.screens),
+        target: { kind: 'site', url: target ?? project.target.url },
+        reference: { ...project.reference, online: online ?? project.reference.online },
+      }));
+    },
+
+    async addAddress(id, value) {
+      const url = valid.address.parse(value);
+      return store.change(id, (project) => {
+        if (project.reference.kind !== 'site') throw new Error('Só quando o protótipo é um site.');
+        if (project.reference.boards.some((board) => board.id === url)) throw new Error('Este endereço já está na lista.');
+        const board = siteBoard(url);
+        return { ...project, reference: { ...project.reference, boards: [...project.reference.boards, board] }, screens: [...project.screens, screenFor(board, project.target.url)] };
+      });
+    },
+
+    async setScale(id, boardId, value) {
+      const scale = Number(value);
+      if (![1, 1.5, 2, 3, 4].includes(scale)) throw new Error('Escala inválida.');
+      const project = await store.change(id, (project) => {
+        const board = project.reference.boards.find((candidate) => candidate.id === boardId && candidate.kind === 'image');
+        if (!board) throw new Error('Esta imagem não existe mais.');
+        const next = { ...board, scale, width: Math.round((board.width * board.scale) / scale), height: Math.round((board.height * board.scale) / scale) };
+        return {
+          ...project,
+          reference: { ...project.reference, boards: project.reference.boards.map((candidate) => (candidate === board ? next : candidate)) },
+          screens: project.screens.map((screen) => (screen.boardId === boardId && screen.width === sideOf(board.width) ? { ...screen, width: sideOf(next.width), height: sideOf(next.height) } : screen)),
+        };
+      });
+      await rm(join(store.folderOf(id), 'previews'), { recursive: true, force: true });
+      return project;
+    },
+
+    async deleteProject(id) {
+      await store.read(id);
+      if (work || recording) throw new Error('Espere terminar o que está em andamento.');
+      await forgetSite(id);
+      await shell.trashItem(store.folderOf(id));
+    },
+
+    async boardPicture(id, boardId) {
+      const { reference } = await store.read(id);
+      const at = reference.boards.findIndex((board) => board.id === boardId);
+      const board = reference.boards[at];
+      if (!board) throw new Error('Esta tela não existe mais no protótipo.');
+      const path = join(store.folderOf(id), 'previews', `${at}.png`);
+      const known = await pictureOf(path).catch(() => null);
+      if (known) return known;
+      const view = new ReferenceView(reference, store.referenceOf(id));
+      try {
+        const page = await view.open(board, { width: board.width, height: windowHeight(board) });
+        try {
+          const { png } = await page.capture();
+          await mkdir(join(store.folderOf(id), 'previews'), { recursive: true });
+          await writeFile(path, png);
+        } finally {
+          page.close();
+        }
+      } finally {
+        view.close();
+      }
+      return pictureOf(path);
+    },
+
+    async decide(id, screenId, rawKey, value) {
+      const key = decisionKey(valid.id.parse(screenId), valid.key.parse(rawKey));
+      const change = valid.decisionChange.parse(value);
+      return store.change(id, (project) => {
+        const { [key]: before, ...others } = project.decisions;
+        const next = { ...{ status: 'open' as const, comment: '' }, ...before, ...change };
+        return { ...project, decisions: next.status === 'open' && !next.comment.trim() ? others : { ...others, [key]: next } };
+      });
+    },
+
+    async startRecording(id, screenId) {
+      const project = await store.read(id);
+      const screen = findScreen(project, screenId);
+      await busy('Abrindo a aplicação', async (signal) => {
+        const target = await openSite(siteSession(project.id), screen, {
+          signal,
+          onRecorded,
+          visible: {
+            title: `${project.name}: gravando os passos`,
+            onClosed: () => void endRecording(true).then((kept) => tell({ type: 'review-recording-closed', project: kept }), () => {}),
+          },
+        });
+        try {
+          await target.open(screen.url);
+        } catch (error) {
+          target.close();
+          throw error;
+        }
+        recording = { projectId: project.id, screenId: screen.id, target, steps: [] };
+        window()?.once('closed', () => void endRecording(true).catch(() => {}));
+      });
+    },
+    stopRecording: (keep) => endRecording(keep === true),
+
+    async navigate(id, screenId, rawGoal, rawAi) {
+      const project = await store.read(id);
+      const screen = findScreen(project, screenId);
+      const goal = valid.goal.parse(rawGoal);
+      const choice = valid.ai.parse(rawAi);
+      return busy('A IA está procurando o caminho', async (signal, say) => {
+        const target = await openTarget(project, screen, signal);
+        try {
+          await target.open(screen.url);
+          const steps = await navigate({
+            target,
+            goal,
+            newId,
+            ask: (prompt, picture) => question(choice, prompt, [picture], signal),
+            consent: (step, why) => confirm(`A IA quer: ${inSentence(step)}`, `${why}\n\nPermita só se isso não causar nada que você não queira.`, 'Permitir'),
+            onStep: (step) => say(`A IA fez: ${inSentence(step)}`),
+          });
+          return steps.length ? await keepSteps(id, screen.id, steps) : project;
+        } finally {
+          target.close();
+        }
+      });
+    },
+
+    async forgetSite(id) {
+      await store.read(id);
+      if (work || recording) throw new Error('Espere terminar o que está em andamento.');
+      await forgetSite(id);
+    },
+
+    async run(id, screenIds, options) {
+      const project = await store.read(id);
+      const screens = [...new Set(screenIds)].map((screenId) => findScreen(project, screenId));
+      if (!screens.length) throw new Error('Escolha pelo menos uma tela.');
+      return busy('Abrindo as telas', async (signal, say) => {
+        const risky = screens.flatMap(({ title, steps, referenceSteps }) => [...steps, ...(project.reference.kind === 'site' ? referenceSteps : [])].filter((step) => step.risky).map((step) => `${title}: ${describeStep(step)}`));
+        if (risky.length && !(await confirm('Estes passos podem comprar, apagar ou sair da conta. Repetir?', risky.slice(0, 15).join('\n'), 'Repetir os passos'))) return null;
+        const last = new Map<string, ScreenResult>();
+        for (const { id: runId } of await store.runs(id)) {
+          const { screens: before } = await store.readRun(id, runId).catch(() => ({ screens: [] }));
+          for (const result of before) if (!result.error && !last.has(result.screenId)) last.set(result.screenId, result);
+          if (screens.every((screen) => last.has(screen.id))) break;
+        }
+        const { id: runId, at, folder } = await store.startRun(id);
+        const view = new ReferenceView(project.reference, store.referenceOf(id), signal);
+        try {
+          const results = await review(project, screens, folder, (screenId) => last.get(screenId) ?? null, { links: options?.links === true }, {
+            view,
+            openTarget: (screen, visible) => openTarget(project, screen, signal, visible),
+            waitForUser: waitForUser(signal, say),
+            onWork: say,
+            signal,
+          });
+          const run = { id: runId, at, screens: results };
+          await store.saveRun(id, run);
+          await store.removeOldRuns(id);
+          return run;
+        } catch (error) {
+          await store.removeRun(id, runId);
+          if (isStopped(error)) return null;
+          throw error;
+        } finally {
+          view.close();
+        }
+      });
+    },
+
+    getRun: (id, runId) => store.readRun(id, runId),
+    runPicture: async (id, runId, file) => pictureOf(join(store.runFolder(id, runId), valid.pictureName.parse(file))),
+
+    async judge(id, runId, screenId, rawAi) {
+      const choice = valid.ai.parse(rawAi);
+      const run = await store.readRun(id, runId);
+      const result = run.screens.find((candidate) => candidate.screenId === screenId);
+      if (!result?.images) throw new Error('Esta tela não foi comparada.');
+      const { reference, target } = result.images;
+      return busy(`A IA está olhando “${result.title}”`, async (signal) => {
+        const judged = await judge(result, (prompt) => question(choice, prompt, [reference, target].map((file) => join(store.runFolder(id, runId), valid.pictureName.parse(file))), signal));
+        const next = { ...run, screens: run.screens.map((candidate) => (candidate === result ? judged : candidate)) };
+        await store.saveRun(id, next);
+        return next;
+      });
+    },
+
+    goOn: async () => work?.goOn?.(),
+    stop: async () => work?.controller.abort(),
+
+    async saveReport(id, runId, format) {
+      const [project, run] = [await store.read(id), await store.readRun(id, runId)];
+      const extension = format === 'markdown' ? 'md' : 'html';
+      const name = `Revisão ${project.name} ${new Date(run.at).toISOString().slice(0, 10)}`.replace(/[\\/:*?"<>|\u0000-\u001f]/g, '-');
+      const parent = window();
+      const options = { title: 'Salvar o relatório', defaultPath: `${name}.${extension}`, filters: [{ name: format === 'markdown' ? 'Markdown' : 'Página', extensions: [extension] }] };
+      const { filePath } = await (parent ? dialog.showSaveDialog(parent, options) : dialog.showSaveDialog(options));
+      if (!filePath) return null;
+      const folder = store.runFolder(id, runId);
+      await writeFile(filePath, format === 'markdown' ? toMarkdown(project, run) : await toHtml(project, run, (file) => pictureOf(join(folder, valid.pictureName.parse(file)))));
+      return filePath;
+    },
+  });
+
+  return {
+    dispose: async () => {
+      work?.controller.abort();
+      await endRecording(true).catch(() => {});
+    },
+  };
 }

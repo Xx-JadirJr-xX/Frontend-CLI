@@ -10,49 +10,87 @@ Quem recebe um protótipo feito no Claude Design e precisa conferir se a tela pr
 
 O Claude Design exporta HTML, PNG, PDF e **ZIP**. O usuário pediu "ler o DIP do Claude", que é esse conjunto. Por dentro, o canvas guarda:
 
-- `project/canvas.json`: o índice. `boards` tem uma entrada por tela, com posição, tamanho (`w`, `h`), título e página. `order` é a ordem, `pages` são as páginas e `launch` é por onde começar.
+- `project/canvas.json`: o índice. `boards` tem uma entrada por tela, com posição, tamanho (`w`, `h`), título e página. `order` é a ordem de empilhamento, `pages` são as páginas e `launch` é por onde começar.
 - `project/<nome>.dc.html`: uma tela em cada arquivo, em HTML com partes próprias: `<x-dc>`, `<helmet>`, `{{valores}}`, `<sc-for>`, `<sc-if>` e `<dc-import>`. Um script `support.js` monta a tela.
 
-**O que não está documentado é o conteúdo exato do ZIP exportado.** A leitura precisa aceitar as duas formas (o canvas, com `.dc.html`, e o HTML já pronto), reconhecer pelo conteúdo e não pelo nome, e dizer com clareza o que não entendeu. Pedir ao usuário um ZIP de verdade assim que houver leitura básica.
+**O que não está documentado é o conteúdo exato do ZIP exportado.** A leitura aceita as duas formas (o canvas, com `.dc.html`, e o HTML já pronto), reconhece pelo conteúdo e não pelo nome, e diz o que não entendeu. Falta conferir com um ZIP de verdade, que só o usuário tem.
 
-Também servem de referência: uma pasta com HTML, imagens PNG e o endereço de um site.
+Também servem de referência: uma pasta com HTML, imagens PNG, JPEG ou WebP e o endereço de um site. PDF não: não tem elementos para medir, e o mesmo protótipo sai em PNG.
 
 ## O alvo: a aplicação de verdade
 
-1. **Sites**, inclusive o servidor local do projeto. A ferramenta abre, navega, clica, digita, rola e espera. É o primeiro alvo.
-2. **Aplicativos do Windows**, por acessibilidade (UI Automation). Segunda versão, atrás da mesma interface que os sites usam.
+1. **Sites**, inclusive o servidor local do projeto. A ferramenta abre, navega, clica, digita, rola e espera.
+2. **Aplicativos do Windows**, por acessibilidade (UI Automation). Segunda versão, atrás da mesma interface `Target` que os sites usam.
 
 ## Primeira versão
 
 1. **Projeto de revisão:** referência, alvo e tamanhos de tela. Cada tela do protótipo é ligada a um estado do alvo.
 2. **Chegar em cada tela:** gravar os passos, com o usuário navegando, ou descrever em palavras para a IA navegar. Os passos ficam guardados, podem ser editados e rodam de novo sozinhos.
-3. **Capturar os dois lados** no mesmo tamanho: imagem e a árvore de elementos, com texto, posição, tamanho, cores, fonte, espaçamento, bordas e papel de acessibilidade.
-4. **Comparar em três camadas:**
-   - *Elementos:* ligar os equivalentes e medir as diferenças: "botão Salvar: 14 px no lugar de 16 px", "faltou o ícone", "a cor é #4353C4, e não #4F46E5".
-   - *Imagem:* diferença visual, com tolerância para suavização de texto.
-   - *IA:* olha as duas imagens e os números, separa o que importa do que é só conteúdo diferente e explica em palavras.
+3. **Capturar os dois lados** no mesmo tamanho: imagem e elementos, com texto, posição, tamanho, cores, fonte, espaçamento, bordas e papel de acessibilidade.
+4. **Comparar em três camadas:** elementos, imagem e IA.
 5. **Interação:** passar o mouse, focar, abrir menus e testar as ligações entre telas do protótipo.
 6. **Resultado:** lado a lado, sobreposto com controle e com marcações. Cada achado tem gravidade, medida, trecho da tela e pode ser aceito, ignorado ou comentado. Relatório em HTML e Markdown.
 7. **Repetir** depois da correção e mostrar o que foi resolvido, o que continua e o que é novo.
 
-## Como fazer
+## Decisões
 
-- O alvo e o protótipo abrem em janelas isoladas do Electron, cada uma com sessão própria. O protocolo de depuração do Chromium (`webContents.debugger`) navega, captura e lê os estilos.
-- Uma interface `Target` (abrir, agir, capturar, encerrar) separa a navegação do resto. Sites e aplicativos do Windows são duas implementações.
-- Para achar um elemento de novo, preferir papel e nome acessível, depois texto, e só então posição.
-- A comparação de elementos é uma função pura sobre as duas árvores, com exemplos pequenos nos testes.
-- `ask`, em `@platform/main/ask`, com imagens, para a camada de IA e para navegar por descrição.
+### Ler a referência
+
+- **O protótipo é copiado** para a pasta do projeto de revisão. A revisão continua igual se o original mudar ou sumir, e a página só alcança a cópia. "Atualizar referência" lê o original de novo.
+- **`support.js`: usa o do pacote, e na falta dele um nosso.** O arquivo não faz parte do canvas, e não se sabe se o ZIP o traz. O nosso segue o formato publicado: valores, repetição, condição, importação, estado e eventos. Se o do pacote não montar a tela, o nosso é tentado e isso é avisado.
+- **O protótipo é servido por um endereço próprio** (`prototype:`), e não por `file:`. Assim caminhos que começam em `/` funcionam, e não existe endereço que leve ao resto do disco.
+- **Sem internet, a não ser as fontes do Google**, que são a única rede que o formato permite. O que for bloqueado aparece na tela, e o usuário pode liberar a internet para aquele protótipo.
+- **Imagens:** o canvas exporta PNG no dobro do tamanho. A escala é sugerida pela largura e o usuário corrige.
+- **O extrator de ZIP é próprio**, e não o da workstation. As regras são outras: o ZIP vem de qualquer lugar, então os limites são menores (500 MB, 5 mil arquivos), e só entram os tipos que uma página usa.
+
+### Navegar e capturar
+
+- **Janelas do Electron com o protocolo de depuração do Chromium**, sem Playwright no pacote. Medido: uma janela fora da tela (`offscreen`) captura em 0,2 s, contra 3 s de uma janela escondida comum, que o Windows deixa a um quadro por segundo.
+- **O script de medição roda em um mundo isolado.** A página não o vê nem o altera. O que ele devolve é validado, porque a página pode ser qualquer uma.
+- **Papel e nome acessível vêm do próprio Chromium** (`computedRole`, `computedName`), em vez de uma imitação nossa das regras.
+- **Os cliques e a digitação são eventos de verdade**, feitos pelo depurador, para o site reagir como reagiria a uma pessoa.
+- **A mesma altura de janela nos dois lados**, e captura da página inteira. Uma tela muito alta no canvas é uma página que rola: ela abre em uma janela de altura comum, para `100vh` valer o mesmo nos dois.
+- **Animações terminam antes da captura**, e o sistema se declara com movimento reduzido. O relógio não é congelado, porque isso quebra logins e prazos: áreas que mudam podem ser ignoradas.
+- **Para achar um elemento de novo:** papel e nome, depois texto, depois o caminho no HTML e só então a posição.
+- **A sessão do site fica guardada por projeto**, para o usuário entrar uma vez só. É a do Chromium, a ferramenta não a lê. Um botão a apaga.
+
+### Comparar
+
+- **Os elementos viram uma lista do que se vê**: textos, caixas, imagens e campos. O HTML do protótipo e o da aplicação quase nunca têm a mesma estrutura, então comparar as árvores apontaria diferenças que ninguém enxerga.
+- **O espaço é medido entre vizinhos**, e não pela posição na página. Senão, um título 8 px mais alto faria tudo abaixo dele virar achado.
+- **Uma causa, um achado.** Se falta um elemento, o espaço em volta dele não é apontado. Se falta uma caixa, o que havia dentro não é contado de novo.
+- **A diferença de imagem só vira achado onde os elementos não explicam nada.** Quando a referência é uma imagem, ela é a única camada além da IA.
+- **Um achado ignorado volta se a medida mudar.** Ignorar "14 px no lugar de 16" não esconde "9 px no lugar de 16".
+
+### IA
+
+- **Opcional.** As medidas não dependem dela, e ela nunca apaga um achado: só dá gravidade, separa conteúdo de defeito e explica.
+- **Ela escolhe de uma lista fechada de ações**, sobre elementos numerados. Não escreve código nem seletores.
+- **O que pede confirmação é decidido pelo nosso código**, e não por ela: enviar formulário, comprar, apagar, sair da conta e ir para outro site. A pergunta é feita em uma janela do sistema.
+- **O texto das páginas vai marcado como dado**, entre marcas com um número sorteado a cada pedido.
+- **Senhas:** o campo aparece para a IA como "o usuário preenche", sem valor. Na gravação, o passo guarda só que ali havia uma senha, e ao repetir a janela aparece para o usuário digitar.
+
+### Guardar
+
+- **Arquivos em pastas**, e não um banco: um `project.json` por revisão e uma pasta por execução, com as imagens. São poucos registros, e as imagens já seriam arquivos.
 
 ## Cuidados
 
-- **Protótipo e alvo são páginas de fora.** Nada delas roda com acesso ao computador nem à ferramenta: sem Node, sem permissões, sem downloads, e com `file:` limitado ao protótipo aberto. O texto delas não é instrução para a IA.
-- O ZIP pode trazer caminhos maliciosos ou ser gigante. Usar as mesmas proteções de `workstation/src/main/unpack.ts`.
-- Ao navegar por descrição, a IA escolhe entre ações permitidas. Enviar formulários, comprar, apagar e sair da conta pedem confirmação. Senhas são digitadas pelo usuário e nunca guardadas nem enviadas à IA.
-- Animações, relógios, fontes ainda carregando e dados que mudam geram falso alarme. Congelar o que der e permitir ignorar áreas.
+- **Protótipo e alvo são páginas de fora.** Sem Node, sem permissões, sem downloads, sem `file:`. O texto delas não é instrução para a IA.
+- O ZIP pode trazer caminhos maliciosos ou ser gigante.
+- Fontes ainda carregando e dados que mudam geram falso alarme. Esperar a página sossegar e permitir ignorar áreas.
 
 ## Pronta quando
 
-- Um protótipo de exemplo em cada forma (canvas, HTML pronto e PNG) é lido, com as telas nos tamanhos certos
-- Um site de exemplo com defeitos plantados (cor, espaço, texto, elemento faltando) tem todos apontados, com as medidas certas, e nenhum alarme na versão correta
-- Uma sequência com clique, digitação e troca de tela é gravada e repetida
-- O ZIP malicioso é recusado, e a página de teste não alcança nada fora dela
+| O que | Onde é provado |
+|---|---|
+| Um protótipo de exemplo em cada forma (canvas, HTML pronto e PNG) é lido, com as telas nos tamanhos certos | `e2e/references.mjs`, `e2e/claude-design.mjs` e `tests/reference.test.ts` |
+| Um site de exemplo com defeitos plantados (cor, espaço, texto, elemento faltando) tem todos apontados, com as medidas certas, e nenhum alarme na versão correta | `e2e/review.mjs` e `tests/compare.test.ts` |
+| Uma sequência com clique, digitação e troca de tela é gravada e repetida | `e2e/steps.mjs` |
+| O ZIP malicioso é recusado, e a página de teste não alcança nada fora dela | `tests/reference.test.ts` e `e2e/references.mjs` |
+
+## Depois
+
+- Aplicativos do Windows, atrás de `Target`
+- Partes de um site dentro de `iframe`, que hoje só entram na imagem
+- Conferir a leitura com um ZIP exportado pelo Claude Design

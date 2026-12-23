@@ -4,5 +4,8 @@
   "version": "0.1.0",
   "private": true,
   "description": "Compara a aplicação de verdade com o protótipo e aponta o que ficou diferente.",
-  "main": "out/main/index.js"
+  "main": "out/main/index.js",
+  "dependencies": {
+    "pixelmatch": "^8.0.0"
+  }
 }

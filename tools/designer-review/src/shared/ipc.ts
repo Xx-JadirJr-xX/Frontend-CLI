@@ -1,8 +1,109 @@
+import type { ProviderId } from '@platform/shared/provider';
+import type { Decision, Project, Run, RunSummary, Screen, Step } from './model';
+
+/** A reference the user picked in a window of the system. The page only gets a name for it. */
+export interface Choice {
+  id: string;
+  name: string;
+}
+
+export interface NewProject {
+  name: string;
+  /** One of the two: the id of a choice, or the address of a site. */
+  reference: { choice: string } | { url: string };
+  target: string;
+}
+
+export interface ProjectSummary {
+  id: string;
+  name: string;
+  screens: number;
+  updatedAt: number;
+}
+
+export interface AiChoice {
+  provider: ProviderId;
+  /** null uses the default of the CLI. */
+  model: string | null;
+  effort: string | null;
+}
+
+export type ReportFormat = 'html' | 'markdown';
+
 /** What the interface can ask the main process to do, besides what the platform offers. */
 export interface DesignerReviewApi {
-  ping(): Promise<string>;
+  listProjects(): Promise<ProjectSummary[]>;
+  openProject(id: string): Promise<{ project: Project; runs: RunSummary[] }>;
+  /** null when the user gives up. */
+  chooseReference(kind: 'file' | 'folder'): Promise<Choice | null>;
+  createProject(project: NewProject): Promise<Project>;
+  /** Reads the original again. Screens and decisions stay. */
+  refreshReference(id: string): Promise<Project>;
+  updateProject(id: string, changes: { name?: string; target?: string; online?: boolean; screens?: Screen[] }): Promise<Project>;
+  /** Another address of a reference that is a site. */
+  addAddress(id: string, url: string): Promise<Project>;
+  /** How many pixels of an image make one of the screen. */
+  setScale(id: string, boardId: string, scale: number): Promise<Project>;
+  /** Goes to the recycle bin. */
+  deleteProject(id: string): Promise<void>;
+  /** The board as a `data:` address. */
+  boardPicture(id: string, boardId: string): Promise<string>;
+  /** Changes only what is given. A finding that is open and has no comment is no longer kept. */
+  decide(id: string, screenId: string, key: string, change: Partial<Decision> & Pick<Decision, 'measured'>): Promise<Project>;
+
+  /** Opens the application and follows what the user does. Resolves once it is open. */
+  startRecording(id: string, screenId: string): Promise<void>;
+  /**
+   * `keep` puts the steps in the screen that was being recorded, in place of the ones it had. null when
+   * there was nothing to keep.
+   */
+  stopRecording(keep: boolean): Promise<Project | null>;
+  /** The AI finds its way to what is described, and the steps are kept in the screen. */
+  navigate(id: string, screenId: string, goal: string, ai: AiChoice): Promise<Project>;
+  /** Forgets what the application under review kept: sign-in, cart, preferences. */
+  forgetSite(id: string): Promise<void>;
+
+  run(id: string, screenIds: string[], options: { links: boolean }): Promise<Run | null>;
+  getRun(id: string, runId: string): Promise<Run>;
+  runPicture(id: string, runId: string, file: string): Promise<string>;
+  /** Asks the AI about the findings of a screen. */
+  judge(id: string, runId: string, screenId: string, ai: AiChoice): Promise<Run>;
+  /** What the user had to do in the window of the application is done. */
+  goOn(): Promise<void>;
+  stop(): Promise<void>;
+  /** null when the user gives up on choosing where. */
+  saveReport(id: string, runId: string, format: ReportFormat): Promise<string | null>;
 }
 
 export const DESIGNER_REVIEW_CHANNELS = {
-  ping: 'designer-review:ping',
+  listProjects: 'designer-review:list-projects',
+  openProject: 'designer-review:open-project',
+  chooseReference: 'designer-review:choose-reference',
+  createProject: 'designer-review:create-project',
+  refreshReference: 'designer-review:refresh-reference',
+  updateProject: 'designer-review:update-project',
+  addAddress: 'designer-review:add-address',
+  setScale: 'designer-review:set-scale',
+  deleteProject: 'designer-review:delete-project',
+  boardPicture: 'designer-review:board-picture',
+  decide: 'designer-review:decide',
+  startRecording: 'designer-review:start-recording',
+  stopRecording: 'designer-review:stop-recording',
+  navigate: 'designer-review:navigate',
+  forgetSite: 'designer-review:forget-site',
+  run: 'designer-review:run',
+  getRun: 'designer-review:get-run',
+  runPicture: 'designer-review:run-picture',
+  judge: 'designer-review:judge',
+  goOn: 'designer-review:go-on',
+  stop: 'designer-review:stop',
+  saveReport: 'designer-review:save-report',
 } as const satisfies Record<keyof DesignerReviewApi, string>;
+
+export type DesignerReviewEvent =
+  /** What is being done. null when nothing is. `waits` when only the user can go on. */
+  | { type: 'review-work'; work: { text: string; waits: boolean } | null }
+  | { type: 'review-recorded'; steps: Step[] }
+  /** The user closed the window of the application. What was recorded is already kept, in the project given. */
+  | { type: 'review-recording-closed'; project: Project | null };
+

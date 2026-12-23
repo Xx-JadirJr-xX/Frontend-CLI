@@ -1,0 +1,130 @@
+// The whole way through the interface: a prototype, a comparison with nothing to say, defects, decisions and reports.
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { copyOf, newFolder, open } from './helpers.mjs';
+import { startSite } from './site.mjs';
+
+const site = await startSite();
+const { app, page, errors, close, choosing, failed, shot } = await open();
+const finding = (text) => page.locator('.finding', { hasText: text });
+const compare = async () => {
+  await page.getByRole('button', { name: 'Comparar', exact: true }).click();
+  await page.locator('.work-bar').waitFor();
+  await page.locator('.work-bar').waitFor({ state: 'detached' });
+};
+try {
+  await page.getByRole('button', { name: 'Nova revisão' }).click();
+  await choosing(copyOf('canvas'));
+  await page.getByRole('radio', { name: /Pasta/ }).check({ force: true });
+  await page.getByRole('button', { name: 'Criar revisão' }).click();
+  await page.getByRole('alert').getByText('Escolha o protótipo.').waitFor();
+  await page.getByRole('button', { name: 'Escolher pasta' }).click();
+  await page.getByLabel('Aplicação').fill(`${site.address}/pedidos`);
+  await page.getByLabel('Nome da revisão').fill('Minha loja');
+  await page.getByRole('button', { name: 'Criar revisão' }).click();
+  await page.getByRole('heading', { name: 'Lista de pedidos' }).waitFor();
+  await page.getByRole('img', { name: 'Tela Lista de pedidos' }).waitFor();
+  assert.deepEqual(await page.locator('.screen-name').allInnerTexts(), ['Lista de pedidos\n1280 × 800', 'Pedido\n1280 × 800', 'Selo\n120 × 40', 'Pedidos no celular\n390 × 844']);
+  await shot('new');
+  console.log('ok protótipo lido, com as telas nos tamanhos certos');
+
+  await compare();
+  await page.getByText('Nenhuma diferença. A tela está igual ao protótipo.').waitFor();
+  await page.getByLabel('Igual ao protótipo').waitFor();
+  await page.getByText('0% da imagem é diferente').waitFor();
+  console.log('ok nenhum alarme na versão certa');
+
+  site.broken = true;
+  await compare();
+  const found = await page.locator('.finding').evaluateAll((cards) => cards.map((card) => `${card.querySelector('strong').innerText}: ${card.querySelector('.finding-text').innerText}`));
+  assert.deepEqual(found.sort(), [
+    'Botão “Novo pedido”: A fonte tem 14 px no lugar de 16 px',
+    'Botão “Novo pedido”: O fundo é #4353C4 no lugar de #4F46E5',
+    'Caixa com “Ana & filhos”: O espaço até Botão “Novo pedido” é de 32 px no lugar de 24 px',
+    'Imagem “Loja”: Não está na aplicação',
+    'Texto “3 pedidos nesta semana”: Está escrito “3 pedidos neste mês”, e deveria ser “3 pedidos nesta semana”',
+  ]);
+  assert.equal(await page.locator('.finding em').count(), 5);
+  await finding('O fundo é').getByRole('button').first().click();
+  await page.locator('.sides .mark[data-selected]').nth(1).waitFor();
+  assert.equal(await page.locator('.piece').count(), 2);
+  await shot('findings');
+  console.log('ok os defeitos plantados, com as medidas certas');
+
+  await page.getByLabel('Comentário').fill('Usar o azul da marca');
+  await page.getByRole('button', { name: 'Aceitar, é para corrigir' }).click();
+  await finding('O fundo é').waitFor({ state: 'detached' });
+  await finding('Está escrito').getByRole('button').first().click();
+  await page.getByRole('button', { name: 'Ignorar', exact: true }).click();
+  await page.getByRole('radio', { name: 'Ignorados 1' }).waitFor();
+  await page.getByRole('radio', { name: 'Aceitos 1' }).click();
+  await finding('Tem comentário').waitFor();
+  await page.getByRole('radio', { name: 'Abertos 3' }).click();
+  for (const view of ['Sobreposto', 'Diferença', 'Lado a lado']) {
+    await page.getByRole('radio', { name: view }).click();
+    await shot(view === 'Sobreposto' ? 'over' : view === 'Diferença' ? 'difference' : 'sides');
+  }
+  console.log('ok aceitar, ignorar e comentar');
+
+  const folder = newFolder();
+  for (const [name, file] of [['HTML', 'relatorio.html'], ['Markdown', 'relatorio.md']]) {
+    await app.evaluate(({ dialog }, filePath) => {
+      dialog.showSaveDialog = async () => ({ filePath });
+    }, join(folder, file));
+    await page.getByRole('button', { name, exact: true }).click();
+    await page.getByText(`Relatório salvo em ${join(folder, file)}`).waitFor();
+  }
+  const markdown = readFileSync(join(folder, 'relatorio.md'), 'utf8');
+  assert.match(markdown, /4 achados, e 1 ignorado/);
+  assert.match(markdown, /\*\*Botão “Novo pedido”\*\*: O fundo é \\#4353C4 no lugar de \\#4F46E5 \(alta, em \d+, \d+, novo\)\n {2}- Comentário: Usar o azul da marca/);
+  assert.ok(!markdown.includes('neste mês'));
+  const html = readFileSync(join(folder, 'relatorio.html'), 'utf8');
+  assert.equal(html.match(/data:image\/png;base64/g).length, 2);
+  assert.ok(html.includes('Usar o azul da marca'));
+  console.log('ok relatório em HTML e Markdown');
+
+  site.broken = false;
+  await compare();
+  await page.getByRole('radio', { name: 'Resolvidos 5' }).click();
+  assert.equal(await page.locator('.finding').count(), 5);
+  console.log('ok o que foi corrigido aparece como resolvido');
+
+  // An area to leave out, drawn over the prototype.
+  site.broken = true;
+  await compare();
+  await page.getByRole('radio', { name: /Abertos/ }).click();
+  // Leaving in the middle of a comment keeps it.
+  await finding('O espaço até').getByRole('button').first().click();
+  await page.getByLabel('Comentário').fill('Conferir com o time');
+  await page.keyboard.press('Alt+Home');
+  await page.getByRole('button', { name: /^Minha loja/ }).click();
+  await finding('O espaço até').getByText('Tem comentário').waitFor();
+  await page.getByRole('button', { name: 'Ignorar uma área' }).click();
+  const box = await page.locator('.sides .shot').first().boundingBox();
+  await page.mouse.move(box.x + 2, box.y + 2);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width * 0.2, box.y + box.height * 0.08, { steps: 4 });
+  await page.mouse.up();
+  await page.getByText('A área será ignorada').waitFor();
+  await compare();
+  await page.getByRole('radio', { name: /Abertos/ }).click();
+  await finding('O espaço até').waitFor();
+  assert.equal(await finding('Imagem “Loja”').count(), 0);
+  // The comments and what was ignored are still there.
+  await page.getByRole('radio', { name: 'Ignorados 1' }).waitFor();
+  await page.getByRole('radio', { name: 'Aceitos 1' }).waitFor();
+  console.log('ok área ignorada, e as decisões continuam');
+
+  await page.getByRole('button', { name: 'Protótipo e aplicação' }).click();
+  await page.getByRole('img', { name: 'Tela Pedidos no celular' }).waitFor();
+  await shot('reference');
+  await page.getByRole('button', { name: 'Todas as revisões' }).click();
+  await page.getByText('4 telas').waitFor();
+  assert.deepEqual(errors, []);
+} catch (error) {
+  await failed(error, 'review');
+} finally {
+  site.close();
+  await close();
+}

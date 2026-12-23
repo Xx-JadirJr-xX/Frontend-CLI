@@ -1,0 +1,16 @@
+{
+  "v": 3,
+  "createdOnFiles": { "v": 1, "at": "2026-12-01T12:00:00Z" },
+  "title": "Pedidos",
+  "launch": { "view": "canvas" },
+  "pages": [{ "id": "web", "name": "Web" }, { "id": "celular", "name": "Celular" }],
+  "boards": {
+    "Celular.dc.html": { "x": 0, "y": 0, "w": 390, "h": 844, "title": "Pedidos no celular", "page": "celular" },
+    "Pedido.dc.html": { "x": 1360, "y": 0, "w": 1280, "h": 800, "title": "Pedido", "page": "web" },
+    "Main.dc.html": { "x": 0, "y": 0, "w": 1280, "h": 800, "title": "Lista de pedidos", "page": "web", "expand": "fill", "is_interactive": true },
+    "Selo.dc.html": { "x": 0, "y": 920, "w": 120, "h": 40, "title": "Selo", "page": "web" }
+  },
+  "order": ["Main.dc.html", "Pedido.dc.html", "Celular.dc.html", "Selo.dc.html"],
+  "notes": {},
+  "designSystems": []
+}

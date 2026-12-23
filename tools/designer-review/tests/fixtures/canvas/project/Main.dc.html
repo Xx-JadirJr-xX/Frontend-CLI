@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Lista de pedidos</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body { margin: 0; background: #F5F6FA; font-family: "Segoe UI", sans-serif; color: #1C2029; }
+a { color: #4F46E5; } a:hover { color: #312E81; }
+</style>
+</helmet>
+<div style="min-height: 100vh">
+  <div style="display: flex; align-items: center; gap: 12px; height: 64px; padding: 0 32px; background: #FFFFFF; border-bottom: 1px solid #D9DCE4">
+    <svg role="img" aria-label="Loja" width="28" height="28" viewBox="0 0 28 28"><rect width="28" height="28" rx="8" fill="{{accent}}"></rect><path d="M8 14l4 4 8-8" fill="none" stroke="#FFFFFF" stroke-width="3"></path></svg>
+    <span style="font-size: 18px; font-weight: 600">Minha loja</span>
+    <div style="flex: 1"></div>
+    <button onClick="{{toggle}}" aria-expanded="{{open}}" style="padding: 8px 14px; border: 1px solid #D9DCE4; border-radius: 6px; background: #FFFFFF; font: 14px 'Segoe UI'; color: #1C2029">Conta</button>
+  </div>
+  <sc-if value="{{ open }}" hint-placeholder-val="{{ false }}">
+    <div style="position: absolute; top: 56px; right: 32px; width: 180px; padding: 12px; box-sizing: border-box; border: 1px solid #D9DCE4; border-radius: 8px; background: #FFFFFF; box-shadow: 0 8px 24px rgba(0,0,0,0.2)"><a href="https://example.com/perfil">Meu perfil</a></div>
+  </sc-if>
+  <div style="max-width: 960px; margin: 0 auto; padding: 40px 32px">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px">
+      <h1 style="margin: 0; font-size: 28px; font-weight: 700">Pedidos</h1>
+      <button style="padding: 10px 18px; border: 0; border-radius: 8px; background: {{accent}}; color: #FFFFFF; font: 600 16px 'Segoe UI'">Novo pedido</button>
+    </div>
+    <table style="width: 100%; border-collapse: collapse; background: #FFFFFF">
+      <tbody>
+        <sc-for list="{{ orders }}" as="order" hint-placeholder-count="3">
+          <tr style="border-bottom: 1px solid #D9DCE4">
+            <td style="padding: 16px">{{ order.name }}</td>
+            <td style="padding: 16px; width: 140px; text-align: right; font-weight: 600">{{ order.total }}</td>
+            <td style="padding: 16px; width: 80px"><a href="Pedido.dc.html">Abrir {{ order.id }}</a></td>
+          </tr>
+        </sc-for>
+      </tbody>
+    </table>
+    <p style="margin: 24px 0 0; color: #596073; font-size: 14px">{{ orders.length }} pedidos nesta semana</p>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#4F46E5"},"$preview":{"width":1280,"height":800}}'>
+class Component extends DCLogic {
+  state = { open: false };
+  renderVals() {
+    return {
+      accent: this.props.accent ?? '#4F46E5',
+      open: this.state.open,
+      toggle: () => this.setState(({ open }) => ({ open: !open })),
+      orders: [
+        { id: 104, name: 'Ana & filhos', total: 'R$ 120,00' },
+        { id: 105, name: 'Bruno', total: 'R$ 80,00' },
+        { id: 106, name: 'Carla', total: 'R$ 45,50' },
+      ],
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,77 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-12-23T22:34:10Z"
+ },
+ "title": "Conferência do Designer Review",
+ "launch": {
+  "view": "canvas"
+ },
+ "pages": [
+  {
+   "id": "web",
+   "name": "Computador"
+  },
+  {
+   "id": "cel",
+   "name": "Celular"
+  }
+ ],
+ "boards": {
+  "Main.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1280,
+   "h": 760,
+   "title": "Pedidos",
+   "page": "web",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "Pedido.dc.html": {
+   "x": 1360,
+   "y": 0,
+   "w": 1280,
+   "h": 640,
+   "title": "Pedido 1043",
+   "page": "web",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "Topo.dc.html": {
+   "x": 0,
+   "y": 880,
+   "w": 1280,
+   "h": 72,
+   "title": "Topo (componente)",
+   "page": "web"
+  },
+  "celular/Pedidos-celular.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Pedidos no celular",
+   "page": "cel",
+   "radius": 32
+  }
+ },
+ "order": [
+  "Main.dc.html",
+  "Pedido.dc.html",
+  "Topo.dc.html",
+  "celular/Pedidos-celular.dc.html"
+ ],
+ "notes": {
+  "titulo": {
+   "x": 0,
+   "y": -300,
+   "text": "Fornada: painel de pedidos",
+   "kind": "title1",
+   "maxW": 2640,
+   "page": "web"
+  }
+ },
+ "designSystems": []
+}

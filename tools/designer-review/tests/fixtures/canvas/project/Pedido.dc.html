@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Pedido</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body { margin: 0; background: #F5F6FA; font-family: "Segoe UI", sans-serif; color: #1C2029; }
+</style>
+</helmet>
+<div style="width: 1280px; height: 800px; box-sizing: border-box; padding: 48px">
+  <h1 style="margin: 0 0 16px; font-size: 28px">Pedido 104</h1>
+  <dc-import name="Selo" label="Pago" is-late="{{ false }}" hint-size="120px,40px"></dc-import>
+  <label style="display: block; margin-top: 24px; font-size: 14px">Observação
+    <input value="{{ note }}" onChange="{{ write }}" placeholder="Escreva aqui" style="display: block; width: 320px; height: 40px; box-sizing: border-box; margin-top: 8px; padding: 0 12px; border: 1px solid #D9DCE4; border-radius: 6px; font: 14px 'Segoe UI'">
+  </label>
+  <p style="margin: 16px 0 0; font-size: 14px">Tamanho: {{ size }}</p>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":800}}'>
+class Component extends DCLogic {
+  state = { note: '' };
+  renderVals() {
+    const { note } = this.state;
+    return { note, size: note.length, write: (event) => this.setState({ note: event.target.value }) };
+  }
+}
+</script>
+</body>
+</html>
