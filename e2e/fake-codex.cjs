@@ -1,6 +1,17 @@
 // A stand-in for the Codex CLI that follows a script, chosen by words in the prompt.
 const args = process.argv.slice(2);
 if (args.includes('--version')) return console.log('codex-cli 0.166.0');
+if (args[0] === 'mcp') {
+  // Kept in a file, as the real one does.
+  const fs = require('node:fs');
+  const file = require('node:path').join(process.env.USERPROFILE, 'mcp.json');
+  const servers = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : [];
+  if (args[1] === 'list') return console.log(JSON.stringify(servers));
+  const rest = args.slice(args.indexOf('--') + 1);
+  if (args[1] === 'add') servers.push({ name: args[2], enabled: true, transport: { type: 'stdio', command: rest[0], args: rest.slice(1) }, auth_status: 'unsupported' });
+  fs.writeFileSync(file, JSON.stringify(args[1] === 'remove' ? servers.filter(({ name }) => name !== args[2]) : servers));
+  return;
+}
 if (args[0] === 'login') return console.error('Logged in using ChatGPT');
 
 const send = (message) => process.stdout.write(`${JSON.stringify(message)}\n`);

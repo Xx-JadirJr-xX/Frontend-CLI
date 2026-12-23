@@ -1,8 +1,6 @@
 .settings-screen {
-  width: 100%;
-  max-width: 820px;
-  margin: 0 auto;
-  padding: 40px 32px;
+  /* Narrow text, but scrolling at the edge of the window. */
+  padding: 40px max(32px, calc((100% - 756px) / 2));
 }
 
 .settings-screen h1 {
@@ -15,7 +13,7 @@
   font-size: 15px;
 }
 
-.settings-screen section + section {
+.settings-screen :is(section, .settings-row) + section {
   margin-top: 32px;
 }
 
@@ -66,4 +64,74 @@
   min-width: 24px;
   text-align: center;
   font-variant-numeric: tabular-nums;
+}
+
+.extension-group {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.extension-group > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.extension-group h3 {
+  color: var(--provider);
+  font-size: 14px;
+}
+
+.extension-group ul {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.extension-group li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+}
+
+.extension-group li code {
+  display: block;
+  overflow: hidden;
+  color: var(--muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.extension-group .state {
+  margin-left: 6px;
+  font-size: 13px;
+}
+
+.extension-group > summary {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.extension-group > .button,
+.extension-form > .button {
+  justify-self: start;
+}
+
+.extension-group textarea {
+  resize: vertical;
+}
+
+.extension-form {
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  border-radius: var(--radius);
+  background: var(--sunken);
 }

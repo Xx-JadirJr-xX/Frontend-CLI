@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { SERVER_NAME } from '@shared/extensions';
 import { MAX_COMMITS } from '@shared/git';
 import { PROVIDER_IDS } from '@shared/provider';
 import { MAX_ATTACHMENTS } from '@shared/session';
@@ -44,6 +45,8 @@ export const fileText = z.string().max(4_000_000);
 export const resultLimit = z.number().int().min(1).max(200);
 export const unsavedCount = z.number().int().min(0);
 export const textSearch = z.object({ query: z.string().min(1).max(1000).regex(/^[^\n\0]*$/), regex: z.boolean(), matchCase: z.boolean() });
+export const mcpScope = z.enum(['local', 'project', 'user']);
+export const newServer = z.object({ name: z.string().regex(SERVER_NAME, 'O nome só pode ter letras, números, hífen e sublinhado.'), target: z.string().min(1).max(4000), scope: z.enum(['user', 'project']) });
 export const commitLimit = z.number().int().min(1).max(MAX_COMMITS);
 export const movedFile = z.object({ path: path.min(1), from: path.nullable() });
 

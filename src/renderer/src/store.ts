@@ -11,7 +11,7 @@ import { applyEvent, MAX_ATTACHMENTS, type Attachment, type SessionSnapshot, typ
 
 type SessionMessage = Extract<AppEvent, { type: 'session' }>;
 
-export type View = { screen: 'new' } | { screen: 'git'; cwd: string } | { screen: 'environment' } | { screen: 'settings' } | { screen: 'session'; id: string };
+export type View = { screen: 'new' } | { screen: 'git'; cwd: string } | { screen: 'environment' } | { screen: 'settings' } | { screen: 'extensions' } | { screen: 'session'; id: string };
 
 interface AppState {
   sessions: Record<string, SessionSnapshot>;

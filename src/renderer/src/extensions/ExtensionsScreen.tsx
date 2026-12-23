@@ -1,0 +1,232 @@
+import { Plug, Trash2 } from 'lucide-react';
+import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import type { Instructions, McpScope, McpServer } from '@shared/extensions';
+import { PROVIDER_IDS, PROVIDERS, type EnvStatus, type ProviderId } from '@shared/provider';
+import { useApp } from '../store';
+import { ConfirmDialog } from '../ui/ConfirmDialog';
+import { errorText, folderName } from '../ui/format';
+
+/** What the user adds to the agents: tools from other programs and instructions of their own. */
+export function ExtensionsScreen({ statuses }: { statuses: Partial<Record<ProviderId, EnvStatus>> }) {
+  const projects = useApp((state) => state.projects);
+  const [cwd, setCwd] = useState<string | null>(null);
+  const installed = PROVIDER_IDS.filter((id) => statuses[id]?.installed);
+  return (
+    <main className="settings-screen">
+      <h1>Extensões</h1>
+      <div className="settings-row">
+        <span>
+          Projeto
+          <small>As configurações pessoais aparecem sempre. Escolha um projeto para ver também as dele.</small>
+        </span>
+        <select aria-label="Projeto" value={cwd ?? ''} onChange={(event) => setCwd(event.target.value || null)}>
+          <option value="">Só as minhas</option>
+          {projects.map(({ path }) => (
+            <option key={path} value={path}>
+              {folderName(path)}
+            </option>
+          ))}
+        </select>
+      </div>
+      <section>
+        <h2>Servidores MCP</h2>
+        <p className="hint">Dão às IAs acesso a outros programas e serviços. Cada um roda com as suas permissões, então adicione só os que você conhece. Valem para novas conversas.</p>
+        {installed.map((id) => (
+          <Servers key={`${id}-${cwd}`} provider={id} cwd={cwd} />
+        ))}
+      </section>
+      <section>
+        <h2>Instruções</h2>
+        <p className="hint">O que cada IA lê no começo de toda conversa: como você prefere que ela trabalhe, padrões do projeto, comandos úteis.</p>
+        <InstructionList key={cwd} cwd={cwd} />
+      </section>
+      {cwd && <p className="hint">Conversas em uma cópia do projeto só recebem o que já está em um commit. Depois de mudar algo do projeto aqui, faça o commit.</p>}
+    </main>
+  );
+}
+
+const SCOPES: Record<McpScope, string> = { user: 'todos os meus projetos', project: 'projeto, para todos que o usam', local: 'projeto, só para mim' };
+const STATE: Record<McpServer['state'], string> = { ok: 'ok', failed: 'warn', 'needs-login': 'warn', disabled: '', unknown: '' };
+
+function Servers({ provider, cwd }: { provider: ProviderId; cwd: string | null }) {
+  const [servers, setServers] = useState<McpServer[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [adding, setAdding] = useState(false);
+  const [removing, setRemoving] = useState<{ name: string; scopes: McpScope[]; scope: McpScope | null } | null>(null);
+  const [busy, setBusy] = useState(false);
+  const { name } = PROVIDERS[provider];
+
+  const load = useCallback(async () => {
+    try {
+      setServers(await window.app.listMcpServers(provider, cwd));
+    } catch (reason) {
+      setServers([]);
+      setError(errorText(reason));
+    }
+  }, [provider, cwd]);
+  useEffect(() => void load(), [load]);
+
+  const run = async (action: () => Promise<void>) => {
+    setBusy(true);
+    setError(null);
+    try {
+      await action();
+      await load();
+      return true;
+    } catch (reason) {
+      setError(errorText(reason));
+      return false;
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <div className="extension-group">
+      <header>
+        <h3 data-provider={provider}>{name}</h3>
+        <button className="button" aria-expanded={adding} onClick={() => setAdding(!adding)}>
+          Adicionar servidor
+        </button>
+      </header>
+      {adding && (
+        <ServerForm
+          provider={provider}
+          canShare={provider === 'claude' && cwd !== null}
+          busy={busy}
+          onAdd={async (server) => {
+            if (await run(() => window.app.addMcpServer(provider, cwd, server))) setAdding(false);
+          }}
+        />
+      )}
+      {error && (
+        <p className="error" role="alert">
+          {error}
+        </p>
+      )}
+      {servers === null && <p className="muted">Consultando o CLI…</p>}
+      {servers?.length === 0 && !error && <p className="muted">Nenhum servidor.</p>}
+      <ul>
+        {servers?.map((server) => (
+          <li key={server.name}>
+            <Plug size={15} aria-hidden />
+            <span>
+              {server.name} <span className="state" data-tone={STATE[server.state]}>{server.detail}</span>
+              <code title={server.target}>{server.target}</code>
+            </span>
+            <button className="icon-button" aria-label={`Remover ${server.name}`} disabled={busy} onClick={() => setRemoving({ name: server.name, scopes: [], scope: null })}>
+              <Trash2 size={14} />
+            </button>
+          </li>
+        ))}
+      </ul>
+      {removing && (
+        <ConfirmDialog
+          key={removing.scopes.length}
+          title={`Remover ${removing.name} do ${name}?`}
+          action="Remover"
+          onConfirm={() =>
+            void run(async () => {
+              const scopes = await window.app.removeMcpServer(provider, cwd, removing.name, removing.scope);
+              if (scopes.length) setRemoving({ name: removing.name, scopes, scope: scopes[0]! });
+            })
+          }
+          onClose={() => setRemoving(null)}
+        >
+          {removing.scopes.length > 0 ? (
+            <label>
+              Ele está em mais de um lugar. Remover de{' '}
+              <select value={removing.scope!} onChange={(event) => setRemoving({ ...removing, scope: event.target.value as McpScope })}>
+                {removing.scopes.map((scope) => (
+                  <option key={scope} value={scope}>
+                    {SCOPES[scope]}
+                  </option>
+                ))}
+              </select>
+            </label>
+          ) : (
+            <p>Ele sai da configuração do CLI, inclusive no terminal.{provider === 'claude' && cwd && ' Se for do projeto, sai também para quem o compartilha.'}</p>
+          )}
+        </ConfirmDialog>
+      )}
+    </div>
+  );
+}
+
+function ServerForm({ provider, canShare, busy, onAdd }: {
+  provider: ProviderId;
+  canShare: boolean;
+  busy: boolean;
+  onAdd: (server: { name: string; target: string; scope: 'user' | 'project' }) => Promise<void>;
+}) {
+  const [name, setName] = useState('');
+  const [target, setTarget] = useState('');
+  const [shared, setShared] = useState(false);
+  const submit = (event: FormEvent) => {
+    event.preventDefault();
+    void onAdd({ name: name.trim(), target: target.trim(), scope: shared ? 'project' : 'user' });
+  };
+  return (
+    <form className="extension-form" onSubmit={submit}>
+      <input autoFocus className="field" aria-label="Nome do servidor" placeholder="Nome, como github" value={name} onChange={(event) => setName(event.target.value)} />
+      <input className="field" aria-label="Comando ou endereço" placeholder="Comando ou endereço, como npx -y pacote ou https://…" spellCheck={false} value={target} onChange={(event) => setTarget(event.target.value)} />
+      {canShare && (
+        <label className="check">
+          <input type="checkbox" checked={shared} onChange={(event) => setShared(event.target.checked)} /> Compartilhar com quem usa o projeto
+        </label>
+      )}
+      <p className="hint">Se o servidor precisar de uma chave, adicione-o pelo terminal com {PROVIDERS[provider].id} mcp add, para ela não ficar à vista aqui.</p>
+      <button className="button" data-kind="primary" disabled={busy || !name.trim() || !target.trim()}>
+        {busy ? 'Adicionando…' : 'Adicionar'}
+      </button>
+    </form>
+  );
+}
+
+function InstructionList({ cwd }: { cwd: string | null }) {
+  const [files, setFiles] = useState<Instructions[] | null>(null);
+  const attempt = useApp((state) => state.attempt);
+  const load = useCallback(() => attempt(window.app.readInstructions(cwd).then(setFiles)), [cwd, attempt]);
+  useEffect(load, [load]);
+  return files?.map((file) => <InstructionFile key={file.path} file={file} cwd={cwd} onSaved={load} />);
+}
+
+function InstructionFile({ file, cwd, onSaved }: { file: Instructions; cwd: string | null; onSaved: () => void }) {
+  const { provider, scope, path, text } = file;
+  const [draft, setDraft] = useState(text ?? '');
+  const [error, setError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+  const changed = draft !== (text ?? '');
+  const label = `${path.split(/[\\/]/).at(-1)} ${scope === 'user' ? 'pessoal' : 'do projeto'}`;
+  const save = async () => {
+    setSaving(true);
+    setError(null);
+    try {
+      await window.app.writeInstructions(provider, scope === 'project' ? cwd : null, text, draft);
+      onSaved();
+    } catch (reason) {
+      setError(errorText(reason));
+    } finally {
+      setSaving(false);
+    }
+  };
+  return (
+    <details className="extension-group">
+      <summary>
+        <h3 data-provider={provider}>{PROVIDERS[provider].name}</h3>
+        <span>{scope === 'user' ? 'Em todos os projetos' : 'Só neste projeto'}</span>
+        <span className="muted">{text === null ? 'ainda não existe' : text.split('\n').length === 1 ? '1 linha' : `${text.split('\n').length} linhas`}</span>
+        {changed && <span className="unsaved" role="img" aria-label="Não salvo" />}
+      </summary>
+      <code className="muted">{path}</code>
+      <textarea className="field mono" aria-label={label} rows={12} spellCheck={false} value={draft} onChange={(event) => setDraft(event.target.value)} />
+      {error && (
+        <p className="error" role="alert">
+          {error}
+        </p>
+      )}
+      <button className="button" data-kind="primary" disabled={!changed || saving} onClick={() => void save()}>
+        {text === null ? 'Criar arquivo' : 'Salvar'}
+      </button>
+    </details>
+  );
+}

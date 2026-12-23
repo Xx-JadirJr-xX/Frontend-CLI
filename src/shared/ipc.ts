@@ -1,4 +1,5 @@
 import type { CommitDetails, CommitFile, ConflictText, GitCommit, GitOverview, GitState, Outcome } from './git';
+import type { Instructions, McpScope, McpServer, NewMcpServer } from './extensions';
 import type { EnvStatus, ProviderId } from './provider';
 import type { ChangedFile, ConversationChange, ConversationHit, DirectoryEntry, FileContent, HistoryEntry, Project, RepositorySummary, TextSearch, TextSearchResult, UsageRow, WorkspaceChanges } from './workspace';
 import type { AppSettings, SettingsChange } from './settings';
@@ -67,6 +68,14 @@ export interface AppApi extends GitApi {
   listModels(provider: ProviderId): Promise<ModelOption[]>;
   /** Commands and skills available in this folder. */
   listCommands(provider: ProviderId, cwd: string): Promise<AgentCommand[]>;
+  /** Without a folder, only what is set for every project. */
+  listMcpServers(provider: ProviderId, cwd: string | null): Promise<McpServer[]>;
+  addMcpServer(provider: ProviderId, cwd: string | null, server: NewMcpServer): Promise<void>;
+  /** Resolves to the places to choose from when the server is in more than one. Then nothing was removed. */
+  removeMcpServer(provider: ProviderId, cwd: string | null, name: string, scope: McpScope | null): Promise<McpScope[]>;
+  readInstructions(cwd: string | null): Promise<Instructions[]>;
+  /** `cwd` null writes the user's own. Fails when the file is no longer what `original` says. */
+  writeInstructions(provider: ProviderId, cwd: string | null, original: string | null, text: string): Promise<void>;
   openExternal(url: string): Promise<void>;
   /** Also asks whether the folder is trusted. null when the user gives up on either. */
   pickFolder(): Promise<string | null>;
@@ -129,6 +138,11 @@ export const CHANNELS = {
   checkEnvironment: 'env:check',
   listModels: 'env:models',
   listCommands: 'env:commands',
+  listMcpServers: 'extension:list-servers',
+  addMcpServer: 'extension:add-server',
+  removeMcpServer: 'extension:remove-server',
+  readInstructions: 'extension:read-instructions',
+  writeInstructions: 'extension:write-instructions',
   openExternal: 'shell:open-external',
   pickFolder: 'dialog:pick-folder',
   listSessions: 'session:list',

@@ -1,4 +1,5 @@
 import { stat } from 'node:fs/promises';
+import { homedir } from 'node:os';
 import { isAbsolute } from 'node:path';
 import { dialog, ipcMain, shell, type BrowserWindow, type IpcMainInvokeEvent } from 'electron';
 import { ATTACH_PATH_CHANNEL, CHANNELS, type AppApi } from '@shared/ipc';
@@ -7,6 +8,7 @@ import { MAX_ATTACHMENTS, type AgentCommand, type Attachment, type ModelOption, 
 import type { Project, Worktree } from '@shared/workspace';
 import type { Attachments } from './attachments';
 import { ConversationSearch } from './conversation-search';
+import { addServer, listServers, readInstructions, removeServer, writeInstructions } from './extensions';
 import { gitApi } from './git-api';
 import type { AgentProvider } from './providers/types';
 import type { RepositoryGuard } from './sessions/guard';
@@ -72,6 +74,7 @@ export function registerIpc(context: IpcContext): void {
     if (!store.isTrusted(cwd)) throw new Error('Esta pasta não foi marcada como confiável.');
     return cwd;
   };
+  const folderOrHome = (cwd: string | null) => (cwd === null ? homedir() : trusted(cwd));
   const alone = <T>(cwd: string, run: () => Promise<T>) => context.guard.exclusively(cwd, sessions, run);
   const worktreeOf = (id: string): Worktree => {
     const { worktree } = sessions.get(valid.id.parse(id));
@@ -127,6 +130,12 @@ export function registerIpc(context: IpcContext): void {
       list.catch(() => commands.delete(key));
       return list;
     },
+    listMcpServers: async (provider, cwd) => listServers(valid.provider.parse(provider), folderOrHome(cwd)),
+    addMcpServer: async (provider, cwd, server) => addServer(valid.provider.parse(provider), folderOrHome(cwd), valid.newServer.parse(server)),
+    removeMcpServer: async (provider, cwd, name, scope) => removeServer(valid.provider.parse(provider), folderOrHome(cwd), valid.id.parse(name), valid.mcpScope.nullable().parse(scope)),
+    readInstructions: async (cwd) => readInstructions(cwd === null ? null : trusted(cwd)),
+    writeInstructions: async (provider, cwd, original, text) =>
+      writeInstructions(valid.provider.parse(provider), cwd === null ? null : trusted(cwd), valid.fileText.nullable().parse(original), valid.fileText.parse(text)),
     async openExternal(url) {
       if (!valid.isWebUrl(url)) throw new Error('Endereço não permitido.');
       await shell.openExternal(url);

@@ -1,6 +1,7 @@
 import { useEffect, useRef, type CSSProperties } from 'react';
 import { PROVIDER_IDS, isReady } from '@shared/provider';
 import { EnvironmentScreen } from './EnvironmentScreen';
+import { ExtensionsScreen } from './extensions/ExtensionsScreen';
 import { GitScreen } from './git/GitScreen';
 import { NewSessionScreen } from './NewSessionScreen';
 import { Sidebar } from './Sidebar';
@@ -99,6 +100,8 @@ export function App() {
             <GitScreen key={view.cwd} cwd={view.cwd} statuses={environment.statuses} />
           ) : view.screen === 'environment' ? (
             <EnvironmentScreen {...environment} />
+          ) : view.screen === 'extensions' ? (
+            <ExtensionsScreen statuses={environment.statuses} />
           ) : view.screen === 'settings' ? (
             <SettingsScreen statuses={environment.statuses} />
           ) : (

@@ -82,8 +82,26 @@ try {
   await page.keyboard.press('Control+Shift+P');
   await page.keyboard.press('Escape');
   assert.equal(await page.evaluate(() => document.activeElement?.getAttribute('aria-label')), 'Tarefa');
-  assert.deepEqual(first.errors, []);
   console.log('ok paleta e atalhos');
+
+  await page.getByRole('button', { name: 'Extensões' }).click();
+  await page.getByText('Nenhum servidor.').waitFor();
+  await page.getByRole('button', { name: 'Adicionar servidor' }).click();
+  await page.getByLabel('Nome do servidor').fill('arquivos');
+  await page.getByLabel('Comando ou endereço').fill('npx -y servidor "C:\\Meus Documentos"');
+  await page.getByRole('button', { name: 'Adicionar', exact: true }).click();
+  await page.getByText('npx -y servidor C:\\Meus Documentos').waitFor();
+  await page.locator('summary', { hasText: 'Codex' }).click();
+  await page.getByLabel('AGENTS.md pessoal').fill('Responda em português.');
+  await page.screenshot({ path: join(shots, 'extensions.png') });
+  await page.getByRole('button', { name: 'Criar arquivo' }).last().click();
+  await page.getByText('1 linha', { exact: true }).waitFor();
+  assert.equal(readFileSync(join(profile.env.USERPROFILE, '.codex', 'AGENTS.md'), 'utf8'), 'Responda em português.');
+  await page.getByRole('button', { name: 'Remover arquivos' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Remover' }).click();
+  await page.getByText('Nenhum servidor.').waitFor();
+  assert.deepEqual(first.errors, []);
+  console.log('ok extensões');
 } catch (error) {
   await first.page.screenshot({ path: join(shots, 'shell-failure.png') });
   throw error;

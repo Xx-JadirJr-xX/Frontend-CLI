@@ -67,6 +67,7 @@ export function useCommands(): Command[] {
       current !== undefined && { id: 'open-file', title: 'Abrir arquivo do projeto', shortcut: 'Ctrl+P', run: () => openPalette('files') },
       cwd !== undefined && { id: 'git', title: 'Abrir o Git deste projeto', run: () => show({ screen: 'git', cwd }) },
       { id: 'settings', title: 'Configurações', shortcut: 'Ctrl+,', everywhere: true, run: () => show({ screen: 'settings' }) },
+      { id: 'extensions', title: 'Extensões: servidores MCP e instruções', run: () => show({ screen: 'extensions' }) },
       { id: 'environment', title: 'Ambiente: verificar os CLIs', run: () => show({ screen: 'environment' }) },
       ...(Object.keys(THEMES) as Theme[]).map((theme): Command => ({ id: `theme-${theme}`, title: `Tema ${THEMES[theme]}`, run: () => attempt(updateSettings({ theme })) })),
       ...order.map((session): Command => ({
