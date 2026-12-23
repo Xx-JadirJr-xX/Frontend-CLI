@@ -4,9 +4,9 @@ Atualizado em 23/12/2026.
 
 ## Resumo
 
-- Uma ferramenta pronta, o IA Desktop, e seis em planejamento
-- Versão pública: [0.2.0](https://github.com/Xx-JadirJr-xX/Frontend-CLI/releases/tag/v0.2.0), a primeira com o nome Dev Workstation
-- As outras ferramentas ainda não começaram. A arquitetura está pronta para recebê-las, e a ordem sugerida está em [Ferramentas](ferramentas.md)
+- Versão pública: [0.2.0](https://github.com/Xx-JadirJr-xX/Frontend-CLI/releases/tag/v0.2.0), com o IA Desktop embutido
+- Próxima, 0.3.0: a workstation baixa as ferramentas. O IA Desktop já funciona assim. Falta publicar a workstation nova e o primeiro pacote, nesta ordem: pacote, depois workstation
+- As outras seis ferramentas têm plano e pasta, e estão em desenvolvimento em paralelo. Veja [Ferramentas](ferramentas.md)
 
 ## Entregas e revisões
 
@@ -34,4 +34,4 @@ As decisões, uma a uma, estão nos comentários de cada PR.
 
 ## O que depende de uma decisão
 
-- As perguntas em aberto de cada ferramenta, em [Ferramentas](ferramentas.md)
+- Assinar os pacotes com uma chave guardada fora do GitHub, antes de distribuir para mais gente. Veja o limite em [Arquitetura](arquitetura.md)

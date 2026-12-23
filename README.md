@@ -1,20 +1,18 @@
 # Dev Workstation
 
-A estação de trabalho do desenvolvedor, para Windows: um só programa, várias ferramentas, no mesmo espírito da suíte da Adobe. A primeira é o **IA Desktop**, que reúne o Claude Code e o Codex.
-
-## Ferramentas
+A estação de trabalho do desenvolvedor, para Windows. Você instala um programa, e ele baixa, atualiza e abre as ferramentas que você escolher, no mesmo espírito da suíte da Adobe. Cada ferramenta é um aplicativo separado.
 
 | Ferramenta | O que faz | Situação |
 |---|---|---|
-| [IA Desktop](docs/ia-desktop.md) | Claude Code e Codex trabalhando nos seus projetos, com editor, terminal e Git | Pronta |
-| Designer Review | Revisão de telas e layouts, com comentários sobre a imagem | Em planejamento |
-| Vídeo | Corte, edição e conversão de vídeos | Em planejamento |
-| Imagem | Edição e conversão de imagens | Em planejamento |
-| AI Compare | O mesmo pedido em vários modelos, com os resultados lado a lado | Em planejamento |
-| AI Test Generator | Cenários de teste gerados a partir do seu projeto | Em planejamento |
-| SVG e ícones | Criação de SVGs e de ícones nos tamanhos que cada sistema pede | Em planejamento |
+| [IA Desktop](tools/ia-desktop/README.md) | Claude Code e Codex trabalhando nos seus projetos, com editor, terminal e Git | Pronta |
+| [Designer Review](tools/designer-review/README.md) | Compara a aplicação de verdade com o protótipo e aponta o que ficou diferente | Em desenvolvimento |
+| [Vídeo](tools/video/README.md) | Corte, edição e conversão de vídeos | Em desenvolvimento |
+| [Imagem](tools/image/README.md) | Edição e conversão de imagens | Em desenvolvimento |
+| [AI Compare](tools/ai-compare/README.md) | O mesmo pedido em vários modelos, com os resultados lado a lado | Em desenvolvimento |
+| [AI Test Generator](tools/ai-test-generator/README.md) | Cenários de teste gerados a partir do seu projeto | Em desenvolvimento |
+| [SVG e ícones](tools/svg-icons/README.md) | Criação de SVGs e de ícones nos tamanhos que cada sistema pede | Em desenvolvimento |
 
-O que cada uma vai precisar e a ordem sugerida estão em [Ferramentas](docs/ferramentas.md).
+> A versão 0.2.0, publicada, ainda traz o IA Desktop embutido. A central que baixa ferramentas chega na 0.3.0.
 
 ## Baixar e testar
 
@@ -32,18 +30,21 @@ Requisitos: Windows 10 ou 11, Node 24, Git e pelo menos um dos CLIs instalado.
 | Comando | O que faz |
 |---|---|
 | `npm install` | Instala as dependências |
-| `npm run dev` | Abre o programa com recarga automática |
-| `npm run check` | Roda tipos, testes e build em paralelo |
-| `npm run e2e` | Abre o programa compilado e testa a interface com CLIs simulados |
+| `npm run dev` | Abre a workstation. Com `-- ai-compare`, abre só a ferramenta |
+| `npm run check` | Tipos, testes e build de tudo, ou só do que for citado |
+| `npm run e2e` | Abre os programas compilados e testa a interface com CLIs simulados |
+| `npm run pack` | Cria os pacotes das ferramentas em `release/tools` |
+| `npm run new-tool` | Começa uma ferramenta nova |
 | `npm run test:live` | Testa com os CLIs reais nos modelos mais baratos. Consome tokens |
-| `npm run dist` | Gera o instalador e a versão portátil em `release` |
+| `npm run dist` | Gera o instalador e a versão portátil da workstation em `release` |
+
+Na workstation aberta por `npm run dev`, as ferramentas já compiladas neste computador aparecem como instaladas.
 
 ## Documentação
 
-- [Arquitetura](docs/arquitetura.md): as três partes do código e as regras entre elas
-- [Criar uma ferramenta](docs/nova-ferramenta.md): passo a passo
-- [Ferramentas](docs/ferramentas.md): o que falta decidir em cada uma e a ordem sugerida
-- [IA Desktop](docs/ia-desktop.md): recursos, atalhos e limites
+- [Arquitetura](docs/arquitetura.md): como as ferramentas são baixadas e abertas, e as regras do código
+- [Criar uma ferramenta](docs/nova-ferramenta.md): do começo à publicação
+- [Ferramentas](docs/ferramentas.md): a situação e o plano de cada uma
 - [Testes](docs/testes.md): o que cada bateria cobre
 - [Decisões](docs/decisoes.md): o que foi escolhido e por quê
 - [Situação do projeto](docs/situacao.md): entregas, revisões e o que ainda não foi testado

@@ -1,27 +1,31 @@
-// Runs every static check at the same time and prints only what failed.
-import { spawn } from 'node:child_process';
+// Types, unit tests and build. Of everything, or only of what is named: npm run check -- ai-compare
+import { join } from 'node:path';
+import { bin, build, chosenApps, folderOf, pool, report, root, run } from './apps.mjs';
 
-const checks = {
-  'tipos (main)': 'npx tsc -p tsconfig.node.json --noEmit',
-  'tipos (interface)': 'npx tsc -p tsconfig.web.json --noEmit',
-  testes: 'npx vitest run',
-  build: 'npx electron-vite build',
-};
+const apps = chosenApps();
+const all = process.argv.length === 2;
+const tsc = bin('typescript', 'bin/tsc');
+const vitest = bin('vitest', 'vitest.mjs');
+const task = (name, start) => () => start().then((result) => ({ name, ...result }));
 
-const results = await Promise.all(
-  Object.entries(checks).map(
-    ([name, command]) =>
-      new Promise((resolve) => {
-        const started = Date.now();
-        const child = spawn(command, { shell: true });
-        let output = '';
-        child.stdout.on('data', (chunk) => (output += chunk));
-        child.stderr.on('data', (chunk) => (output += chunk));
-        child.on('close', (code) => resolve({ name, code, output, seconds: (Date.now() - started) / 1000 }));
-      }),
-  ),
-);
-
-for (const { name, code, seconds } of results) console.log(`${code === 0 ? 'ok   ' : 'FALHA'} ${name} (${seconds.toFixed(1)} s)`);
-for (const { name, code, output } of results) if (code !== 0) console.log(`\n--- ${name}\n${output}`);
-process.exitCode = results.some(({ code }) => code !== 0) ? 1 : 0;
+const tasks = [
+  ...(all || apps.includes('platform')
+    ? [
+        task('platform: tipos', () => run([tsc, '-p', join(root, 'platform')])),
+        task('platform: testes', () => run([vitest, 'run', '--config', join(root, 'platform', 'vitest.config.ts')])),
+      ]
+    : []),
+  task('arquitetura', () => run([vitest, 'run', '--config', join(root, 'tests', 'vitest.config.ts')])),
+  ...apps
+    .filter((name) => name !== 'platform')
+    .flatMap((name) => {
+      const folder = folderOf(name);
+      return [
+        task(`${name}: tipos (main)`, () => run([tsc, '-p', join(folder, 'tsconfig.node.json')])),
+        task(`${name}: tipos (interface)`, () => run([tsc, '-p', join(folder, 'tsconfig.web.json')])),
+        task(`${name}: testes`, () => run([vitest, 'run', '--config', join(folder, 'vitest.config.ts')])),
+        task(`${name}: build`, () => build(name)),
+      ];
+    }),
+];
+report(await pool(tasks));

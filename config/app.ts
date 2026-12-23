@@ -1,0 +1,42 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import react from '@vitejs/plugin-react';
+import { defineConfig } from 'electron-vite';
+import { defineConfig as defineTests } from 'vitest/config';
+
+/** Vite's dev server needs inline scripts and a websocket, which the shipped CSP forbids. */
+const relaxCspInDev = {
+  name: 'relax-csp-in-dev',
+  apply: 'serve' as const,
+  transformIndexHtml: (html: string) => html.replace(/<meta\s+http-equiv="Content-Security-Policy"[\s\S]*?\/>/, ''),
+};
+
+const root = join(__dirname, '..');
+const aliasOf = (folder: string) => ({ '@platform': join(root, 'platform'), '@tool': join(folder, 'src') });
+
+interface AppPackage {
+  version: string;
+  /** Libraries that go along as they are, in place of inside the built files. The ones with native parts have to. */
+  external?: string[];
+}
+
+/** How the workstation and every tool are built. `folder` is the one with their package.json. */
+export function appConfig(folder: string) {
+  const { version, external = [] } = JSON.parse(readFileSync(join(folder, 'package.json'), 'utf8')) as AppPackage;
+  const shared = { resolve: { alias: aliasOf(folder), dedupe: ['react', 'react-dom', 'zustand'] }, define: { __VERSION__: JSON.stringify(version) } };
+  const input = (path: string) => ({ rollupOptions: { input: { index: join(folder, 'src', path) }, external } });
+  return defineConfig({
+    main: { ...shared, build: { ...input('main/index.ts'), externalizeDeps: false } },
+    preload: { ...shared, build: { ...input('preload/index.ts'), externalizeDeps: false } },
+    renderer: { ...shared, root: join(folder, 'src', 'renderer'), build: { ...input('renderer/index.html'), outDir: join(folder, 'out', 'renderer') }, plugins: [react(), relaxCspInDev] },
+  });
+}
+
+/** The unit tests of an app, in its folder `tests`. */
+export function testConfig(folder: string) {
+  return defineTests({
+    root: folder,
+    resolve: { alias: aliasOf(folder) },
+    test: { include: ['tests/**/*.test.ts'], environment: 'node', testTimeout: 60_000, hookTimeout: 60_000, passWithNoTests: true },
+  });
+}

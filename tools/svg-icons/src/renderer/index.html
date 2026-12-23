@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'"
+    />
+    <meta name="color-scheme" content="light dark" />
+    <title>SVG e ícones</title>
+    <style>
+      body {
+        margin: 0;
+        background: light-dark(#f3f4f7, #14161b);
+      }
+      .splash {
+        display: grid;
+        height: 100vh;
+        place-items: center;
+      }
+      .tile {
+        animation: wait 1.6s ease-in-out infinite;
+      }
+      .tile:nth-of-type(3) {
+        animation-delay: 0.2s;
+      }
+      .tile:nth-of-type(5) {
+        animation-delay: 0.4s;
+      }
+      .tile:nth-of-type(4) {
+        animation-delay: 0.6s;
+      }
+      @keyframes wait {
+        50% {
+          opacity: 0.35;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .tile {
+          animation: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="root">
+      <!-- Shown from the first frame until the app has loaded. -->
+      <div class="splash">
+        <svg width="72" height="72" viewBox="0 0 512 512" aria-hidden="true">
+          <rect x="16" y="16" width="480" height="480" rx="112" fill="#232a5c" />
+          <rect class="tile" x="124" y="124" width="120" height="120" rx="30" fill="#fff" />
+          <rect class="tile" x="268" y="124" width="120" height="120" rx="30" fill="#5fd0c0" />
+          <rect class="tile" x="124" y="268" width="120" height="120" rx="30" fill="#f0b45a" />
+          <rect class="tile" x="268" y="268" width="120" height="120" rx="30" fill="#8f9bff" />
+        </svg>
+      </div>
+    </div>
+    <script type="module" src="./main.tsx"></script>
+  </body>
+</html>

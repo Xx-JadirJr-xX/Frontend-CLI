@@ -1,77 +1,84 @@
 # Arquitetura
 
-O programa é um app Electron. O código tem três partes:
+A Dev Workstation funciona como uma central: o usuário a abre, e ela baixa, atualiza e abre as ferramentas. Cada ferramenta é um **aplicativo separado**, com processo, janela, dados, versão e pacote próprios.
 
 ```
-src/
-  platform/           o que toda ferramenta usa
-  tools/ia-desktop/   uma pasta para cada ferramenta
-  app/                junta tudo: janela, tela inicial, bandeja
+platform/            o que todas usam: modelos, dados comuns, conexão com as IAs, componentes
+workstation/         o programa que o usuário instala
+tools/<ferramenta>/  uma pasta para cada ferramenta, com tudo que é só dela
 ```
 
-## Regras
+## Como uma ferramenta chega ao usuário
 
-1. `platform` não conhece nenhuma ferramenta nem o `app`.
-2. Uma ferramenta usa a `platform` e a si mesma, nunca outra ferramenta.
+1. A workstation lê o **catálogo**, um arquivo publicado neste repositório com as versões disponíveis.
+2. O usuário escolhe baixar. O pacote é um `.zip` de poucos MB, conferido pelo tamanho e pelo SHA-256.
+3. Ele é extraído em uma pasta provisória, que só recebe o nome da versão quando está completa.
+4. Ao abrir, a workstation inicia **outro processo**, que carrega a ferramenta.
+
+O pacote não traz um Electron próprio, que tem mais de 100 MB. O executável da workstation serve de motor para todas: `Dev Workstation.exe --tool=ia-desktop`. A partir daí, quem manda é o código da ferramenta. Vantagens: downloads pequenos, um programa só para o TI liberar, e uma ferramenta que trava não derruba as outras nem a workstation.
+
+A versão portátil se extrai em uma pasta temporária, apagada quando ela fecha. Por isso ela guarda uma cópia de si em `runtime`, na primeira ferramenta baixada, e é essa cópia que abre as ferramentas.
+
+O custo é uma dependência: um pacote feito para o Electron 45 só abre em uma workstation com o Electron 45. Esse número é o `RUNTIME`, em `platform/shared/package.ts`. O catálogo guarda pacotes de todos os motores, e cada workstation só oferece os que consegue abrir.
+
+## Regras do código
+
+1. `platform` não conhece a workstation nem as ferramentas.
+2. Um aplicativo só usa a `platform` e a si mesmo. Uma ferramenta nunca importa outra.
 3. A página (`renderer`) e o processo principal (`main`) só se encontram em `shared`.
+4. Cada ferramenta tem os próprios `package.json`, testes, roteiros, ícone e documentação.
 
-`tests/architecture.test.ts` confere as três a cada build. Se duas ferramentas precisarem da mesma coisa, ela sobe para a `platform`. Isso acontece quando a segunda precisa, não antes.
+`tests/architecture.test.ts` confere as quatro. Nos imports, `@platform/` é a plataforma e `@tool/` é o próprio aplicativo.
 
-## Dentro de cada parte
-
-| Pasta | O que roda ali |
+| Pasta de um aplicativo | O que roda ali |
 |---|---|
-| `main` | Node, com acesso ao computador |
-| `renderer` | A página em React, isolada e sem acesso ao Node |
-| `shared` | Tipos, contratos e funções puras usados pelos dois lados |
-| `preload` | Só no `app`: a ponte entre a página e o processo principal |
+| `src/main` | Node, com acesso ao computador |
+| `src/preload` | A ponte entre os dois lados |
+| `src/renderer` | A página em React, isolada e sem Node |
+| `src/shared` | Tipos, contratos e funções puras dos dois lados |
 
-### `platform`
+## O que é comum
 
-- `main/cli`, `main/providers`, `main/agents.ts`: encontram os CLIs instalados e conversam com o Claude Code e o Codex pela mesma interface, `AgentProvider`
-- `main/settings.ts`: as configurações, em `settings.json`
-- `main/ipc.ts`: registra o que a página pode pedir e recusa qualquer outra origem
-- `renderer/shell/ToolFrame.tsx`: o que fica em volta de toda ferramenta (barra de título, paleta e atalhos)
-- `renderer/navigation.ts`: qual ferramenta está aberta
-- `renderer/ui`, `renderer/code`, `renderer/styles`: componentes, código colorido e cores
-- `shared/tools.ts`: o catálogo de ferramentas
+| Onde | O quê |
+|---|---|
+| `platform/main/app` | `runApp`: janela, uma instância só, configurações, atalho, bandeja e saída sem deixar processos |
+| `platform/main/providers`, `agents.ts` | O Claude Code e o Codex pela mesma interface |
+| `platform/main/ask.ts` | Uma pergunta e a resposta, para ferramentas que não precisam de uma conversa |
+| `platform/main/folders.ts` | As pastas em que o usuário confia. Confiar em uma ferramenta vale para todas |
+| `platform/main/settings.ts` | As configurações, em um arquivo que todas leem e acompanham |
+| `platform/shared` | Os modelos: conversas, provedores, configurações |
+| `platform/renderer` | Cores, componentes, paleta de comandos, código colorido e telas comuns |
 
-### `tools/ia-desktop`
+Uma peça sobe para a plataforma quando a segunda ferramenta precisa dela, não antes.
 
-- `main/sessions`: as conversas abertas e a trava entre as IAs e o Git
-- `main/workspace`: arquivos, busca, Git, cópias de projeto e terminais
-- `main/store`: banco SQLite com projetos, uso e organização das conversas
-- `renderer`: conversas, painel do projeto, Git, editor e extensões
+## Dados no computador
 
-### `app`
+Tudo fica em `%APPDATA%\Dev Workstation`:
 
-- `main/index.ts`: janela, saída do programa e início das ferramentas
-- `main/tools.ts` e `renderer/tools.ts`: as ferramentas ligadas ao programa
-- `renderer/home`: a tela inicial
+| Caminho | Conteúdo |
+|---|---|
+| `settings.json` | Configurações de todas |
+| `common.db` | Pastas confiáveis e recentes |
+| `tools\<ferramenta>\<versão>` | Os programas instalados |
+| `data\<ferramenta>` | Os dados de cada uma. Desinstalar não os apaga |
+| `runtime\<versão>` | Só na versão portátil: o motor das ferramentas |
+| `running` | Quais estão abertas e o que estão fazendo |
+
+O IA Desktop de quem já o usava continua com os dados onde estavam. Eles não são movidos, porque o Git guarda o caminho completo de cada cópia de projeto.
 
 ## O caminho de um pedido
 
 1. A página chama `window.app.metodo(...)`.
 2. O `preload` leva o pedido pelo canal daquele método. Só existem os canais listados em `shared/ipc.ts`.
 3. O processo principal confere a origem, valida os dados com zod e executa.
-4. O que acontece depois, como o texto de uma resposta, volta como evento.
+4. O que acontece depois volta como evento.
 
 ## Segurança
 
-- A página não é confiável: ela mostra texto escrito por modelos. Tudo o que ela manda é validado.
-- Arquivos só são lidos e gravados em pastas que o usuário marcou como confiáveis, numa janela do sistema que a página não consegue responder.
-- A página só alcança os próprios arquivos do programa. O site da prévia só abre endereços da web, sem permissões nem downloads.
+- A página não é confiável: ela mostra texto escrito por modelos e por outros. Tudo o que ela manda é validado.
+- Pacotes só são aceitos deste repositório, por HTTPS, e com o SHA-256 do catálogo. Nada em um pacote é extraído para fora da pasta dele.
+- Projetos só são lidos e alterados em pastas confiáveis. A pergunta é feita em uma janela do sistema, que a página não consegue responder.
+- A página só alcança os próprios arquivos do programa.
 - O programa não faz login e não lê credenciais.
 
-## Dados do usuário
-
-Ficam em `%APPDATA%\Dev Workstation`. Quem já usava a versão 0.1.0 continua em `%APPDATA%\IA Desktop`:
-
-| Arquivo | Conteúdo |
-|---|---|
-| `settings.json` | Configurações e a última ferramenta aberta |
-| `ia-desktop.db` | Projetos, uso e organização das conversas |
-| `attachments` | Imagens anexadas nos últimos 30 dias |
-| `worktrees` | Cópias de projeto para trabalho em paralelo |
-
-As conversas em si pertencem aos CLIs, que as guardam nas próprias pastas.
+**Limite conhecido:** o catálogo e os pacotes vêm do mesmo lugar. Quem controlasse a conta do GitHub poderia publicar um pacote falso com o SHA-256 certo. Uma assinatura com chave guardada fora do GitHub resolveria. Vale fazer antes de distribuir para mais gente.
