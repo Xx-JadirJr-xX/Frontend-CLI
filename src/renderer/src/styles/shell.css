@@ -1,7 +1,7 @@
 .app {
   display: grid;
   /* The height Windows gives its buttons, which changes with the zoom. */
-  grid-template-rows: env(titlebar-area-height, 36px) minmax(0, 1fr);
+  grid-template-rows: env(titlebar-area-height, 36px) minmax(0, 1fr) auto;
   height: 100%;
 }
 
@@ -404,6 +404,65 @@ b[data-provider] {
   display: block;
   color: var(--muted);
   font-size: 13px;
+}
+
+.statusbar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 26px;
+  padding: 0 8px;
+  overflow: hidden;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.statusbar {
+  container-type: inline-size;
+}
+
+/* What gives way first when there is little room. The limits always stay. */
+@container (max-width: 860px) {
+  .statusbar-detail {
+    display: none;
+  }
+}
+
+.statusbar-branch {
+  max-width: 24ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.statusbar button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 20px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+}
+
+.statusbar button:hover {
+  background: var(--bg);
+  color: var(--text);
+}
+
+.statusbar [data-tone='warn'] {
+  color: var(--warn);
+}
+
+.statusbar-usage {
+  display: flex;
+  flex: none;
+  gap: 16px;
+  margin-left: auto;
+  padding-right: 8px;
 }
 
 .toast {

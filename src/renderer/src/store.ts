@@ -18,6 +18,9 @@ interface AppState {
   settings: AppSettings;
   updateSettings: (changes: SettingsChange) => Promise<void>;
   projects: Project[];
+  /** Grows when the app itself changes a repository, for whoever shows its state. */
+  repositoryVersion: number;
+  repositoryChanged: () => void;
   /** Unsent text of each conversation, kept while the user looks at another one. */
   drafts: Record<string, string>;
   show: (view: View) => void;
@@ -51,6 +54,8 @@ export const useApp = create<AppState>()((set, get) => ({
   sessions: {},
   limits: {},
   projects: [],
+  repositoryVersion: 0,
+  repositoryChanged: () => set({ repositoryVersion: get().repositoryVersion + 1 }),
   drafts: {},
   view: { screen: 'new' },
   settings: DEFAULT_SETTINGS,

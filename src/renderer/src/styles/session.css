@@ -484,14 +484,3 @@ div.tool {
 .plan li[data-status='done'] {
   color: var(--muted);
 }
-
-.usage {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 2px 16px;
-  min-height: 20px;
-  margin-top: 6px;
-  color: var(--muted);
-  font-size: 12px;
-  font-variant-numeric: tabular-nums;
-}

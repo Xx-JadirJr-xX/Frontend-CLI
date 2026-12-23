@@ -32,6 +32,12 @@ export interface ChangedFile {
   removed: number | null;
 }
 
+/** Enough for a glance, without comparing any file. */
+export interface RepositorySummary {
+  branch: string | null;
+  changed: number;
+}
+
 export interface WorkspaceChanges {
   /** null outside a Git repository. */
   root: string | null;

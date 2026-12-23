@@ -1,6 +1,6 @@
 import type { CommitDetails, CommitFile, ConflictText, GitCommit, GitOverview, GitState, Outcome } from './git';
 import type { EnvStatus, ProviderId } from './provider';
-import type { ChangedFile, DirectoryEntry, FileContent, HistoryEntry, Project, UsageRow, WorkspaceChanges } from './workspace';
+import type { ChangedFile, DirectoryEntry, FileContent, HistoryEntry, Project, RepositorySummary, UsageRow, WorkspaceChanges } from './workspace';
 import type { AppSettings, SettingsChange } from './settings';
 import type { ModelOption, Origin, RequestAnswer, SessionEvent, SessionSettings, SessionSnapshot, UsageLimit } from './session';
 
@@ -92,6 +92,7 @@ export interface AppApi extends GitApi {
   /** Closes the conversation and removes its copy of the project. */
   removeWorktree(sessionId: string): Promise<{ branchKept: boolean }>;
 
+  getSummary(cwd: string): Promise<RepositorySummary | null>;
   getChanges(cwd: string): Promise<WorkspaceChanges>;
   getFileDiff(cwd: string, file: ChangedFile): Promise<string>;
   listDirectory(cwd: string, path: string): Promise<DirectoryEntry[]>;
@@ -128,6 +129,7 @@ export const CHANNELS = {
   mergeWorktree: 'worktree:merge',
   listIgnored: 'worktree:ignored',
   removeWorktree: 'worktree:remove',
+  getSummary: 'workspace:summary',
   getChanges: 'workspace:changes',
   getFileDiff: 'workspace:diff',
   listDirectory: 'workspace:list',

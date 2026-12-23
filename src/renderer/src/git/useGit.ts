@@ -113,6 +113,7 @@ export function useGit(cwd: string): GitTool {
       } finally {
         // Even a failure may have changed something.
         await refresh();
+        useApp.getState().repositoryChanged();
         acting.current = false;
         setBusy(null);
       }

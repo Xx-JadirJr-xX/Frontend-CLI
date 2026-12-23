@@ -2,13 +2,12 @@ import { Check, Circle, LoaderCircle, PanelRight } from 'lucide-react';
 import { useLayoutEffect, useRef, type CSSProperties } from 'react';
 import { Panel } from '../panel/Panel';
 import { PROVIDERS, isReady, type EnvStatus, type ProviderId } from '@shared/provider';
-import { sessionStatus, type PlanStep, type SessionSnapshot, type TokenUsage } from '@shared/session';
+import { sessionStatus, type PlanStep, type SessionSnapshot } from '@shared/session';
 import { useLayout } from '../shell/layout';
 import { Splitter } from '../shell/Splitter';
 import { useStored } from '../shell/useStored';
 import { STATUS_LABEL } from '../Sidebar';
-import { useApp } from '../store';
-import { folderName, formatCost, formatTime, formatTokens } from '../ui/format';
+import { folderName } from '../ui/format';
 import { Composer } from './Composer';
 import { HandoffMenu, ReviewReturn } from './HandoffMenu';
 import { RequestCard } from './RequestCard';
@@ -22,7 +21,7 @@ interface Props {
 }
 
 export function SessionScreen({ session, statuses }: Props) {
-  const { items, requests, provider, cwd, plan, usage } = session;
+  const { items, requests, provider, cwd, plan } = session;
   const status = sessionStatus(session);
   const scroller = useRef<HTMLDivElement>(null);
   const following = useRef(true);
@@ -78,7 +77,6 @@ export function SessionScreen({ session, statuses }: Props) {
           <ReviewReturn session={session} />
           <HandoffMenu session={session} ready={isReady(statuses[provider === 'claude' ? 'codex' : 'claude'])} />
           <Composer session={session} />
-          <UsageLine session={session} usage={usage} />
         </div>
       </div>
       {panel && (
@@ -117,29 +115,5 @@ function Plan({ steps }: { steps: PlanStep[] }) {
         ))}
       </ol>
     </details>
-  );
-}
-
-function UsageLine({ session, usage }: { session: SessionSnapshot; usage: TokenUsage | null }) {
-  const limits = useApp((state) => state.limits[session.provider]);
-  return (
-    <p className="usage" data-testid="usage">
-      {usage?.contextUsed && usage.contextWindow ? (
-        <span title={`${formatTokens(usage.contextUsed)} de ${formatTokens(usage.contextWindow)} tokens`}>
-          Contexto {Math.round((usage.contextUsed / usage.contextWindow) * 100)}%
-        </span>
-      ) : null}
-      {usage && (
-        <span title={`${formatTokens(usage.cached)} vieram do cache`}>
-          {formatTokens(usage.input)} de entrada, {formatTokens(usage.output)} de saída
-        </span>
-      )}
-      {usage?.costUsd != null && <span title="Estimativa do CLI, não é uma cobrança">≈ {formatCost(usage.costUsd)}</span>}
-      {limits?.map(({ label, usedPercent, resetsAt }) => (
-        <span key={label} title={resetsAt ? `Renova ${formatTime(resetsAt)}` : undefined}>
-          Limite de {label}: {usedPercent}%
-        </span>
-      ))}
-    </p>
   );
 }

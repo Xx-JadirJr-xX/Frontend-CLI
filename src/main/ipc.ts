@@ -12,7 +12,7 @@ import type { SessionManager } from './sessions/manager';
 import { settingsChange, type SettingsFile } from './settings';
 import type { Store } from './store';
 import { listDirectory, readProjectFile } from './workspace/files';
-import { changes, fileDiff } from './workspace/git';
+import { changes, fileDiff, summary } from './workspace/git';
 import type { Terminals } from './workspace/terminals';
 import { assertRemovable, canIsolate, commitAll, countPendingCommits, createWorktree, listIgnored, mergeWorktree, removeWorktree } from './workspace/worktrees';
 import * as valid from './validation';
@@ -182,6 +182,7 @@ export function registerIpc(context: IpcContext): void {
       await sessions.close(id);
       return result;
     },
+    getSummary: async (cwd) => summary(trusted(cwd)),
     getChanges: async (cwd) => changes(trusted(cwd)),
     getFileDiff: async (cwd, file) => fileDiff(trusted(cwd), valid.changedFile.parse(file)),
     listDirectory: async (cwd, path) => listDirectory(trusted(cwd), valid.path.parse(path)),

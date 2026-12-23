@@ -8,6 +8,7 @@ import { SettingsScreen } from './settings/SettingsScreen';
 import { useLayout } from './shell/layout';
 import { Toast } from './shell/Toast';
 import { Splitter } from './shell/Splitter';
+import { StatusBar } from './shell/StatusBar';
 import { TitleBar } from './shell/TitleBar';
 import { CommandPalette } from './shell/Palette';
 import { matchesShortcut } from './shell/shortcuts';
@@ -97,6 +98,7 @@ export function App() {
           )}
         </div>
       )}
+      {welcomed && <StatusBar />}
       <Toast />
     </div>
   );

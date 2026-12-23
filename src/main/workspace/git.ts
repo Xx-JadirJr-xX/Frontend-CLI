@@ -2,7 +2,7 @@ import { execFile } from 'node:child_process';
 import { readFile, stat } from 'node:fs/promises';
 import { join } from 'node:path';
 import { insideProject } from './files';
-import type { ChangedFile, ChangeKind, WorkspaceChanges } from '@shared/workspace';
+import type { ChangedFile, ChangeKind, RepositorySummary, WorkspaceChanges } from '@shared/workspace';
 
 const MAX_DIFF = 2_000_000;
 
@@ -145,6 +145,13 @@ async function countUntracked(root: string, { path, kind }: UntrackedFile) {
   if (kind !== 'update') return countNewFile(join(root, path));
   const [added, removed] = (await againstCommit(root, path, '--numstat')).split('\t');
   return added === undefined || removed === undefined || added === '-' ? { added: null, removed: null } : { added: Number(added), removed: Number(removed) };
+}
+
+/** null outside a repository. */
+export async function summary(cwd: string): Promise<RepositorySummary | null> {
+  if (!(await repositoryRoot(cwd))) return null;
+  const { branch, files } = parseStatus(await git(cwd, ['status', '--porcelain=v2', '-z', '--branch', '--untracked-files=all']));
+  return { branch, changed: new Set(files.map(({ path }) => path)).size };
 }
 
 async function countNewFile(path: string): Promise<{ added: number | null; removed: number | null }> {

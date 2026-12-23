@@ -55,6 +55,10 @@ try {
   await page.getByRole('button', { name: /novo\.ts/ }).waitFor();
   console.log('ok alterações atualizadas');
 
+  const statusbar = page.getByLabel('Barra de status');
+  await statusbar.getByRole('button', { name: 'main 2 alterações' }).waitFor();
+  await page.screenshot({ path: join(shots, 'statusbar.png') });
+
   await page.getByRole('tab', { name: 'Arquivos' }).click();
   await page.locator('.tree').getByRole('button', { name: 'frete.ts' }).click();
   await page.locator('.file-view', { hasText: 'peso * 3' }).waitFor();
