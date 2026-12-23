@@ -211,6 +211,8 @@ export function applyEvent(session: SessionSnapshot, event: SessionEvent): Sessi
       break;
     case 'turn-started':
       next.running = true;
+      // A conversation whose process ended comes back when the user writes again.
+      next.closed = false;
       break;
     case 'turn-ended':
     case 'closed':

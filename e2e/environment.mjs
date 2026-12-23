@@ -23,7 +23,7 @@ async function run([name, { clis, expected }]) {
   const { page, errors, close } = await launchApp(fakeProfile(clis));
   try {
     await page.getByRole('button', { name: /^Ambiente/ }).click();
-    await page.getByRole('button', { name: 'Verificar de novo' }).and(page.locator(':enabled')).waitFor({ timeout: 30_000 });
+    await page.getByRole('button', { name: 'Verificar de novo' }).and(page.locator(':enabled')).waitFor({ timeout: 60_000 });
     for (const [id, label] of Object.entries(expected)) {
       assert.equal((await page.getByTestId(`provider-${id}`).locator('.state').innerText()).trim(), label, `${name}: ${id}`);
     }

@@ -17,6 +17,14 @@ export interface CreateSession {
   prompt: string;
 }
 
+export interface OpenHistory {
+  provider: ProviderId;
+  cwd: string;
+  settings: SessionSettings;
+  title: string;
+  nativeId: string;
+}
+
 export interface ManagerOptions {
   providers: Record<ProviderId, AgentProvider>;
   broadcast: (sessionId: string, seq: number, event: SessionEvent) => void;
@@ -25,7 +33,9 @@ export interface ManagerOptions {
 
 interface Entry {
   snapshot: SessionSnapshot;
+  /** null until the first message, for a conversation opened from the history. */
   agent: AgentSession | null;
+  starting: Promise<AgentSession> | null;
   /** Streamed text waiting to be sent, joined to spare one IPC message per token. */
   buffered: Extract<SessionEvent, { type: 'text' | 'output' }> | null;
   timer: NodeJS.Timeout | null;
@@ -52,34 +62,10 @@ export class SessionManager {
   }
 
   async create({ provider, cwd, settings, prompt }: CreateSession): Promise<SessionSnapshot> {
-    const entry: Entry = {
-      snapshot: {
-        id: randomUUID(),
-        provider,
-        cwd,
-        title: titleFrom(prompt),
-        nativeId: null,
-        settings,
-        running: false,
-        closed: false,
-        items: [],
-        requests: [],
-        plan: [],
-        usage: null,
-        seq: 0,
-      },
-      agent: null,
-      buffered: null,
-      timer: null,
-    };
+    const entry = this.add({ provider, cwd, settings, title: titleFrom(prompt), nativeId: null });
     const { id } = entry.snapshot;
-    this.entries.set(id, entry);
     try {
-      entry.agent = await this.options.providers[provider].start({
-        cwd,
-        settings,
-        emit: (event) => this.emit(entry, event),
-      });
+      await this.connect(entry);
       await this.send(id, prompt);
     } catch (error) {
       this.entries.delete(id);
@@ -89,22 +75,37 @@ export class SessionManager {
     return entry.snapshot;
   }
 
+  /** Shows a past conversation. Its CLI starts only if the user writes something. */
+  async openHistory({ provider, cwd, settings, title, nativeId }: OpenHistory): Promise<SessionSnapshot> {
+    const find = () => [...this.entries.values()].find(({ snapshot }) => snapshot.provider === provider && snapshot.nativeId === nativeId);
+    const open = find();
+    if (open) return open.snapshot;
+    const events = await this.options.providers[provider].readHistory(cwd, nativeId);
+    // A second click may have opened it while the first was reading.
+    const entry = find() ?? this.add({ provider, cwd, settings, title, nativeId });
+    if (entry.snapshot.seq === 0) entry.snapshot = { ...events.reduce(applyEvent, entry.snapshot), seq: 0 };
+    return entry.snapshot;
+  }
+
   async send(id: string, text: string): Promise<void> {
-    const { entry, agent } = this.open(id);
+    const entry = this.find(id);
+    const agent = await this.connect(entry);
     this.emit(entry, { type: 'item', item: { kind: 'user', id: randomUUID(), text } });
     await agent.send(text);
   }
 
   answer(id: string, requestId: string, answer: RequestAnswer): void {
-    this.open(id).agent.answer(requestId, answer);
+    this.find(id).agent?.answer(requestId, answer);
   }
 
   async interrupt(id: string): Promise<void> {
-    await this.open(id).agent.interrupt();
+    await this.find(id).agent?.interrupt();
   }
 
   async updateSettings(id: string, changes: Partial<SessionSettings>): Promise<void> {
-    await this.open(id).agent.updateSettings(changes);
+    const entry = this.find(id);
+    if (entry.agent) await entry.agent.updateSettings(changes);
+    else this.emit(entry, { type: 'settings', settings: changes });
   }
 
   async close(id: string): Promise<void> {
@@ -112,7 +113,7 @@ export class SessionManager {
     if (!entry) return;
     this.entries.delete(id);
     if (entry.timer) clearTimeout(entry.timer);
-    if (!entry.snapshot.closed) await entry.agent?.close();
+    await entry.agent?.close();
   }
 
   /** Asks politely, but stops the processes even when a CLI no longer answers. */
@@ -122,10 +123,38 @@ export class SessionManager {
     for (const provider of Object.values(this.options.providers)) provider.dispose();
   }
 
-  private open(id: string): { entry: Entry; agent: AgentSession } {
+  private find(id: string): Entry {
     const entry = this.entries.get(id);
-    if (!entry?.agent || entry.snapshot.closed) throw new Error('Esta conversa não está mais aberta.');
-    return { entry, agent: entry.agent };
+    if (!entry) throw new Error('Esta conversa não está mais aberta.');
+    return entry;
+  }
+
+  private add(details: Pick<SessionSnapshot, 'provider' | 'cwd' | 'settings' | 'title' | 'nativeId'>): Entry {
+    const entry: Entry = {
+      snapshot: { ...details, id: randomUUID(), running: false, closed: false, items: [], requests: [], plan: [], usage: null, seq: 0 },
+      agent: null,
+      starting: null,
+      buffered: null,
+      timer: null,
+    };
+    this.entries.set(entry.snapshot.id, entry);
+    return entry;
+  }
+
+  /** The running agent, started or resumed when there is none. */
+  private async connect(entry: Entry): Promise<AgentSession> {
+    if (entry.agent) return entry.agent;
+    const { provider, cwd, settings, nativeId } = entry.snapshot;
+    entry.starting ??= this.options.providers[provider]
+      .start({ cwd, settings, ...(nativeId && { resume: nativeId }), emit: (event) => this.emit(entry, event) })
+      .finally(() => (entry.starting = null));
+    const agent = await entry.starting;
+    if (this.entries.get(entry.snapshot.id) !== entry) {
+      await agent.close();
+      throw new Error('A conversa foi fechada antes de começar.');
+    }
+    entry.agent = agent;
+    return agent;
   }
 
   private emit(entry: Entry, event: SessionEvent): void {
@@ -151,6 +180,7 @@ export class SessionManager {
 
   private apply(entry: Entry, event: SessionEvent): void {
     entry.snapshot = applyEvent(entry.snapshot, event);
+    if (event.type === 'closed') entry.agent = null;
     const { id, provider, cwd, nativeId, settings, seq } = entry.snapshot;
     if (event.type === 'usage' && nativeId) {
       this.options.recordUsage({ provider, nativeId, cwd, model: settings.model, usage: event.usage });

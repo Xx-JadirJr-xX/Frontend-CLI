@@ -23,7 +23,8 @@ export async function launchApp({ userData, env = {} } = {}) {
   mkdirSync(shots, { recursive: true });
   const app = await _electron.launch({
     executablePath: electronPath,
-    args: [root, ...(userData ? [`--user-data-dir=${userData}`] : [])],
+    // Without the GPU, other programs using it cannot slow the tests down.
+    args: [root, '--disable-gpu', ...(userData ? [`--user-data-dir=${userData}`] : [])],
     env: cleanEnv(env),
   });
   const page = await app.firstWindow();

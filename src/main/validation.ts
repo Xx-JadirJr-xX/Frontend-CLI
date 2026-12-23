@@ -17,6 +17,14 @@ export const settings = z.object({
 
 export const newSession = z.object({ provider, cwd: z.string().min(1).max(4096), settings, prompt: text });
 
+export const path = z.string().max(4096);
+export const terminalData = z.string().max(1_000_000);
+export const terminalSize = z.number().int().min(1).max(1000);
+
+export const historyEntry = z.object({ provider, nativeId: id, title: z.string().max(100_000), updatedAt: z.number() });
+
+export const changedFile = z.object({ path: path.min(1), from: path.nullable(), untracked: z.boolean() });
+
 export const answer = z.discriminatedUnion('kind', [
   z.object({
     kind: z.literal('decision'),

@@ -6,6 +6,7 @@ import './styles/base.css';
 import './styles/shell.css';
 import './styles/environment.css';
 import './styles/session.css';
+import './styles/panel.css';
 
 void connect();
 

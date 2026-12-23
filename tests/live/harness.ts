@@ -31,7 +31,7 @@ export function project(): string {
 }
 
 export function cleanup(dir: string): void {
-  rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+  rmSync(dir, { recursive: true, force: true, maxRetries: 20, retryDelay: 250 });
 }
 
 export const snapshot = (id: string): SessionSnapshot => manager.list().find((session) => session.id === id)!;

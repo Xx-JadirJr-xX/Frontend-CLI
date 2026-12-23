@@ -6,6 +6,19 @@ export const formatTokens = (value: number): string => compact.format(value);
 export const formatCost = (value: number): string => usd.format(value);
 export const formatTime = (seconds: number): string => time.format(new Date(seconds * 1000));
 
+const relative = new Intl.RelativeTimeFormat('pt-BR', { numeric: 'auto', style: 'narrow' });
+
+export function formatAgo(timestamp: number, now = Date.now()): string {
+  const minutes = Math.round((timestamp - now) / 60_000);
+  if (minutes > -1) return 'agora';
+  if (minutes > -60) return relative.format(minutes, 'minute');
+  if (minutes > -60 * 24) return relative.format(Math.round(minutes / 60), 'hour');
+  return relative.format(Math.round(minutes / 1440), 'day');
+}
+
+export const samePath = (a: string, b: string): boolean =>
+  a.replace(/[\\/]+$/, '').toLowerCase() === b.replace(/[\\/]+$/, '').toLowerCase();
+
 export function folderName(path: string): string {
   return path.split(/[\\/]/).filter(Boolean).at(-1) ?? path;
 }

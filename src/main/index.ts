@@ -9,6 +9,7 @@ import { CodexProvider } from './providers/codex';
 import { SessionManager } from './sessions/manager';
 import { Store } from './store';
 import { isWebUrl } from './validation';
+import { Terminals } from './workspace/terminals';
 
 let window: BrowserWindow | null = null;
 
@@ -33,8 +34,13 @@ function startServices(): () => Promise<void> {
     broadcast: (sessionId, seq, event) => broadcast({ type: 'session', sessionId, seq, event }),
     recordUsage: (record) => store.recordUsage(record),
   });
-  registerIpc({ window: () => window, providers, sessions, store, limits });
+  const terminals = new Terminals({
+    data: (id, data) => broadcast({ type: 'terminal-data', id, data }),
+    exit: (id) => broadcast({ type: 'terminal-exit', id }),
+  });
+  registerIpc({ window: () => window, providers, sessions, store, limits, terminals });
   return async () => {
+    terminals.dispose();
     await sessions.dispose();
     store.close();
   };

@@ -77,6 +77,23 @@ describe.concurrent.each(['claude', 'codex'] as const)('%s', (provider) => {
     expect(transcript(id)).toMatch(/verde/i);
   });
 
+  it('aparece no histórico e continua depois de fechada', async (context) => {
+    if (!ready[provider]) context.skip('CLI sem login');
+    const { id, cwd } = await start(provider, 'plan', 'Guarde a palavra abacaxi. Responda só: guardei. Não use ferramentas.');
+    await finish(id);
+    const { nativeId, settings, usage: before } = snapshot(id);
+    await manager.close(id);
+    const entry = (await providers[provider].listHistory(cwd)).find((item) => item.nativeId === nativeId);
+    expect(entry, 'conversa ausente do histórico').toBeDefined();
+    const reopened = await manager.openHistory({ provider, cwd, settings, title: entry!.title, nativeId: nativeId! });
+    expect(reopened.items.map(({ kind }) => kind)).toEqual(expect.arrayContaining(['user', 'assistant']));
+    await manager.send(reopened.id, 'Qual palavra eu pedi para guardar? Responda só a palavra.');
+    await finish(reopened.id);
+    expect(snapshot(reopened.id).items.at(-1)).toMatchObject({ kind: 'assistant', text: expect.stringMatching(/abacaxi/i) });
+    // Totals keep growing, so storing the latest report never loses the earlier part.
+    expect(snapshot(reopened.id).usage!.input).toBeGreaterThan(before!.input);
+  });
+
   it('interrompe e aceita uma nova mensagem', async (context) => {
     if (!ready[provider]) context.skip('CLI sem login');
     const { id } = await start(provider, 'plan', 'Escreva os números de 1 a 2000 por extenso, um por linha, sem usar ferramentas.');

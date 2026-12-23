@@ -7,7 +7,7 @@ import { fakeProfile } from './fake-clis.mjs';
 import { launchApp, shots } from './launch.mjs';
 
 const { app, page, errors, close } = await launchApp(fakeProfile({ codex: readFileSync(new URL('./fake-codex.cjs', import.meta.url), 'utf8') }));
-page.setDefaultTimeout(20_000);
+page.setDefaultTimeout(60_000);
 const reply = (response) => app.evaluate(({ dialog }, value) => (dialog.showMessageBox = async () => ({ response: value })), response);
 const status = (text) => page.locator('.session-status', { hasText: text }).waitFor();
 const say = async (text) => {
@@ -71,7 +71,7 @@ try {
   console.log('ok interrupção');
 
   await page.reload();
-  await page.locator('.session-link').click();
+  await page.locator('.session-link:has(.status-dot)').click();
   await page.getByText('Vou calcular por volume.').waitFor();
   await page.emulateMedia({ colorScheme: 'light' });
   await page.screenshot({ path: join(shots, 'chat-light.png') });
@@ -80,8 +80,10 @@ try {
   await say('Simule uma queda');
   await status('Encerrada');
   await page.getByText('falha simulada').waitFor();
-  assert.ok(await page.getByLabel('Mensagem').isDisabled());
-  console.log('ok queda do CLI');
+  await say('Ainda está aí?');
+  await page.getByText('Você disse: Ainda está aí?').waitFor();
+  await status('Concluída');
+  console.log('ok retomada depois da queda do CLI');
 
   // A new conversation starts a new CLI process.
   await page.getByRole('button', { name: 'Nova conversa' }).click();

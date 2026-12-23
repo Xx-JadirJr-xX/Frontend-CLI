@@ -2,6 +2,7 @@ import type { FileChange, ModelOption, PermissionLevel, RequestAnswer, SessionSe
 import { locateCli } from '../../cli/locate';
 import { checkEnvironment } from '../environment';
 import type { AgentProvider, AgentSession, StartOptions } from '../types';
+import { listCodexHistory, readCodexHistory } from './history';
 import {
   mapFiles,
   mapItem,
@@ -222,6 +223,14 @@ export class CodexProvider implements AgentProvider {
         efforts: model.supportedReasoningEfforts.map(({ reasoningEffort }) => reasoningEffort),
         isDefault: model.isDefault,
       }));
+  }
+
+  async listHistory(cwd: string) {
+    return locateCli('codex') ? listCodexHistory(await this.connect(), cwd) : [];
+  }
+
+  async readHistory(_cwd: string, nativeId: string) {
+    return readCodexHistory(await this.connect(), nativeId);
   }
 
   async start(options: StartOptions): Promise<AgentSession> {
