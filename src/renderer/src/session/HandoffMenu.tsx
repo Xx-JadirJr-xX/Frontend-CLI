@@ -3,8 +3,9 @@ import { useState } from 'react';
 import { PROVIDERS, type ProviderId } from '@shared/provider';
 import type { SessionSnapshot } from '@shared/session';
 import { useApp } from '../store';
-import { errorText } from '../ui/format';
+import { errorText, formatTokens } from '../ui/format';
 import { handoffPrompt, lastAnswer, reviewReply, type HandoffKind } from './handoff';
+import { pictures } from './transcript';
 
 const other = (provider: ProviderId): ProviderId => (provider === 'claude' ? 'codex' : 'claude');
 
@@ -23,13 +24,16 @@ export function HandoffMenu({ session, ready }: { session: SessionSnapshot; read
     setError(null);
     const preferred = useApp.getState().settings.defaults[target];
     try {
+      // One from before the app was last opened may be gone.
+      const found = kind === 'continue' ? await Promise.all(pictures(session.items).map(async ({ id }) => ((await window.app.previewAttachment(id)) ? [id] : []))) : [];
+      const images = found.flat();
       await createSession({
         provider: target,
         cwd: session.cwd,
         // A reviewer has no reason to write, so anything it tries to change is asked first.
         settings: { ...preferred, permission: kind === 'review' ? 'ask' : session.settings.permission },
-        prompt: handoffPrompt(session, kind),
-        attachments: [],
+        prompt: handoffPrompt(session, kind, new Set(images)),
+        attachments: images,
         isolate: false,
         origin: { sessionId: session.id, kind },
       });
@@ -45,7 +49,12 @@ export function HandoffMenu({ session, ready }: { session: SessionSnapshot; read
       <button className="link" disabled={busy} onClick={() => void start('review')}>
         Pedir revisão ao {name}
       </button>
-      <button className="link" disabled={busy} onClick={() => void start('continue')}>
+      <button
+        className="link"
+        disabled={busy}
+        title={`Leva a conversa inteira, cerca de ${formatTokens(Math.ceil(handoffPrompt(session, 'continue').length / 4))} tokens`}
+        onClick={() => void start('continue')}
+      >
         Continuar no {name}
       </button>
       {busy && <span className="muted">Iniciando…</span>}

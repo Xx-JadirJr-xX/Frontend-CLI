@@ -1,5 +1,5 @@
 import { Bot, ChevronRight, CircleAlert, FileText, Globe, Info, LoaderCircle, Pencil, Search, SquareTerminal, Wrench } from 'lucide-react';
-import { memo, useMemo } from 'react';
+import { memo, useMemo, useState } from 'react';
 import type { TimelineItem, ToolItem, ToolKind } from '@shared/session';
 import { DiffStat, FileDiff } from '../ui/Diff';
 import { shortPath } from '../ui/format';
@@ -35,7 +35,7 @@ const Message = memo(function Message({ item }: { item: Exclude<TimelineItem, To
       return (
         <div className="message-user">
           {item.attachments && <AttachmentList attachments={item.attachments} />}
-          {item.text}
+          <LongText text={item.text} />
         </div>
       );
     case 'assistant':
@@ -58,6 +58,25 @@ const Message = memo(function Message({ item }: { item: Exclude<TimelineItem, To
       );
   }
 });
+
+const LONG = { lines: 14, characters: 1200 };
+
+/** A pasted log or a conversation handed over takes little room until the user wants to read it. */
+function LongText({ text }: { text: string }) {
+  const [open, setOpen] = useState(false);
+  const long = text.length > LONG.characters || text.split('\n').length > LONG.lines;
+  if (!long) return text;
+  return (
+    <>
+      <div className="long-text" data-open={open || undefined}>
+        {text}
+      </div>
+      <button className="link" aria-expanded={open} onClick={() => setOpen(!open)}>
+        {open ? 'Mostrar menos' : 'Mostrar tudo'}
+      </button>
+    </>
+  );
+}
 
 const NOUNS: Record<ToolKind, [string, string]> = {
   command: ['1 comando', 'comandos'],

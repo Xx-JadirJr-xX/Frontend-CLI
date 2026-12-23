@@ -3,10 +3,11 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { isReady, type ProviderId } from '@shared/provider';
-import type { PermissionLevel } from '@shared/session';
+import type { PermissionLevel, SessionSnapshot, TimelineItem } from '@shared/session';
 import { Attachments } from '../../src/main/attachments';
 import { createWorktree } from '../../src/main/workspace/worktrees';
 import { conflictPrompt } from '../../src/renderer/src/git/conflictPrompt';
+import { handoffPrompt } from '../../src/renderer/src/session/handoff';
 import { CHEAP, cleanup, finish, manager, project, providers, snapshot, usage } from './harness';
 
 const dirs: string[] = [];
@@ -59,6 +60,23 @@ describe.concurrent.each(['claude', 'codex'] as const)('%s', (provider) => {
     const { id } = await manager.create({ provider, cwd, project: cwd, worktree: null, origin: null, attachments: [image], settings, prompt });
     await finish(id);
     expect(transcript(id)).toMatch(/laranja|amarel|dourad|âmbar|mostarda/i);
+  });
+
+  it('continua a conversa de outra IA sabendo o que foi combinado', async (context) => {
+    if (!ready[provider]) context.skip('CLI sem login');
+    const said: TimelineItem[] = [
+      { kind: 'user', id: '1', text: 'Vamos criar um site. Não use a biblioteca Zeta, porque ela deu erro aqui.' },
+      { kind: 'assistant', id: '2', text: 'Combinado. O nome do projeto fica sendo Jacarandá.' },
+      { kind: 'user', id: '3', text: 'Certo. Por enquanto é só isso.' },
+    ];
+    const prompt = handoffPrompt({ provider: provider === 'claude' ? 'codex' : 'claude', worktree: null, plan: [], items: said } as unknown as SessionSnapshot, 'continue');
+    const { id } = await start(provider, 'plan', prompt);
+    await finish(id);
+    await manager.send(id, 'Sem usar ferramentas, responda em uma linha: qual é o nome do projeto e qual biblioteca não devemos usar?');
+    await finish(id);
+    const last = snapshot(id).items.at(-1);
+    expect(last).toMatchObject({ kind: 'assistant', text: expect.stringMatching(/jacarandá/i) });
+    expect(last).toMatchObject({ text: expect.stringMatching(/zeta/i) });
   });
 
   it('não altera nada quando o usuário recusa', async (context) => {

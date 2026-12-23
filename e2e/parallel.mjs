@@ -85,7 +85,8 @@ try {
   };
   await remove();
   await page.getByText(/usa a mesma cópia/).waitFor();
-  await page.getByRole('button', { name: /^Fechar Revisão/ }).click({ force: true });
+  await page.locator('.project li', { hasText: 'Revisão' }).hover();
+  await page.getByRole('button', { name: /^Fechar Revisão/ }).click();
   await page.getByRole('button', { name: 'Remover cópia', exact: true }).click();
   await page.locator('.new-session').waitFor();
   assert.equal(git('worktree', 'list').split('\n').length, 2);
