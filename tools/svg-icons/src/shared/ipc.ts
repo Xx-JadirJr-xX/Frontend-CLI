@@ -22,7 +22,8 @@ export interface SvgIconsApi {
   cancelJob(job: string): Promise<void>;
   addReference(name: string, data: Uint8Array): Promise<Reference & { preview: string | null }>;
 
-  listCreations(): Promise<Creation[]>;
+  /** The latest `limit`, and how many there are. */
+  listCreations(limit: number): Promise<{ creations: Creation[]; total: number }>;
   /** The drawings of it that are in the library stay there. */
   removeCreation(id: string): Promise<void>;
 

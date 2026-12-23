@@ -30,6 +30,7 @@ Quem desenvolve e precisa de um ícone ou de uma ilustração simples no estilo 
 - **Imagens embutidas** só em PNG, JPEG, GIF ou WebP. Um SVG dentro do SVG não é aceito.
 - **Há limites:** 1 MB, 20 mil elementos, 100 níveis, e 50 mil elementos depois de repetir os `<use>`. Poucas linhas de `<use>` dentro de `<use>` viram milhões de formas e travam a página.
 - **Na tela, sempre dentro de `<img>`**, que não roda scripts nem busca endereços. É a segunda barreira: uma falha no filtro ainda não teria onde rodar.
+- **O limite de tamanho vale também para o que é gravado.** Formatado, um desenho cresce, e acima do limite ele não abriria mais.
 - **O processo principal filtra de novo** tudo o que grava, desenha ou manda para a IA, porque a página não é confiável.
 
 ### Desenhar o PNG
@@ -50,7 +51,7 @@ Quem desenvolve e precisa de um ícone ou de uma ilustração simples no estilo 
 - **Uma pergunta com todas as variações**, e não uma para cada. Gasta menos do limite do usuário e as variações saem diferentes entre si, porque a IA vê as anteriores.
 - **Não há segunda tentativa automática.** Se nenhum desenho prestar, a tela diz por que e o usuário decide se gasta de novo.
 - **O nome vem do `<title>`** que a IA escreve. Depois ele sai do desenho, para não virar uma dica ao passar o mouse.
-- **A IA trabalha em uma pasta vazia, só de leitura.** Nada do computador entra na conversa além do que o usuário anexou.
+- **A IA responde sem ferramentas,** em uma pasta vazia. Só ler não basta como limite: sem isso, o Codex abriu um arquivo de outra pasta quando um teste pediu. Um desenho importado pode trazer um pedido escondido, e assim não há o que ele alcance. A opção `tools: false` do `ask` desliga terminal, arquivos, busca, plugins e servidores MCP.
 
 ### Guardar
 

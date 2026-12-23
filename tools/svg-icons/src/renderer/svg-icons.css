@@ -191,6 +191,14 @@ input:is([type='checkbox'], [type='radio'], [type='range']) {
   overflow-y: auto;
 }
 
+.creations > * {
+  flex: none;
+}
+
+.creations .more {
+  align-self: flex-start;
+}
+
 .creation header {
   display: flex;
   align-items: center;

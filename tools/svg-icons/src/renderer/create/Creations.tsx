@@ -5,14 +5,14 @@ import { ConfirmDialog } from '@platform/renderer/ui/ConfirmDialog';
 import { formatAgo } from '@platform/renderer/ui/format';
 import { STYLES, type CreateRequest, type Creation, type DrawingSummary } from '@tool/shared/drawing';
 import { changeRequest } from '../draft';
-import { cancelCreation, openDrawing, removeCreation, useApp } from '../store';
+import { cancelCreation, moreCreations, openDrawing, removeCreation, useApp } from '../store';
 import { SvgImage } from '../SvgImage';
 
 const EXAMPLES = ['Um foguete decolando', 'Uma xícara de café com vapor', 'Um cadeado aberto'];
 
 /** Everything that was asked for, the latest first. */
 export function Creations() {
-  const { creations, working } = useApp();
+  const { creations, creationsTotal, working } = useApp();
   if (!working && !creations.length) {
     return (
       <div className="empty">
@@ -37,6 +37,11 @@ export function Creations() {
         .map((creation) => (
           <CreationCard key={creation.id} creation={creation} />
         ))}
+      {creationsTotal > creations.length && (
+        <button className="button more" onClick={() => attempt(moreCreations())}>
+          Mostrar mais ({creationsTotal - creations.length})
+        </button>
+      )}
     </div>
   );
 }

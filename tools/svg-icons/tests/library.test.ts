@@ -8,7 +8,7 @@ import { adjustPrompt, createPrompt, drawingsIn, readAnswer } from '@tool/main/a
 import { cleanSvg } from '@tool/main/clean';
 import { Creator } from '@tool/main/create';
 import { decodeSvg, importSvg } from '@tool/main/import';
-import { Library } from '@tool/main/library';
+import { checkSteps, Library } from '@tool/main/library';
 import * as valid from '@tool/main/validation';
 import type { CreateRequest } from '@tool/shared/drawing';
 
@@ -68,12 +68,32 @@ describe('biblioteca', () => {
     const [first, second] = ['a', 'b'].map((name) => library.add({ name, svg: name, prompt: 'p', creation: creation.id, kept: false, label: 'x' }));
     expect(library.list('', 9).total).toBe(0);
     library.keep(first!.id);
-    expect(library.creations()).toMatchObject([{ id: creation.id, request, drawings: [{ name: 'a', kept: true }, { name: 'b', kept: false }] }]);
+    expect(library.creations(9)).toMatchObject({ total: 1, creations: [{ id: creation.id, request, drawings: [{ name: 'a', kept: true }, { name: 'b', kept: false }] }] });
     library.removeCreation(creation.id);
-    expect(library.creations()).toEqual([]);
+    expect(library.creations(9)).toEqual({ creations: [], total: 0 });
     expect(library.list('', 9).drawings.map(({ name }) => name)).toEqual(['a']);
     expect(() => library.get(second!.id)).toThrow();
   });
+});
+
+it('conta as criações que não cabem na lista', () => {
+  const library = open('muitas');
+  const ids = Array.from({ length: 5 }, () => library.addCreation(request).id);
+  const { creations, total } = library.creations(2);
+  expect(total).toBe(5);
+  expect(creations.map(({ id }) => id)).toEqual(ids.reverse().slice(0, 2));
+});
+
+it('só guarda passos que podem ser abertos de novo', () => {
+  const step = (inside: string) => ({ svg: svg(inside), label: '' });
+  const content = { name: 'a', at: 0, code: '<pela metade' };
+  expect(() => checkSteps({ ...content, steps: [step('<g>')] }, [])).toThrow('Aqui deveria fechar');
+  const checked = checkSteps({ ...content, steps: [step('<script/><g/>')] }, []);
+  expect(checked.steps[0]!.svg).not.toContain('script');
+  expect(checked.code).toBe('<pela metade');
+  // Those that were there are not read again at each change.
+  const kept = step('<g>');
+  expect(checkSteps({ ...content, steps: [kept] }, [kept]).steps).toEqual([kept]);
 });
 
 describe('a conversa com a IA', () => {
@@ -111,7 +131,7 @@ describe('a conversa com a IA', () => {
     const creation = await creator.create('j', request, ai, [], null);
     expect(creation.drawings.map(({ name }) => name)).toEqual(['Um']);
     expect(seen).toEqual(['j Um']);
-    expect(library.creations()).toHaveLength(1);
+    expect(library.creations(9).total).toBe(1);
   });
 
   it('ignora variações a mais e diz por que nenhuma serviu', async () => {
@@ -120,7 +140,7 @@ describe('a conversa com a IA', () => {
     expect((await make(Array(4).fill(svg('<g/>')))).drawings).toHaveLength(2);
     await expect(make(['Não posso ajudar.'])).rejects.toThrow('sem nenhum desenho');
     await expect(make(['<svg viewBox="0 0 1 1"><g></svg>'])).rejects.toThrow('Aqui deveria fechar <g>');
-    expect(library.creations()).toHaveLength(1);
+    expect(library.creations(9).total).toBe(1);
   });
 
   it('para quando o usuário cancela', async () => {
@@ -130,7 +150,7 @@ describe('a conversa com a IA', () => {
     await expect(creator.create('j', request, ai, [], null)).rejects.toThrow('em andamento');
     creator.cancel('j');
     await expect(job).rejects.toThrow('Cancelado');
-    expect(library.creations()).toEqual([]);
+    expect(library.creations(9).total).toBe(0);
   });
 });
 

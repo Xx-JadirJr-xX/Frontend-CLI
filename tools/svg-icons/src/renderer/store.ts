@@ -4,8 +4,9 @@ import { errorText } from '@platform/renderer/ui/format';
 import { reportUnsaved } from '@platform/renderer/unsaved';
 import { addStep, MAX_NAME, type Ai, type CreateRequest, type Creation, type Drawing, type DrawingSummary, type Reference } from '@tool/shared/drawing';
 import type { SvgIconsEvent } from '@tool/shared/ipc';
-import { describeRemoved, readSvg, type SvgElement } from '@tool/shared/svg/read';
-import { writeSvg } from '@tool/shared/svg/write';
+import { describeRemoved, type SvgElement } from '@tool/shared/svg/read';
+import { toDrawing, writeSvg } from '@tool/shared/svg/write';
+import { MAX_LENGTH, SvgError } from '@tool/shared/svg/xml';
 import { changeRequest, setWish } from './draft';
 
 export type Screen = { name: 'create' } | { name: 'library' } | { name: 'environment' } | { name: 'drawing'; id: string };
@@ -22,6 +23,8 @@ interface State {
   from: 'create' | 'library';
   tab: EditorTab;
   creations: Creation[];
+  /** With those that are not on the screen. */
+  creationsTotal: number;
   /** The one being made, with what is already here. */
   working: { job: string; request: CreateRequest; drawings: DrawingSummary[] } | null;
   createError: string | null;
@@ -36,6 +39,7 @@ export const useApp = create<State>()(() => ({
   from: 'create',
   tab: 'adjust',
   creations: [],
+  creationsTotal: 0,
   working: null,
   createError: null,
   image: null,
@@ -52,12 +56,21 @@ export async function start(): Promise<void> {
     if (type !== 'variation') return;
     set(({ working }) => (working?.job === job ? { working: { ...working, drawings: [...working.drawings, drawing] } } : {}));
   });
-  set({ creations: await window.app.listCreations() });
+  await reloadCreations();
 }
 
 export const go = (screen: Screen) => set(({ from }) => ({ screen, from: screen.name === 'create' || screen.name === 'library' ? screen.name : from }));
 const libraryChanged = () => set(({ libraryVersion }) => ({ libraryVersion: libraryVersion + 1 }));
-const reloadCreations = async () => set({ creations: await window.app.listCreations() });
+const PAGE = 30;
+let creationsShown = PAGE;
+async function reloadCreations(): Promise<void> {
+  const { creations, total } = await window.app.listCreations(creationsShown);
+  set({ creations, creationsTotal: total });
+}
+export async function moreCreations(): Promise<void> {
+  creationsShown = Math.min(1000, creationsShown + PAGE);
+  await reloadCreations();
+}
 
 /* Creating */
 
@@ -161,6 +174,7 @@ let lasting: { id: string; key: string; until: number } | null = null;
 export function applyStep(id: string, svg: string, label: string, key?: string, code: string | null = null): void {
   const drawing = get().open[id];
   if (!drawing) return;
+  if (svg.length > MAX_LENGTH) return tell('Com essa mudança o desenho passaria de 1 MB, o limite daqui.', 'error');
   const now = Date.now();
   const merge = key !== undefined && lasting?.id === id && lasting.key === key && now < lasting.until;
   lasting = key === undefined ? null : { id, key, until: now + 1500 };
@@ -175,12 +189,24 @@ export function applyTree(id: string, root: SvgElement, label: string, key?: str
 export function typeCode(id: string, text: string): void {
   let svg: string;
   try {
-    svg = writeSvg(readSvg(text).root);
+    svg = toDrawing(text).svg;
   } catch {
     lasting = null;
     return change(id, { code: text }, true);
   }
   applyStep(id, svg, 'Código', 'code', text === svg ? null : text);
+}
+
+/** Why a text is not a drawing, or null when it is one. */
+export function problemOf(text: string | null): SvgError | null {
+  if (text === null) return null;
+  try {
+    toDrawing(text);
+    return null;
+  } catch (error) {
+    if (error instanceof SvgError) return error;
+    throw error;
+  }
 }
 
 /** Puts the drawing back in the editor, in place of what is there. */
@@ -189,6 +215,8 @@ export const dropCode = (id: string) => change(id, { code: null });
 export function move(id: string, by: -1 | 1): void {
   const drawing = get().open[id];
   if (!drawing || drawing.job || !drawing.steps[drawing.at + by]) return;
+  // What was written and has an error is in no step, so it would be lost.
+  if (problemOf(drawing.code)) return tell('O código tem um erro. Corrija ou descarte o que foi escrito antes de desfazer ou refazer.');
   lasting = null;
   change(id, { at: drawing.at + by, code: null });
 }

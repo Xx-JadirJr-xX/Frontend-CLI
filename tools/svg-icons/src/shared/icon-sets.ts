@@ -75,7 +75,8 @@ export function iconFiles(set: IconSetId, { name, background, transparent, scale
     { path: 'res/mipmap-anydpi-v26/ic_launcher.xml', kind: 'text', text: ADAPTIVE },
     { path: 'res/mipmap-anydpi-v26/ic_launcher_round.xml', kind: 'text', text: ADAPTIVE },
     { path: 'res/values/ic_launcher_background.xml', kind: 'text', text: `<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <color name="ic_launcher_background">${background.toUpperCase()}</color>\n</resources>\n` },
-    { path: 'play-store-512.png', kind: 'png', size: 512, look: look(ON_PLATE), opaque: true },
+    // Full, but with the channel of transparency: Google Play asks for 32 bits.
+    { path: 'play-store-512.png', kind: 'png', size: 512, look: look(ON_PLATE) },
     { path: 'LEIA-ME.txt', kind: 'text', text: 'Copie o conteúdo da pasta res para app/src/main/res, no projeto do Android Studio.\nO play-store-512.png é o ícone da página do aplicativo na Google Play.\n' },
   ];
 }

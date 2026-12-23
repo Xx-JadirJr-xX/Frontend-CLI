@@ -24,6 +24,9 @@ export const PROPERTIES = words(`
   stroke-miterlimit stroke-opacity stroke-width text-anchor text-decoration text-rendering transform-origin
   unicode-bidi vector-effect visibility word-spacing writing-mode`);
 
+/** The place and size of a shape, which CSS can also set. */
+export const GEOMETRY = words('x y cx cy r rx ry width height');
+
 /** Only work in CSS, so they stay in `style`. */
 export const STYLE_ONLY = words('mix-blend-mode isolation');
 

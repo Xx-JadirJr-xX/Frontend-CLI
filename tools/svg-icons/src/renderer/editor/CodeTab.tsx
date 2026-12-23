@@ -6,8 +6,7 @@ import { useEffect, useMemo, useRef } from 'react';
 import { highlighter, languageOfFile } from '@platform/renderer/code/highlight';
 import { CopyButton } from '@platform/renderer/ui/CopyButton';
 import { describeRemoved, readSvg } from '@tool/shared/svg/read';
-import { SvgError } from '@tool/shared/svg/xml';
-import { dropCode, typeCode, type OpenDrawing } from '../store';
+import { dropCode, problemOf, typeCode, type OpenDrawing } from '../store';
 
 /** Marks what did not come from the keyboard, so it is not taken for something the user typed. */
 const fromOutside = Annotation.define<boolean>();
@@ -44,14 +43,8 @@ export function CodeTab({ drawing: { id, code, job }, svg }: { drawing: OpenDraw
   const locked = useRef(new Compartment());
   const text = code ?? svg;
   const first = useRef(text);
-  const { problem, removed } = useMemo(() => {
-    try {
-      return { problem: null, removed: describeRemoved(readSvg(text).removed) };
-    } catch (error) {
-      if (error instanceof SvgError) return { problem: error, removed: null };
-      throw error;
-    }
-  }, [text]);
+  const problem = useMemo(() => problemOf(text), [text]);
+  const removed = useMemo(() => (problem ? null : describeRemoved(readSvg(text).removed)), [text, problem]);
 
   useEffect(() => {
     const language = new Compartment();

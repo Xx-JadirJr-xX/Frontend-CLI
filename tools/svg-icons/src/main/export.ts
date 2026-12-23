@@ -5,7 +5,7 @@ import { ICON_SETS, iconFiles, type IconOptions, type IconSetId } from '@tool/sh
 import { composeIcon, fit, type IconLook } from '@tool/shared/svg/compose';
 import { componentName, toReact } from '@tool/shared/svg/react';
 import { readSvg, type SvgElement } from '@tool/shared/svg/read';
-import { writeSvg } from '@tool/shared/svg/write';
+import { toDrawing, writeSvg } from '@tool/shared/svg/write';
 import { encodeIco } from './draw/ico';
 import { encodePng } from './draw/png';
 import type { Draw } from './draw/window';
@@ -74,5 +74,5 @@ export async function writeIcons(parent: string, name: string, root: SvgElement,
   return folder;
 }
 
-export const svgOf = (svg: string) => writeSvg(readSvg(svg).root);
+export const svgOf = (svg: string) => toDrawing(svg).svg;
 export const reactOf = (svg: string, file: ReactFile) => toReact(readSvg(svg).root, file);

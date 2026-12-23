@@ -89,7 +89,7 @@ try {
     'Web/icon-512.png': '512x512 transparente',
     'Web/icon-maskable-512.png': '512x512',
     'iOS/AppIcon.appiconset/AppIcon-1024.png': '1024x1024',
-    'Android/play-store-512.png': '512x512',
+    'Android/play-store-512.png': '512x512 transparente',
     ...Object.fromEntries(
       Object.entries({ mdpi: 1, hdpi: 1.5, xhdpi: 2, xxhdpi: 3, xxxhdpi: 4 }).flatMap(([density, factor]) => [
         [`Android/res/mipmap-${density}/ic_launcher.png`, `${48 * factor}x${48 * factor} transparente`],

@@ -12,7 +12,7 @@ import { Creator } from './create';
 import { withDrawing } from './draw/window';
 import { fileName, pngOf, reactFileName, reactOf, svgOf, writeIcons } from './export';
 import { importSvg } from './import';
-import { Library } from './library';
+import { checkSteps, Library } from './library';
 import * as valid from './validation';
 
 /** Builds the services behind the tool. Everything the page sends has to be validated here. */
@@ -52,7 +52,7 @@ export function startSvgIcons({ data, window, providers, broadcast, register }: 
       return { id, name: known, preview: await references.preview(id) };
     },
 
-    listCreations: async () => library.creations(),
+    listCreations: async (limit) => library.creations(valid.limit.parse(limit)),
     removeCreation: async (id) => library.removeCreation(valid.id.parse(id)),
 
     async importDrawing(name, value) {
@@ -66,7 +66,10 @@ export function startSvgIcons({ data, window, providers, broadcast, register }: 
       library.keep(id);
       return library.get(id);
     },
-    saveDrawing: async (id, content) => library.save(valid.id.parse(id), valid.content.parse(content)),
+    async saveDrawing(value, content) {
+      const id = valid.id.parse(value);
+      library.save(id, checkSteps(valid.content.parse(content), library.get(id).steps));
+    },
     async duplicateDrawing(value) {
       const { name, steps, at, prompt } = library.get(valid.id.parse(value));
       const { id } = library.add({ name: `${name.slice(0, 72)} (cópia)`, svg: steps[at]!.svg, prompt, kept: true, label: 'Cópia' });

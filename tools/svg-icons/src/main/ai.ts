@@ -1,7 +1,7 @@
 import type { CreateRequest, DrawingStyle } from '@tool/shared/drawing';
 import { takeTitle } from '@tool/shared/svg/compose';
 import { readSvg } from '@tool/shared/svg/read';
-import { writeSvg } from '@tool/shared/svg/write';
+import { writeDrawing } from '@tool/shared/svg/write';
 
 /** A line that is neither thin nor heavy on each grid. */
 const lineWidth = (grid: number) => (grid <= 20 ? 1.5 : Math.round((grid / 12) * 2) / 2);
@@ -86,5 +86,5 @@ export function drawingsIn(answer: string): string[] {
 export function readAnswer(svg: string): { title: string | null; svg: string } {
   const { title, root } = takeTitle(readSvg(svg).root);
   if (!root.children.length) throw new Error('O desenho veio vazio.');
-  return { title, svg: writeSvg(root) };
+  return { title, svg: writeDrawing(root) };
 }

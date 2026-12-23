@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { addStep, MAX_STEPS, MAX_STEPS_LENGTH, type Step } from '@tool/shared/drawing';
 import { INK, paletteOf, replaceColor, toHex, UNSAID, usesInk } from '@tool/shared/svg/colors';
-import { composeIcon, fit, sized, takeTitle } from '@tool/shared/svg/compose';
+import { composeIcon, fit, fitInside, sized, takeTitle } from '@tool/shared/svg/compose';
 import { readSvg, type SvgElement } from '@tool/shared/svg/read';
 import { setEnds, setStrokeWidth, strokeOf } from '@tool/shared/svg/stroke';
 import { writeSvg } from '@tool/shared/svg/write';
@@ -91,6 +91,9 @@ describe('compor', () => {
   it('dá tamanho, proporção, fundo e margem', () => {
     expect(sized(root, 48, 48, '#ff0000')).toContain('width="48" fill="currentColor" height="48" color="#ff0000"');
     expect(fit(readSvg('<svg viewBox="0 0 200 50"/>').root, 100)).toEqual({ width: 100, height: 25 });
+    const tall = readSvg('<svg viewBox="0 0 1 100"/>').root;
+    expect(fitInside(tall, 16)).toEqual({ width: 1, height: 16 });
+    expect(fitInside(readSvg('<svg viewBox="0 0 200 50"/>').root, 64)).toEqual({ width: 64, height: 16 });
     const icon = composeIcon(root, 64, { background: '#112233', scale: 0.5, corner: 0.2, ink: '#ffffff' });
     expect(icon).toContain('viewBox="0 0 1000 1000" width="64" height="64"');
     expect(icon).toContain('<rect width="1000" height="1000" rx="200" fill="#112233"/>');

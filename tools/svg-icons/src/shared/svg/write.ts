@@ -1,5 +1,5 @@
-import { SVG_NAMESPACE, TEXTUAL, type SvgElement } from './read';
-import { FORBIDDEN } from './xml';
+import { readSvg, SVG_NAMESPACE, TEXTUAL, type SafeSvg, type SvgElement } from './read';
+import { FORBIDDEN, MAX_LENGTH, SvgError } from './xml';
 
 const clean = (text: string) => text.replace(FORBIDDEN, '').toWellFormed();
 const escapeText = (text: string) => clean(text).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
@@ -24,4 +24,20 @@ export function writeSvg(root: SvgElement): string {
   };
   const { viewBox, ...rest } = root.attributes;
   return `${write({ ...root, attributes: { xmlns: SVG_NAMESPACE, viewBox: viewBox!, ...rest } }, '', false)}\n`;
+}
+
+/**
+ * The same, for a drawing that will be read again. Written out it can be longer than it came, with its
+ * indentation and styles, and past the limit it could not be opened anymore.
+ */
+export function writeDrawing(root: SvgElement): string {
+  const svg = writeSvg(root);
+  if (svg.length > MAX_LENGTH) throw new SvgError('O desenho passa de 1 MB depois de formatado, o limite daqui.');
+  return svg;
+}
+
+/** From any text to a drawing that can be kept. Throws `SvgError`. */
+export function toDrawing(text: string): SafeSvg & { svg: string } {
+  const { root, removed } = readSvg(text);
+  return { root, removed, svg: writeDrawing(root) };
 }

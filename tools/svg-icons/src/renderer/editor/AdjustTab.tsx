@@ -107,6 +107,7 @@ function Colors({ id, svg, root, disabled }: { id: string; svg: string; root: Sv
     const { base, key } = editing?.index === index ? editing : { base: root, key: rows[index]!.key };
     const result = writeSvg(replaceColor(base, key, next));
     const now = { ...rows[index]!, key: next + (key.length === 9 && key.startsWith('#') ? key.slice(7) : ''), hex: next };
+    // The same as what goes in the drawing, so the list knows it is still about it.
     setLast({ svg: result, base, key, index, rows: rows.map((row, at) => (at === index ? now : row)) });
     applyStep(id, result, 'Cor', `color-${index}`);
   };

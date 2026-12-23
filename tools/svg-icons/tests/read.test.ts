@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { describeRemoved, readSvg } from '@tool/shared/svg/read';
-import { writeSvg } from '@tool/shared/svg/write';
+import { toDrawing, writeSvg } from '@tool/shared/svg/write';
 import { SvgError } from '@tool/shared/svg/xml';
 
 const svg = (inside: string, attributes = '') => `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 24 24" ${attributes}>${inside}</svg>`;
@@ -106,6 +106,15 @@ describe('o que travaria a página', () => {
   });
 });
 
+it('recusa o que passaria do limite depois de formatado, e não abriria mais', () => {
+  // Each one takes 200 letters from one rule.
+  const many = svg(`<style>g{font-family:${'a'.repeat(200)}}</style>${'<g/>'.repeat(9000)}`);
+  expect(many.length).toBeLessThan(1_000_000);
+  expect(() => toDrawing(many)).toThrow('depois de formatado');
+  const { svg: small } = toDrawing(svg('<g><g><path d="M0  0"/></g></g>'));
+  expect(toDrawing(small).svg).toBe(small);
+});
+
 describe('o que continua como era', () => {
   it('formas, gradientes, máscaras, filtros e partes repetidas', () => {
     const inside = `<defs>
@@ -161,6 +170,12 @@ describe('o que continua como era', () => {
   it('transform em CSS, quando dá para dizer o mesmo no atributo', () => {
     expect(body('<g style="transform:translate(10px, 5px) rotate(45deg);mix-blend-mode:multiply"/>')).toBe('<g transform="translate(10, 5) rotate(45)" style="mix-blend-mode:multiply"/>');
     expect(clean('<g style="transform:translate(50%)"/>').removed).toEqual({ rule: 1 });
+  });
+
+  it('tamanho e lugar ditos em CSS', () => {
+    expect(body('<style>.a{width:12px;height:50%;rx:2} #c{r:3;cx:1.5px}</style><rect class="a" width="1"/><circle id="c"/>')).toBe('<rect width="12" height="50%" rx="2"/>\n  <circle id="c" r="3" cx="1.5"/>');
+    expect(clean('<path style="d:path(\'M0 0\');width:calc(1px + 2px)"/>').removed).toEqual({ rule: 2 });
+    expect(clean('<path style="animation:gira 2s"/>').removed).toEqual({ animation: 1 });
   });
 
   it('cria o viewBox a partir do tamanho', () => {

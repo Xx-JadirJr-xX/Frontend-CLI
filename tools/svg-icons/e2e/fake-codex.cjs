@@ -7,6 +7,7 @@ const send = (message) => process.stdout.write(`${JSON.stringify(message)}\n`);
 const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const stops = new Map();
 let turns = 0;
+let thread;
 
 const drawing = (title, inside) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">\n<title>${title}</title>\n${inside}\n</svg>`;
 
@@ -14,7 +15,7 @@ async function turn(threadId, turnId, input) {
   const event = (method, params) => send({ method, params: { threadId, turnId, ...params } });
   const prompt = input.find(({ type }) => type === 'text').text;
   // For the test to see what was asked.
-  fs.appendFileSync(require('node:path').join(process.env.USERPROFILE, 'prompts.jsonl'), `${JSON.stringify({ prompt, images: input.filter(({ type }) => type === 'localImage').length })}\n`);
+  fs.appendFileSync(require('node:path').join(process.env.USERPROFILE, 'prompts.jsonl'), `${JSON.stringify({ prompt, images: input.filter(({ type }) => type === 'localImage').length, environments: thread.environments })}\n`);
   let stopped = false;
   const stop = new Promise((resolve) => stops.set(turnId, () => ((stopped = true), resolve())));
   event('turn/started', { turn: { id: turnId } });
@@ -44,7 +45,7 @@ async function turn(threadId, turnId, input) {
 const methods = {
   initialize: () => ({}),
   'model/list': () => ({ data: [{ id: 'modelo-a', displayName: 'Modelo A', description: '', hidden: false, isDefault: true, supportedReasoningEfforts: [{ reasoningEffort: 'low' }, { reasoningEffort: 'high' }] }] }),
-  'thread/start': () => ({ thread: { id: `thread-${turns}` }, model: 'modelo-a' }),
+  'thread/start': (params) => ((thread = params), { thread: { id: `thread-${turns}` }, model: 'modelo-a' }),
   'thread/unsubscribe': () => ({}),
   'config/read': () => ({ config: { model: null } }),
   'turn/start': ({ threadId, input }) => {

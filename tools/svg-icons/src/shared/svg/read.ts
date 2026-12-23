@@ -1,4 +1,4 @@
-import { ATTRIBUTES, ELEMENTS, FUNCTIONS, LINKED, PROPERTIES, STYLE_ONLY, WRAPPERS } from './allowed';
+import { ATTRIBUTES, ELEMENTS, FUNCTIONS, GEOMETRY, LINKED, PROPERTIES, STYLE_ONLY, WRAPPERS } from './allowed';
 import { matches, parseDeclarations, parseStyleSheet, type Rule } from './css';
 import { SvgError, parseXml, type RawElement } from './xml';
 
@@ -28,6 +28,8 @@ const ANIMATION = /^(?:animate|animateMotion|animateTransform|animateColor|set|m
 const PICTURE = /^data:image\/(?:png|jpe?g|gif|webp);base64,[a-z0-9+/=\s]+$/i;
 const LOCAL = /^#[^\s"'()<>\\]+$/;
 const LOCAL_URL = /url\(\s*(["']?)(#[^\s"'()<>\\]+)\1\s*\)/gi;
+
+const LENGTH = /^[-+]?(?:\d*\.)?\d+(?:e[-+]?\d+)?(?:px|pt|pc|mm|cm|in|em|ex|rem|%)?$/i;
 
 /** What repeating every `<use>` may add up to. A few lines of them can make millions. */
 const MAX_DRAWN = 50_000;
@@ -134,7 +136,15 @@ function applyStyles(attributes: Record<string, string>, name: string, given: Ma
       if (!attributes.transform) delete attributes.transform;
       continue;
     }
-    if (property === 'font') drop('rule');
+    if (GEOMETRY.has(property)) {
+      // An attribute takes a length. It cannot be calculated or left to the browser.
+      if (LENGTH.test(value)) attributes[property] = value.replace(/px$/, '');
+      else drop('rule');
+      continue;
+    }
+    // Would change what is seen, and has no attribute that says the same.
+    if (property === 'font' || property === 'd') drop('rule');
+    if (/^animation(?:-name)?$/.test(property) && value !== 'none') drop('animation');
     if (!names.every((item) => PROPERTIES.has(item) || STYLE_ONLY.has(item))) continue;
     const safe = safeValue(value);
     if (safe === null) drop(reasonOf(value));

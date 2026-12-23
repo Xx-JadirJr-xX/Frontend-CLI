@@ -15,6 +15,13 @@ export function fit(root: SvgElement, width: number): { width: number; height: n
   return { width, height: Math.max(1, Math.round((width * box.height) / box.width)) };
 }
 
+/** The largest size with the proportions of the drawing that fits in a square. */
+export function fitInside(root: SvgElement, side: number): { width: number; height: number } {
+  const box = sizeOf(root);
+  const scale = side / Math.max(box.width, box.height);
+  return { width: Math.max(1, Math.round(box.width * scale)), height: Math.max(1, Math.round(box.height * scale)) };
+}
+
 export interface IconLook {
   /** `#rrggbb`, or null to let what is behind be seen. */
   background: string | null;

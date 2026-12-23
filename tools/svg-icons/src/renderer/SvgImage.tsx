@@ -1,6 +1,6 @@
 import { memo, useMemo } from 'react';
-import { fit, imageOf, sized } from '@tool/shared/svg/compose';
-import { readSvg, sizeOf } from '@tool/shared/svg/read';
+import { fitInside, imageOf, sized } from '@tool/shared/svg/compose';
+import { readSvg } from '@tool/shared/svg/read';
 
 interface Props {
   svg: string;
@@ -16,8 +16,7 @@ export const SvgImage = memo(function SvgImage({ svg, size, ink = '#1c2029', lab
   const image = useMemo(() => {
     try {
       const { root } = readSvg(svg);
-      const box = sizeOf(root);
-      const { width, height } = fit(root, box.width >= box.height ? size : Math.max(1, Math.round((size * box.width) / box.height)));
+      const { width, height } = fitInside(root, size);
       return { width, height, address: imageOf(sized(root, width, height, ink)) };
     } catch {
       return null;

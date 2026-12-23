@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
+import { toDrawing } from '@tool/shared/svg/write';
 import type { CreateRequest, Creation, Drawing, DrawingContent, DrawingSummary, Step } from '@tool/shared/drawing';
 
 /** Each entry upgrades the schema by one version. Never edit one that has shipped. */
@@ -40,6 +41,12 @@ type Row = Record<string, unknown>;
 
 const summaryOf = (row: Row): DrawingSummary => ({ id: String(row.id), name: String(row.name), svg: String(row.svg), kept: row.kept === 1, updatedAt: Number(row.updated_at) });
 
+/** Every step has to be a drawing, or going back to it would fail. Those already kept were checked when they came. */
+export function checkSteps(content: DrawingContent, kept: Step[]): DrawingContent {
+  const known = new Set(kept.map(({ svg }) => svg));
+  return { ...content, steps: content.steps.map((step) => (known.has(step.svg) ? step : { ...step, svg: toDrawing(step.svg).svg })) };
+}
+
 /** Everything that was drawn, with the steps to undo it. */
 export class Library {
   private readonly db: DatabaseSync;
@@ -64,12 +71,14 @@ export class Library {
     return creation;
   }
 
-  creations(limit = 50): Creation[] {
+  creations(limit: number): { creations: Creation[]; total: number } {
     const drawings = this.db.prepare('SELECT id, name, svg, kept, updated_at FROM drawings WHERE creation = ? ORDER BY created_at');
-    return this.db
+    const { total } = this.db.prepare('SELECT COUNT(*) AS total FROM creations').get() as { total: number };
+    const creations = this.db
       .prepare('SELECT * FROM creations ORDER BY created_at DESC LIMIT ?')
       .all(limit)
       .map((row) => ({ id: String(row.id), request: JSON.parse(String(row.request)) as CreateRequest, createdAt: Number(row.created_at), drawings: drawings.all(String(row.id)).map(summaryOf) }));
+    return { creations, total };
   }
 
   /** What is in the library stays there. */

@@ -36,7 +36,7 @@ export class Creator {
     const controller = new AbortController();
     this.jobs.set(job, controller);
     try {
-      const { text } = await ask(this.services.providers[provider], { ...question, cwd: this.services.cwd, settings: { model, effort }, signal: controller.signal });
+      const { text } = await ask(this.services.providers[provider], { ...question, cwd: this.services.cwd, tools: false, settings: { model, effort }, signal: controller.signal });
       return text;
     } finally {
       this.jobs.delete(job);

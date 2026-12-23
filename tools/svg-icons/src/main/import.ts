@@ -1,7 +1,7 @@
 import { gunzipSync } from 'node:zlib';
 import { describeRemoved, readSvg, type SafeSvg } from '@tool/shared/svg/read';
 import { takeTitle } from '@tool/shared/svg/compose';
-import { writeSvg } from '@tool/shared/svg/write';
+import { writeDrawing } from '@tool/shared/svg/write';
 import { MAX_LENGTH } from '@tool/shared/svg/xml';
 
 /** The text of a file, in the alphabet it says it uses. `.svgz` is the same thing compressed. */
@@ -29,5 +29,5 @@ export function importSvg(name: string, data: Uint8Array): { name: string; svg: 
   const { title, root: drawing } = takeTitle(root);
   if (!drawing.children.length) throw new Error(describeRemoved(removed) ? 'Não sobrou nada para mostrar depois de tirar o que não é permitido.' : 'O desenho está vazio.');
   const file = name.replace(/\.svgz?$/i, '').trim();
-  return { name: (file || title || 'Desenho importado').slice(0, 80).trim(), svg: writeSvg(drawing), removed };
+  return { name: (file || title || 'Desenho importado').slice(0, 80).trim(), svg: writeDrawing(drawing), removed };
 }

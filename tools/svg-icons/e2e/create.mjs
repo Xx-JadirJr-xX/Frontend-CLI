@@ -32,6 +32,8 @@ try {
   const creation = page.getByRole('region', { name: 'Uma casa', exact: true });
   await creation.getByRole('button', { name: 'Casa com porta' }).waitFor();
   assert.equal(prompts()[0].images, 1);
+  // The AI has only what is in the question.
+  assert.deepEqual(prompts()[0].environments, []);
   assert.match(prompts()[0].prompt, /Desenhe em SVG: Uma casa[\s\S]*Faça 2 variações/);
   console.log('ok cria variações, com imagem de referência, e mostra cada uma quando fica pronta');
 

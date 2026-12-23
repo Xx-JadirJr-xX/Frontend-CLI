@@ -121,7 +121,10 @@ describe('conjuntos', () => {
   it('só têm transparência onde o sistema aceita, e cabem no que ele não corta', () => {
     const files = (['web', 'android', 'ios'] as const).flatMap((set) => iconFiles(set, options));
     const picture = (path: string) => files.find((file) => file.path.endsWith(path)) as Extract<(typeof files)[number], { kind: 'png' }>;
-    for (const path of ['apple-touch-icon.png', 'icon-maskable-512.png', 'AppIcon-1024.png', 'play-store-512.png']) expect(picture(path)).toMatchObject({ opaque: true, look: { background: '#123456', corner: 0 } });
+    for (const path of ['apple-touch-icon.png', 'icon-maskable-512.png', 'AppIcon-1024.png']) expect(picture(path)).toMatchObject({ opaque: true, look: { background: '#123456', corner: 0 } });
+    // Google Play asks for 32 bits, with nothing transparent.
+    expect(picture('play-store-512.png')).toMatchObject({ look: { background: '#123456', corner: 0 } });
+    expect(picture('play-store-512.png').opaque).toBeUndefined();
     expect(picture('icon-192.png').look.background).toBeNull();
     expect(picture('mdpi/ic_launcher_foreground.png').look.background).toBeNull();
     // The corners of the drawing are inside the circle that is never cut.

@@ -5,7 +5,7 @@ import { Menu } from '@platform/renderer/ui/Menu';
 import { MAX_NAME } from '@tool/shared/drawing';
 import { readSvg, sizeOf } from '@tool/shared/svg/read';
 import { RemoveDialog } from '../Library';
-import { createLike, duplicateDrawing, go, move, rename, useApp, type EditorTab, type OpenDrawing } from '../store';
+import { createLike, duplicateDrawing, go, move, problemOf, rename, useApp, type EditorTab, type OpenDrawing } from '../store';
 import { SvgImage } from '../SvgImage';
 import { AdjustTab } from './AdjustTab';
 import { CodeTab } from './CodeTab';
@@ -22,15 +22,7 @@ export function DrawingScreen({ drawing }: { drawing: OpenDrawing }) {
   const svg = steps[at]!.svg;
   const root = useMemo(() => readSvg(svg).root, [svg]);
   /** Why what is in the editor is not a drawing, if it is not. */
-  const problem = useMemo(() => {
-    if (drawing.code === null) return null;
-    try {
-      readSvg(drawing.code);
-      return null;
-    } catch (error) {
-      return error as Error;
-    }
-  }, [drawing.code]);
+  const problem = useMemo(() => problemOf(drawing.code), [drawing.code]);
   const [removing, setRemoving] = useState(false);
 
   useEffect(() => {
@@ -54,10 +46,10 @@ export function DrawingScreen({ drawing }: { drawing: OpenDrawing }) {
           <ArrowLeft size={17} />
         </button>
         <input className="drawing-name" aria-label="Nome do desenho" maxLength={MAX_NAME} value={name} onChange={(event) => rename(id, event.target.value)} />
-        <button className="icon-button" aria-label="Desfazer" title={at ? `Desfazer: ${steps[at]!.label} (Ctrl+Z)` : 'Nada para desfazer'} disabled={!at || Boolean(job)} onClick={() => move(id, -1)}>
+        <button className="icon-button" aria-label="Desfazer" title={at ? `Desfazer: ${steps[at]!.label} (Ctrl+Z)` : 'Nada para desfazer'} disabled={!at || Boolean(job) || problem !== null} onClick={() => move(id, -1)}>
           <Undo2 size={17} />
         </button>
-        <button className="icon-button" aria-label="Refazer" title={steps[at + 1] ? `Refazer: ${steps[at + 1]!.label} (Ctrl+Shift+Z)` : 'Nada para refazer'} disabled={!steps[at + 1] || Boolean(job)} onClick={() => move(id, 1)}>
+        <button className="icon-button" aria-label="Refazer" title={steps[at + 1] ? `Refazer: ${steps[at + 1]!.label} (Ctrl+Shift+Z)` : 'Nada para refazer'} disabled={!steps[at + 1] || Boolean(job) || problem !== null} onClick={() => move(id, 1)}>
           <Redo2 size={17} />
         </button>
         <Menu

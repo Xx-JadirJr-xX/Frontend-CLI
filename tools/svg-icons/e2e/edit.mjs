@@ -37,6 +37,10 @@ try {
   assert.match(await code().innerText(), /<rect width="12" height="24" fill="#ff0000"\/>/);
 
   // An error shows where it is, and the last good drawing stays.
+  await page.keyboard.press('Control+1');
+  await page.getByLabel('Pontas').selectOption('round');
+  assert.ok(await page.getByRole('button', { name: 'Desfazer' }).isEnabled());
+  await page.keyboard.press('Control+2');
   await code().click();
   await page.keyboard.press('Control+End');
   await page.keyboard.type('<g>');
@@ -45,6 +49,16 @@ try {
   await page.keyboard.press('Control+1');
   assert.ok(await page.getByLabel('Trocar #ff0000').isDisabled());
   await page.screenshot({ path: join(shots, 'svg-icons-error.png') });
+  await page.keyboard.press('Control+2');
+  assert.match(await code().innerText(), /<g>/);
+  // Nor is it lost by going back in the drawing, by the button or by the keys.
+  await page.keyboard.press('Control+1');
+  await page.getByLabel('Pontas').waitFor();
+  assert.ok(await page.getByRole('button', { name: 'Desfazer' }).isDisabled());
+  await page.locator('.canvas').click();
+  await page.keyboard.press('Control+Shift+P');
+  await page.getByRole('combobox', { name: 'Comandos' }).fill('Desfazer no desenho');
+  await page.keyboard.press('Enter');
   await page.keyboard.press('Control+2');
   assert.match(await code().innerText(), /<g>/);
   await page.getByRole('button', { name: 'Voltar ao último válido' }).click();
