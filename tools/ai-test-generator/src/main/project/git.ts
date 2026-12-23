@@ -30,8 +30,15 @@ function git(cwd: string, args: string[], input?: string): Promise<string> {
 
 const listed = (output: string) => output.split('\0').filter(Boolean);
 
+/** Fails when Git is missing or refuses the folder, which the user should know. */
 export async function isRepository(cwd: string): Promise<boolean> {
-  return git(cwd, ['rev-parse', '--is-inside-work-tree']).then((answer) => answer.trim() === 'true', () => false);
+  return git(cwd, ['rev-parse', '--is-inside-work-tree']).then(
+    (answer) => answer.trim() === 'true',
+    (error: Error) => {
+      if (/not a git repository/i.test(error.message)) return false;
+      throw error;
+    },
+  );
 }
 
 /** The files of the folder, without what Git ignores and what is no longer on the disk. */

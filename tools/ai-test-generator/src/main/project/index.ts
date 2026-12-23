@@ -16,7 +16,9 @@ const lists = new Map<string, { at: number; files: Promise<string[]> }>();
 export function projectFiles(cwd: string): Promise<string[]> {
   const known = lists.get(cwd);
   if (known && Date.now() - known.at < FRESH_FOR) return known.files;
+  // Without Git the files are still there.
   const files = isRepository(cwd)
+    .catch(() => false)
     .then((yes) => (yes ? listFiles(cwd) : walk(cwd)))
     .then((all) => all.filter((path) => !isSecretFile(path)));
   lists.set(cwd, { at: Date.now(), files });
