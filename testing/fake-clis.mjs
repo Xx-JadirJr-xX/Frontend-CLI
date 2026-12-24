@@ -1,7 +1,9 @@
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { chmodSync, mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { delimiter, dirname, join } from 'node:path';
+
+const isWindows = process.platform === 'win32';
 
 const ENTRY = {
   claude: ['@anthropic-ai', 'claude-code', 'cli.js'],
@@ -16,18 +18,22 @@ export function fakeProfile(scripts, settings = { welcomed: true }) {
     const entry = join(npm, 'node_modules', ...ENTRY[id]);
     mkdirSync(dirname(entry), { recursive: true });
     writeFileSync(entry, code);
-    writeFileSync(join(npm, `${id}.cmd`), '');
+    if (isWindows) writeFileSync(join(npm, `${id}.cmd`), '');
+    else {
+      writeFileSync(join(npm, id), `#!/bin/sh\nexec node '${entry}' "$@"\n`);
+      chmodSync(join(npm, id), 0o755);
+    }
   }
   mkdirSync(join(home, 'data'));
   writeFileSync(join(home, 'data', 'settings.json'), // Tests never take a key from the rest of the computer.
   JSON.stringify({ globalShortcut: null, ...settings }));
-  const system = join(process.env.SystemRoot ?? 'C:\\Windows', 'System32');
+  const system = isWindows ? [join(process.env.SystemRoot ?? 'C:\\Windows', 'System32')] : ['/usr/bin', '/bin'];
   return {
     /** What is common to every tool. */
     root: join(home, 'data'),
     /** Only of one tool. */
     dataOf: (id) => join(home, 'data', 'data', id),
-    env: { PATH: [npm, dirname(process.execPath), system].join(';'), USERPROFILE: home, APPDATA: home },
+    env: { PATH: [npm, dirname(process.execPath), ...system].join(delimiter), USERPROFILE: home, APPDATA: home, HOME: home },
   };
 }
 
@@ -40,8 +46,10 @@ export const statusCli = ({ version, stdout = '', stderr = '', code = 0 }) => `
     process.exitCode = ${code};
   }`;
 
-/** Where the user's Git is. Inside Git Bash an internal copy comes first, which lacks its helpers. */
-export function gitFolder() {
+/** Puts the user's Git in a profile. Inside Git Bash an internal copy comes first, which lacks its helpers. */
+export function addGit(profile) {
+  // On Linux it is where everything else is.
+  if (!isWindows) return;
   const found = execFileSync('where', ['git']).toString().split(/\r?\n/).filter(Boolean);
-  return dirname(found.find((path) => /\\cmd\\git\.exe$/i.test(path)) ?? found[0]);
+  profile.env.PATH += delimiter + dirname(found.find((path) => /\\cmd\\git\.exe$/i.test(path)) ?? found[0]);
 }

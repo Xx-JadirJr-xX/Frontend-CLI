@@ -8,14 +8,20 @@
   "scripts": {
     "postinstall": "node scripts/ffmpeg.mjs"
   },
-  "external": [
-    "@koromix/koffi-win32-x64"
-  ],
   "files": [
-    "ffmpeg",
     "licencas"
   ],
-  "dependencies": {
+  "only": {
+    "win32": {
+      "external": [
+        "@koromix/koffi-win32-x64"
+      ],
+      "files": [
+        "ffmpeg"
+      ]
+    }
+  },
+  "optionalDependencies": {
     "@koromix/koffi-win32-x64": "3.5.1"
   }
 }

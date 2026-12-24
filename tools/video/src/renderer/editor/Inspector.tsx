@@ -46,7 +46,7 @@ function ClipPanel({ clip }: { clip: Clip }) {
   return (
     <>
       <h2>Trecho</h2>
-      <p className="muted clip-file" title={media && `${media.folder}\\${media.name}`}>
+      <p className="muted clip-file" title={media && `${media.folder}${media.folder.includes('\\') ? '\\' : '/'}${media.name}`}>
         {media?.name}
       </p>
       <div className="fields pair">

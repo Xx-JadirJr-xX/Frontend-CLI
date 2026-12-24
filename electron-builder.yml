@@ -15,6 +15,24 @@ win:
       arch: x64
     - target: portable
       arch: x64
+linux:
+  icon: build/icon.png
+  executableName: dev-workstation
+  category: Development
+  synopsis: Várias ferramentas de desenvolvimento em um programa
+  maintainer: Dev Workstation <73116437+Xx-JadirJr-xX@users.noreply.github.com>
+  # Only the package of Ubuntu. It is what installs the profile that lets Chromium isolate the pages:
+  # since Ubuntu 24.04 a program that is only copied, like an AppImage, has to run without that protection.
+  target:
+    - target: deb
+      arch: x64
+deb:
+  # `apt` installs these along. What the tools use and the system already keeps up to date.
+  recommends:
+    - ffmpeg
+    - git
+    - libayatana-appindicator3-1
+  artifactName: Dev-Workstation-${version}-ubuntu.${ext}
 nsis:
   # Installs for the current user, without administrator rights.
   oneClick: false

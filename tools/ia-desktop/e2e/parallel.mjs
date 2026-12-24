@@ -4,7 +4,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { fakeProfile, gitFolder } from '../../../testing/fake-clis.mjs';
+import { addGit, fakeProfile } from '../../../testing/fake-clis.mjs';
 import { clickUnder, launchApp, shots } from '../../../testing/launch.mjs';
 
 const project = mkdtempSync(join(tmpdir(), 'loja-'));
@@ -18,7 +18,7 @@ git('commit', '-qm', 'início');
 
 const script = (name) => readFileSync(new URL(name, import.meta.url), 'utf8');
 const profile = fakeProfile({ claude: script('../../../testing/fake-claude.cjs'), codex: script('../../../testing/fake-codex.cjs') });
-profile.env.PATH += `;${gitFolder()}`;
+addGit(profile);
 const { app, page, errors, close } = await launchApp('ia-desktop', profile);
 page.setDefaultTimeout(60_000);
 

@@ -1,6 +1,7 @@
 import { existsSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
 import { app } from 'electron';
+import { launcherOf } from '@platform/main/app/agent-launcher';
 import { CATALOG_SWITCH } from '@platform/main/app/places';
 import { openTool } from '@platform/main/app/programs';
 import type { AppHost, RunningApp } from '@platform/main/app/run';
@@ -11,7 +12,7 @@ import { TOOL_IDS, type ToolId } from '@platform/shared/tools';
 import { z } from 'zod';
 import { WORKSTATION_CHANNELS, type ToolList, type ToolState, type WorkstationApi, type WorkstationEvent } from '@tool/shared/ipc';
 import { linkState, setLink } from './agent/clis';
-import { launcherOf, writeLauncher } from './agent/launcher';
+import { writeLauncher } from './agent/launcher';
 import { catalogAddress, CatalogClient } from './catalog';
 import { Installer } from './installer';
 import { isPortable, Runtime } from './runtime';

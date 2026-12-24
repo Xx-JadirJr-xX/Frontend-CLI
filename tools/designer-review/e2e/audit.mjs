@@ -84,7 +84,7 @@ try {
   await page.getByRole('button', { name: 'Revisar tudo' }).and(page.locator(':enabled')).click();
   await page.getByText(/Abra a Dev Workstation 0\.4\.0/).waitFor();
   mkdirSync(join(profile.root, 'agent'));
-  writeFileSync(join(profile.root, 'agent', 'link.cmd'), '');
+  for (const name of ['link.cmd', 'link']) writeFileSync(join(profile.root, 'agent', name), '');
   await page.getByRole('button', { name: 'Revisar tudo' }).click();
   await page.locator('.chat-lines strong', { hasText: 'lista' }).waitFor();
   // What was being written is still there after looking at a screen.

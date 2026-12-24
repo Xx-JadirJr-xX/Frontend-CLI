@@ -4,7 +4,8 @@ import { z } from 'zod';
 import { compareVersions, RUNTIME, type Catalog, type ToolPackage } from '@platform/shared/package';
 
 const RELEASES = 'https://github.com/Xx-JadirJr-xX/Frontend-CLI/releases/download/';
-const CATALOG = `${RELEASES}catalogo/catalog.json`;
+/** Each system has its own: a tool brings libraries that only run on one, and older workstations take whatever is in theirs. */
+const CATALOG = `${RELEASES}catalogo/${process.platform === 'win32' ? 'catalog' : 'catalog-linux'}.json`;
 const TIMEOUT = 15_000;
 
 export const version = z.string().regex(/^\d{1,5}\.\d{1,5}\.\d{1,5}$/);

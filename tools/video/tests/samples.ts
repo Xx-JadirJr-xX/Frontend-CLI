@@ -7,11 +7,11 @@ import type { ConversionSettings } from '@tool/shared/convert';
 import type { MediaInfo } from '@tool/shared/media';
 import { Encoders } from '@tool/main/ffmpeg/encoders';
 import { probe } from '@tool/main/ffmpeg/probe';
-import { Ffmpeg, Gate } from '@tool/main/ffmpeg/run';
+import { Ffmpeg, findPrograms, Gate, programFile } from '@tool/main/ffmpeg/run';
 import { Partials } from '@tool/main/jobs/partial';
 import type { JobContext } from '@tool/main/jobs/queue';
 
-export const programs = join(__dirname, '..', 'ffmpeg');
+export const programs = findPrograms(join(__dirname, '..', 'out'));
 export const ffmpeg = new Ffmpeg(programs);
 
 /** A folder for the tests of a file, gone at the end. */
@@ -21,7 +21,7 @@ export function workFolder(): string {
   return folder;
 }
 
-export const make = (args: string[]) => execFileSync(join(programs, 'ffmpeg.exe'), ['-hide_banner', '-v', 'error', '-nostdin', '-y', ...args]);
+export const make = (args: string[]) => execFileSync(join(programs, programFile('ffmpeg')), ['-hide_banner', '-v', 'error', '-nostdin', '-y', ...args]);
 
 interface Sample {
   seconds?: number;
@@ -63,7 +63,7 @@ export const partialsIn = (folder: string): string[] => readdirSync(folder).filt
 /** The colour of one pixel of a video, at a moment of it. */
 export function pixel(file: string, seconds: number, x: number, y: number): number[] {
   const args = ['-hide_banner', '-v', 'error', '-ss', String(seconds), '-i', file, '-frames:v', '1', '-vf', `format=rgb24,crop=1:1:${x}:${y}:exact=1`, '-f', 'rawvideo', '-'];
-  return [...execFileSync(join(programs, 'ffmpeg.exe'), args)];
+  return [...execFileSync(join(programs, programFile('ffmpeg')), args)];
 }
 
 /** How loud a file is, in decibels. Silence is around -91. */
@@ -72,10 +72,10 @@ export function loudness(file: string, from = 0, seconds = 100): number {
   return Number(/mean_volume: (-?[\d.]+|-inf) dB/.exec(stderr)?.[1]?.replace('-inf', '-91'));
 }
 
-const spawnFfmpeg = (args: string[]) => spawnSync(join(programs, 'ffmpeg.exe'), ['-hide_banner', '-nostdin', ...args], { encoding: 'utf8' });
+const spawnFfmpeg = (args: string[]) => spawnSync(join(programs, programFile('ffmpeg')), ['-hide_banner', '-nostdin', ...args], { encoding: 'utf8' });
 
 /** Frames and samples, counted one by one. */
 export function countFrames(file: string, stream = 'v:0'): number {
-  const text = execFileSync(join(programs, 'ffprobe.exe'), ['-v', 'error', '-select_streams', stream, '-count_frames', '-show_entries', 'stream=nb_read_frames', '-of', 'csv=p=0', file], { encoding: 'utf8' });
+  const text = execFileSync(join(programs, programFile('ffprobe')), ['-v', 'error', '-select_streams', stream, '-count_frames', '-show_entries', 'stream=nb_read_frames', '-of', 'csv=p=0', file], { encoding: 'utf8' });
   return Number(text.trim().split(/\D/)[0]);
 }

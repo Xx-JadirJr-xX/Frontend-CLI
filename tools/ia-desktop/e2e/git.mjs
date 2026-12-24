@@ -4,7 +4,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { fakeProfile, gitFolder } from '../../../testing/fake-clis.mjs';
+import { addGit, fakeProfile } from '../../../testing/fake-clis.mjs';
 import { clickUnder, launchApp, shots } from '../../../testing/launch.mjs';
 
 const base = mkdtempSync(join(tmpdir(), 'loja-'));
@@ -33,7 +33,7 @@ commit(colleague, 'Correção da colega', { 'colega.ts': 'export {};\n' });
 git(colleague, 'push', '-q');
 
 const profile = fakeProfile({ codex: readFileSync(new URL('../../../testing/fake-codex.cjs', import.meta.url), 'utf8') });
-profile.env.PATH += `;${gitFolder()}`;
+addGit(profile);
 const { app, page, errors, close } = await launchApp('ia-desktop', profile);
 page.setDefaultTimeout(60_000);
 const button = (name) => page.getByRole('button', { name });

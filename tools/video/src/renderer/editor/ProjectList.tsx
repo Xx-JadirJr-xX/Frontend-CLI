@@ -63,7 +63,7 @@ export function ProjectList() {
       </main>
       {leaving && (
         <ConfirmDialog title={`Apagar o projeto "${leaving.name}"?`} action="Apagar" onConfirm={() => attempt(window.app.deleteProject(leaving.id).then(load))} onClose={() => setLeaving(null)}>
-          <p>Ele vai para a Lixeira do Windows. Os vídeos que ele usa não são tocados.</p>
+          <p>Ele vai para a Lixeira. Os vídeos que ele usa não são tocados.</p>
         </ConfirmDialog>
       )}
     </DropArea>

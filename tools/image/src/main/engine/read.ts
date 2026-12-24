@@ -16,6 +16,6 @@ export async function read(input: Input): Promise<Buffer> {
   try {
     return await readFile(input);
   } catch {
-    throw new ImageError('O Windows não deixou ler este arquivo.');
+    throw new ImageError('O sistema não deixou ler este arquivo.');
   }
 }

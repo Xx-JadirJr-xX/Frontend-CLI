@@ -1,5 +1,6 @@
 import { mkdir, rm } from 'node:fs/promises';
 import type { AgentProvider, AgentSession } from '@platform/main/providers/types';
+import { runLauncher } from '@platform/main/app/agent-launcher';
 import { AGENT_SERVER } from '@platform/shared/agent';
 import { applyEvent, type SessionEvent, type SessionSnapshot, type TimelineItem } from '@platform/shared/session';
 import type { AgentChat, AiChoice, ChatLine } from '@tool/shared/ipc';
@@ -50,11 +51,12 @@ export class ReviewChat {
   /** `launcher` is what the CLI runs to reach the tools, and `ticket` what this tool lets it in with. */
   async start(provider: AgentProvider, launcher: string, ticket: string, prompt: string): Promise<void> {
     await mkdir(this.folder, { recursive: true });
+    const [command, ...args] = runLauncher(launcher);
     const session = await provider.start({
       cwd: this.folder,
       settings: this.snapshot.settings,
       tools: false,
-      servers: { [AGENT_SERVER]: { command: 'cmd', args: ['/d', '/c', launcher, '--ticket', ticket] } },
+      servers: { [AGENT_SERVER]: { command, args: [...args, '--ticket', ticket] } },
       emit: (event) => this.onEvent(event),
     });
     if (this.isClosed) return void (await session.close());

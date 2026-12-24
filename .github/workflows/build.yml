@@ -29,12 +29,16 @@ jobs:
   # Each app opened and used, on a machine slower than the one it was made on. The same that publishing demands.
   roteiros:
     needs: apps
-    runs-on: windows-latest
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 25
     strategy:
       fail-fast: false
       matrix:
+        os: [windows-latest, ubuntu-latest]
         app: ${{ fromJSON(needs.apps.outputs.names) }}
+    defaults:
+      run:
+        shell: bash
     env:
       APP: ${{ matrix.app }}
     steps:
@@ -46,14 +50,16 @@ jobs:
           node-version: 24
           cache: npm
           cache-dependency-path: '**/package-lock.json'
+      - if: runner.os == 'Linux'
+        uses: ./.github/actions/ubuntu
       - run: npm ci --no-audit --no-fund
-      - run: node scripts/install-tools.mjs "$env:APP"
-      - run: npm run build -- "$env:APP"
-      - run: npm run e2e -- "$env:APP"
+      - run: node scripts/install-tools.mjs "$APP"
+      - run: npm run build -- "$APP"
+      - run: ${{ runner.os == 'Linux' && 'bash testing/tela.sh' || '' }} npm run e2e -- "$APP"
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
-          name: imagens-${{ matrix.app }}
+          name: imagens-${{ matrix.app }}-${{ matrix.os }}
           path: test-results/*-failure.png
           if-no-files-found: ignore
           retention-days: 5
@@ -116,3 +122,89 @@ jobs:
           if-no-files-found: error
           compression-level: 0
           retention-days: 30
+
+  ubuntu:
+    # The oldest one that is supported: what is compiled here opens in the newer ones too.
+    runs-on: ubuntu-22.04
+    timeout-minutes: 40
+    env:
+      SUFFIX: ${{ github.ref != 'refs/heads/main' && format('-TESTE-{0}', github.run_number) || '' }}
+      OFFER: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: '**/package-lock.json'
+      - uses: ./.github/actions/ubuntu
+      - run: npm ci --no-audit --no-fund
+      - name: Bibliotecas de cada ferramenta
+        run: node scripts/install-tools.mjs
+      - name: Tipos, testes e build
+        run: bash testing/tela.sh npm run check
+      - name: Empacotar as ferramentas
+        run: npm run pack
+      - name: Empacotar a workstation
+        run: npx electron-builder --linux --publish never
+      - uses: actions/upload-artifact@v7
+        with:
+          # The next job needs it, whoever proposed the change.
+          name: ${{ env.OFFER == 'true' && format('Dev-Workstation-ubuntu{0}', env.SUFFIX) || 'so-para-testes-ubuntu' }}
+          path: release/*-ubuntu.deb
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: ${{ env.OFFER == 'true' && 30 || 1 }}
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ env.OFFER == 'true' && format('Ferramentas-ubuntu{0}', env.SUFFIX) || 'so-para-testes-ferramentas-ubuntu' }}
+          path: release/tools/*
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: ${{ env.OFFER == 'true' && 30 || 1 }}
+
+  # Installed as a user does, with `apt`, on the oldest and on the newest one. The isolation of the pages
+  # of Chromium is left as the system has it, because the package is what has to make it work.
+  ubuntu-instalado:
+    needs: ubuntu
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-22.04, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: '**/package-lock.json'
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: '*ubuntu*'
+          path: release/tools
+          merge-multiple: true
+      - name: Instalar com o apt
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -qy xvfb openbox dbus-x11 wmctrl
+          sudo apt-get install -qy ./release/tools/*-ubuntu.deb
+          command -v ffmpeg git
+          ls -l /usr/bin/dev-workstation /usr/share/applications/dev-workstation.desktop
+      - run: npm ci --no-audit --no-fund
+      - name: Testar o programa instalado
+        run: bash testing/tela.sh node workstation/e2e/package.mjs
+        env:
+          WORKSTATION_EXE: /opt/Dev Workstation/dev-workstation
+      - name: Testar as ferramentas com partes nativas
+        run: |
+          node scripts/install-tools.mjs image video
+          bash testing/tela.sh node tools/image/e2e/package.mjs
+          bash testing/tela.sh node tools/video/e2e/package.mjs
+        env:
+          WORKSTATION_EXE: /opt/Dev Workstation/dev-workstation

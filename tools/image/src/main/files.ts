@@ -4,9 +4,9 @@ import { dirname, join } from 'node:path';
 
 const REASONS: Record<string, string> = {
   ENOSPC: 'O disco está cheio.',
-  EACCES: 'O Windows não deixou mudar esta pasta.',
-  EPERM: 'O Windows não deixou mudar esta pasta.',
-  EROFS: 'O Windows não deixou mudar esta pasta.',
+  EACCES: 'O sistema não deixou mudar esta pasta.',
+  EPERM: 'O sistema não deixou mudar esta pasta.',
+  EROFS: 'O sistema não deixou mudar esta pasta.',
   EBUSY: 'Outro programa está usando o arquivo.',
   ENOENT: 'A pasta de destino não existe mais.',
 };

@@ -1,3 +1,4 @@
+import { isWindows } from '@platform/renderer/system';
 import { errorText } from '@platform/renderer/ui/format';
 import { AppWindow, FileArchive, Folder, Globe } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
@@ -78,18 +79,21 @@ export function NewReview() {
         </fieldset>
         <fieldset>
           <legend>Aplicação</legend>
-          <div className="source-options">
-            {TARGETS.map(({ id, label, hint, Icon }) => (
-              <label key={id}>
-                <input type="radio" name="target" checked={kind === id} onChange={() => changeDraft({ kind: id })} />
-                <Icon size={18} aria-hidden />
-                <span>
-                  {label}
-                  <small>{hint}</small>
-                </span>
-              </label>
-            ))}
-          </div>
+          {/* On Linux there is nothing to choose: only sites. */}
+          {isWindows && (
+            <div className="source-options">
+              {TARGETS.map(({ id, label, hint, Icon }) => (
+                <label key={id}>
+                  <input type="radio" name="target" checked={kind === id} onChange={() => changeDraft({ kind: id })} />
+                  <Icon size={18} aria-hidden />
+                  <span>
+                    {label}
+                    <small>{hint}</small>
+                  </span>
+                </label>
+              ))}
+            </div>
+          )}
           {kind === 'site' ? <input className="field" aria-label="Endereço da aplicação" placeholder="localhost:3000" spellCheck={false} value={target} onChange={(event) => changeDraft({ target: event.target.value })} /> : <WindowPicker value={program} onChange={(chosen) => changeDraft({ program: chosen })} />}
         </fieldset>
         <label className="form-row">

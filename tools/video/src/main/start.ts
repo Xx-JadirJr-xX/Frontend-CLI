@@ -16,9 +16,20 @@ import { Preferences } from './preferences';
 import { Projects } from './projects';
 import { dropped } from './validation';
 
+/** Without them there is nothing to open. */
+function programs(): string {
+  try {
+    return findPrograms(__dirname);
+  } catch (error) {
+    dialog.showErrorBox('Vídeo', (error as Error).message);
+    app.exit(1);
+    throw error;
+  }
+}
+
 /** Builds the services behind the tool. Everything the page sends is validated in `api.ts`. */
 export function startVideo({ register, broadcast, window, showWindow, data }: AppHost): RunningApp {
-  const ffmpeg = new Ffmpeg(findPrograms(__dirname));
+  const ffmpeg = new Ffmpeg(programs());
   const encoders = new Encoders(ffmpeg);
   const partials = new Partials(join(data, 'parciais.json'));
   const library = new Library(ffmpeg);

@@ -7,10 +7,12 @@ import { chosenApps, folderOf, pool, root, run } from './apps.mjs';
 const SEPARATE = new Set(['package.mjs']);
 /** Uses the real mouse, so no other window may come in front. */
 const ALONE = new Set(['windows-record.mjs']);
+/** About the programs of Windows. */
+const isPossible = (file) => process.platform === 'win32' || !/^windows/.test(file);
 
 const files = chosenApps().flatMap((name) => {
   const folder = join(folderOf(name), 'e2e');
-  return existsSync(folder) ? readdirSync(folder).filter((file) => file.endsWith('.mjs') && !SEPARATE.has(file)).map((file) => join(folder, file)) : [];
+  return existsSync(folder) ? readdirSync(folder).filter((file) => file.endsWith('.mjs') && !SEPARATE.has(file) && isPossible(file)).map((file) => join(folder, file)) : [];
 });
 
 const start = (file) => async () => {

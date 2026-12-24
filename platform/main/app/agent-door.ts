@@ -1,5 +1,7 @@
 import { randomBytes, randomUUID } from 'node:crypto';
 import { createServer, type Server, type Socket } from 'node:net';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { z } from 'zod';
 import type { AgentContent } from '@platform/shared/agent';
 
@@ -33,6 +35,12 @@ const request = z.union([z.object({ id: z.number().int(), action: z.string().max
 /** No request is anywhere near this. */
 const LONGEST = 1_000_000;
 
+/** A name in the space of Windows. On Linux a file, in the folder of the session: only of the user, and gone when they leave. */
+function newPipe(): string {
+  const name = `dev-workstation-${randomUUID()}`;
+  return process.platform === 'win32' ? `\\\\.\\pipe\\${name}` : join(process.env.XDG_RUNTIME_DIR || tmpdir(), `${name}.sock`);
+}
+
 /** Calls back with each line that arrives, and gives up on what is not made of lines. */
 export function onLines(socket: Socket, onLine: (line: string) => void, longest = Infinity): void {
   let rest = '';
@@ -49,7 +57,7 @@ export function onLines(socket: Socket, onLine: (line: string) => void, longest 
  * each time. The other end is the bridge of the workstation, which speaks MCP with the CLIs.
  */
 export class AgentDoor {
-  readonly address: DoorAddress = { pipe: `\\\\.\\pipe\\dev-workstation-${randomUUID()}`, key: randomBytes(32).toString('hex') };
+  readonly address: DoorAddress = { pipe: newPipe(), key: randomBytes(32).toString('hex') };
   private readonly server: Server;
   private readonly inside = new Set<Socket>();
 

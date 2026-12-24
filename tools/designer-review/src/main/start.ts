@@ -5,7 +5,7 @@ import { basename, join } from 'node:path';
 import { dialog, shell, type MessageBoxOptions, type OpenDialogOptions } from 'electron';
 import { ask } from '@platform/main/ask';
 import type { AppHost, RunningApp } from '@platform/main/app/run';
-import { AGENT_LAUNCHER } from '@platform/shared/agent';
+import { launcherOf } from '@platform/main/app/agent-launcher';
 import type { Attachment } from '@platform/shared/session';
 import { DESIGNER_REVIEW_CHANNELS, type AiChoice, type DesignerReviewApi, type DesignerReviewEvent, type TargetChoice } from '@tool/shared/ipc';
 import { decisionKey, type Board, type Project, type Reference, type Run, type Screen, type ScreenResult, type Step, type Target as Application } from '@tool/shared/model';
@@ -596,7 +596,7 @@ export function startDesignerReview({ register, serveAgent, broadcast, showWindo
       const [choice, note] = [valid.ai.parse(rawAi), valid.note.parse(rawNote)];
       const project = await store.read(id);
       if (!project.reference.boards.length) throw new Error('O protótipo não tem telas.');
-      const launcher = join(root, ...AGENT_LAUNCHER);
+      const launcher = launcherOf(root);
       if (!existsSync(launcher)) throw new Error('A ligação dos agentes ainda não existe neste computador. Abra a Dev Workstation 0.4.0 ou mais nova, e abra a Designer Review por ela.');
       await closeChat();
       const talk = new ReviewChat(id, choice, join(data, 'ai', newId()), (state) => chat?.talk === talk && tell({ type: 'review-chat', chat: state }));

@@ -24,5 +24,3 @@ export interface AgentOffer {
 
 /** The name that the connection has in the settings of each CLI. */
 export const AGENT_SERVER = 'dev-workstation';
-/** What the CLIs run to reach the tools, inside the folder of the workstation. */
-export const AGENT_LAUNCHER = ['agent', 'link.cmd'] as const;

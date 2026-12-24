@@ -4,7 +4,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { fakeProfile, gitFolder } from '../../../testing/fake-clis.mjs';
+import { addGit, fakeProfile } from '../../../testing/fake-clis.mjs';
 import { launchApp, shots } from '../../../testing/launch.mjs';
 
 const cwd = mkdtempSync(join(tmpdir(), 'loja de exemplo '));
@@ -17,7 +17,7 @@ put('src/cupom.js', 'export const desconto = () => 0;\n');
 put('tests/cupom.test.js', "import { test } from 'node:test';\ntest('cupom', () => {});\n");
 
 const profile = fakeProfile({ codex: readFileSync(new URL('fake-codex.cjs', import.meta.url), 'utf8') });
-profile.env.PATH += `;${gitFolder()}`;
+addGit(profile);
 const home = profile.env.USERPROFILE;
 const answers = (...list) => writeFileSync(join(home, 'respostas.json'), JSON.stringify(list));
 const asked = (count) => readFileSync(join(home, `pedido-${count}.txt`), 'utf8');

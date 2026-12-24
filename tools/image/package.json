@@ -9,10 +9,22 @@
     "sharp": "^0.35.6"
   },
   "external": [
-    "sharp",
-    "@img/sharp-win32-x64"
+    "sharp"
   ],
   "files": [
     "licenses"
-  ]
+  ],
+  "only": {
+    "win32": {
+      "external": [
+        "@img/sharp-win32-x64"
+      ]
+    },
+    "linux": {
+      "external": [
+        "@img/sharp-linux-x64",
+        "@img/sharp-libvips-linux-x64"
+      ]
+    }
+  }
 }

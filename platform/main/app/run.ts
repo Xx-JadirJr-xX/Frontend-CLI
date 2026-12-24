@@ -14,6 +14,7 @@ import { GlobalShortcut } from './global-shortcut';
 import { choosePlaces, type Places } from './places';
 import { Presence } from './running';
 import { secureInterface } from './secure-interface';
+import { useShellPath } from './shell-path';
 import { showSoon } from './show-soon';
 import { showTray } from './tray';
 import { followTheme, windowColors } from './window-colors';
@@ -162,7 +163,10 @@ export function runApp(options: AppOptions): void {
   app.on('second-instance', showWindow);
   // Windows needs this to show notifications.
   app.setAppUserModelId(APP_ID);
-  void app.whenReady().then(() => {
+  // Asked before Electron is ready, so that it takes less time from the user.
+  const path = useShellPath();
+  void app.whenReady().then(async () => {
+    await path;
     const presence = new Presence(places.root, options.id);
     const folders = new Folders(places.root);
     const settings = new SettingsFile(join(places.root, 'settings.json'), (changed) => {

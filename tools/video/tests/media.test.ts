@@ -10,6 +10,7 @@ import { Library } from '@tool/main/media/library';
 import { Previews } from '@tool/main/media/previews';
 import { Projects } from '@tool/main/projects';
 import * as valid from '@tool/main/validation';
+import { programFile } from '@tool/main/ffmpeg/run';
 import { ensureFfmpeg, hasFfmpeg, SOURCE } from '../scripts/ffmpeg.mjs';
 import { ffmpeg, infoOf, make, programs, sample, workFolder, workshop } from './samples';
 
@@ -19,7 +20,7 @@ const { answerMedia, readRange } = await import('@tool/main/media/protocol');
 const folder = workFolder();
 const video = sample(join(folder, 'praia.mp4'), { seconds: 2 });
 
-describe('FFmpeg', () => {
+describe.runIf(process.platform === 'win32')('FFmpeg que vem junto', () => {
   it('fica só na pasta da ferramenta, venha de onde vier', () => {
     // The build used to bring a second one, to the folder above.
     expect(readFileSync(join(__dirname, '..', 'electron.vite.config.ts'), 'utf8')).toContain("ensureFfmpeg(join(__dirname, 'ffmpeg'))");
@@ -54,7 +55,7 @@ describe('leitura dos arquivos', () => {
 
   it('descobre a duração de uma gravação que não diz', async () => {
     const file = join(folder, 'gravação.webm');
-    writeFileSync(file, execFileSync(join(programs, 'ffmpeg.exe'), ['-v', 'error', '-f', 'lavfi', '-i', 'testsrc2=size=160x90:rate=30:duration=1.5', '-c:v', 'libvpx-vp9', '-f', 'webm', '-']));
+    writeFileSync(file, execFileSync(join(programs, programFile('ffmpeg')), ['-v', 'error', '-f', 'lavfi', '-i', 'testsrc2=size=160x90:rate=30:duration=1.5', '-c:v', 'libvpx-vp9', '-f', 'webm', '-']));
     expect((await infoOf(file)).duration).toBeCloseTo(1.5, 0);
   });
 

@@ -9,6 +9,7 @@ import { childEnv } from '@platform/main/cli/env';
 import { killTree } from '@platform/main/cli/kill';
 import type { TestResult } from '@tool/shared/suite';
 import { insideProject } from '../project/files';
+import { endMarked, RUN_VARIABLE } from './processes';
 import { readReport } from './reports';
 import { COMMAND_VARIABLE, WRAPPER_ARGS } from './wrapper';
 
@@ -20,7 +21,11 @@ const REPORT_FOLDERS = ['target/surefire-reports', 'target/failsafe-reports', 'b
 
 const PLACES = /\{(arquivos|relatorio|pasta)\}/g;
 
+const isWindows = process.platform === 'win32';
+
 const quoted = (path: string) => {
+  // Between these nothing means anything to the shell of Linux, and a name there may have `$` or quotes.
+  if (!isWindows) return `'${path.replaceAll("'", "'\\''")}'`;
   if (/["%\r\n]/.test(path)) throw new Error(`O caminho "${path}" não pode ir em um comando.`);
   return `"${path}"`;
 };
@@ -52,13 +57,13 @@ export interface RunOutcome {
 /** Only made when the command runs, which the user may still refuse. */
 export const reportFolder = () => join(tmpdir(), `ai-test-generator-${randomUUID()}`);
 
-function start(cwd: string, command: string, folder: string): ChildProcess {
+function start(cwd: string, command: string, folder: string, mark: string): ChildProcess {
   const { FORCE_COLOR: _, ...env } = childEnv();
   // CI keeps the runners that watch files from waiting for changes forever.
-  Object.assign(env, { CI: '1', NO_COLOR: '1', PYTHONIOENCODING: 'utf-8', PLAYWRIGHT_JUNIT_OUTPUT_FILE: join(folder, 'relatorio'), [COMMAND_VARIABLE]: command });
+  Object.assign(env, { CI: '1', NO_COLOR: '1', PYTHONIOENCODING: 'utf-8', PLAYWRIGHT_JUNIT_OUTPUT_FILE: join(folder, 'relatorio'), ...(isWindows ? { [COMMAND_VARIABLE]: command } : { [RUN_VARIABLE]: mark }) });
   const shell = join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
   const options = { cwd, env, windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] as ['ignore', 'pipe', 'pipe'] };
-  if (process.platform === 'win32' && existsSync(shell)) return spawn(shell, WRAPPER_ARGS, options);
+  if (isWindows && existsSync(shell)) return spawn(shell, WRAPPER_ARGS, options);
   return spawn(command, { ...options, shell: true });
 }
 
@@ -85,8 +90,13 @@ export async function runTests({ cwd, command, folder, signal, onOutput }: RunOp
     // It may have been stopped while the folder was being made.
     signal.throwIfAborted();
     const code = await new Promise<number | null>((resolve, reject) => {
-      const child = start(cwd, command, folder);
-      const stop = () => killTree(child);
+      const mark = randomUUID();
+      const child = start(cwd, command, folder, mark);
+      const endLoose = () => isWindows || endMarked(mark);
+      const stop = () => {
+        killTree(child);
+        endLoose();
+      };
       signal.addEventListener('abort', stop, { once: true });
       for (const stream of [child.stdout!, child.stderr!]) {
         stream.setEncoding('utf8').on('data', (chunk: string) => {
@@ -102,6 +112,7 @@ export async function runTests({ cwd, command, folder, signal, onOutput }: RunOp
       child.on('error', reject);
       child.on('close', finish);
       // Without a job, something left behind can keep the output open for as long as it lives.
+      child.on('exit', endLoose);
       child.on('exit', (exit) => setTimeout(finish, 3000, exit).unref());
     });
     // File systems round the time, and the first report may be written at once.
