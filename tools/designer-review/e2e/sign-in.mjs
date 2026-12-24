@@ -11,20 +11,24 @@ const server = createServer((request, response) => {
 });
 await new Promise((done) => server.listen(0, '127.0.0.1', done));
 const address = `http://127.0.0.1:${server.address().port}`;
-const { app, page, errors, close, call, failed } = await open();
+const { app, page, errors, close, call, press, failed } = await open();
 const siteWindow = async (action) => {
   const opened = app.waitForEvent('window', { predicate: (window) => window.waitForURL(/^http/, { timeout: 15_000 }).then(() => true, () => false) });
   await action();
   return opened;
 };
 try {
+  // A small screen, as the ones of the machines of GitHub.
+  await app.evaluate(({ screen }) => {
+    screen.getPrimaryDisplay = () => ({ workAreaSize: { width: 1024, height: 720 } });
+  });
   const project = await call('createProject', { name: 'Com login', reference: { url: `${address}/` }, target: `${address}/app` });
   await page.reload();
   await page.getByRole('button', { name: /^Com login/ }).click();
   await page.getByRole('button', { name: 'Protótipo e aplicação' }).click();
   const outside = await siteWindow(() => page.getByRole('button', { name: 'Entrar na conta do protótipo' }).click());
   await page.getByText('Entre na sua conta na janela do protótipo e continue.').waitFor();
-  await outside.getByRole('link', { name: 'Sou eu' }).click({ force: true });
+  await press(outside.getByRole('link', { name: 'Sou eu' }));
   await outside.getByRole('heading', { name: 'Pedidos' }).waitFor();
   await page.getByRole('button', { name: 'Continuar', exact: true }).click();
   await page.locator('.work-bar').waitFor({ state: 'detached' });
@@ -37,7 +41,7 @@ try {
   await page.getByRole('tab', { name: 'Passos' }).click();
   const recording = await siteWindow(() => page.getByRole('button', { name: 'Gravar no protótipo' }).click());
   await page.getByRole('heading', { name: 'Gravando' }).waitFor();
-  await recording.getByRole('button', { name: 'Abrir' }).click({ force: true });
+  await press(recording.getByRole('button', { name: 'Abrir' }));
   await page.locator('.steps li').first().waitFor();
   await page.getByRole('button', { name: 'Concluir' }).click();
   await page.getByRole('heading', { name: 'Gravando' }).waitFor({ state: 'detached' });
