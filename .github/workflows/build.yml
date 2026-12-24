@@ -123,6 +123,25 @@ jobs:
           compression-level: 0
           retention-days: 30
 
+  ubuntu-testes:
+    # Where the programs that come from the system, as FFmpeg, are the oldest.
+    runs-on: ubuntu-22.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: '**/package-lock.json'
+      - uses: ./.github/actions/ubuntu
+      - run: npm ci --no-audit --no-fund
+      - run: node scripts/install-tools.mjs
+      - name: Tipos, testes e build
+        run: bash testing/tela.sh npm run check
+
   ubuntu:
     # The oldest one that is supported: what is compiled here opens in the newer ones too.
     runs-on: ubuntu-22.04
@@ -143,8 +162,7 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - name: Bibliotecas de cada ferramenta
         run: node scripts/install-tools.mjs
-      - name: Tipos, testes e build
-        run: bash testing/tela.sh npm run check
+      - run: npm run build
       - name: Empacotar as ferramentas
         run: npm run pack
       - name: Empacotar a workstation

@@ -1,5 +1,5 @@
 // The apps of this repository, and how to run commands in them.
-import { spawn } from 'node:child_process';
+import { execFileSync, spawn } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
@@ -22,6 +22,11 @@ export function chosenApps() {
   return names.length ? names : APPS;
 }
 
+/** Many times what the slowest one takes. */
+const PATIENCE = 8 * 60_000;
+/** What was running when one of them got stuck, which is usually the reason. */
+const stuck = () => (process.platform === 'win32' ? '' : execFileSync('ps', ['-eo', 'pid,ppid,stat,etimes,args', '--sort', 'start_time'], { encoding: 'utf8' }).split('\n').slice(-25).join('\n'));
+
 /** Resolves to the exit code and what was printed. */
 export const run = (args, options = {}) =>
   new Promise((done) => {
@@ -30,7 +35,16 @@ export const run = (args, options = {}) =>
     let output = '';
     child.stdout?.on('data', (chunk) => (output += chunk));
     child.stderr?.on('data', (chunk) => (output += chunk));
-    child.on('close', (code) => done({ code, output, seconds: (Date.now() - started) / 1000 }));
+    const end = (code) => done({ code, output, seconds: (Date.now() - started) / 1000 });
+    const timer = setTimeout(() => {
+      output += `\nPassou de ${PATIENCE / 60_000} minutos e foi encerrado.\n${stuck()}`;
+      child.kill('SIGKILL');
+      end(1);
+    }, PATIENCE);
+    child.on('close', (code) => {
+      clearTimeout(timer);
+      end(code);
+    });
   });
 
 export const build = (name) => run([bin('electron-vite', 'bin/electron-vite.js'), 'build'], { cwd: folderOf(name) });

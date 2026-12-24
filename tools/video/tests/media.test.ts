@@ -68,9 +68,11 @@ describe('leitura dos arquivos', () => {
   });
 
   it('o mesmo arquivo fica com o mesmo número', async () => {
+    // Linux tells upper case from lower case in the name of a file.
+    const again = process.platform === 'win32' ? video.toUpperCase() : video;
     const library = new Library(ffmpeg);
     const [first] = (await library.add([video])).added;
-    expect((await library.add([video.toUpperCase()])).added[0]!.id).toBe(first!.id);
+    expect((await library.add([again])).added[0]!.id).toBe(first!.id);
     expect(() => library.get(crypto.randomUUID())).toThrow('não está mais aberto');
   });
 });
