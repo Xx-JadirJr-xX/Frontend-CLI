@@ -7,25 +7,12 @@ import { startSite } from './site.mjs';
 
 const SECRET = 'segredo-do-usuario';
 const site = await startSite();
-const { app, page, errors, close, call, create, failed, profile, shot } = await open();
+const { app, page, errors, close, call, create, press, failed, profile, shot } = await open();
 /** The window of the application, once it is open. */
 const siteWindow = async (action) => {
   const opened = app.waitForEvent('window', { predicate: async (window) => (await window.waitForURL(/^http/, { timeout: 15_000 }).then(() => true, () => false)) });
   await action();
   return opened;
-};
-/**
- * A click where someone sees the element. The window is made smaller to fit the screen, and Playwright
- * does not take that into account.
- */
-const press = async (locator) => {
-  const { x, y, width, height } = await locator.boundingBox();
-  await app.evaluate(async ({ BrowserWindow }, at) => {
-    const window = BrowserWindow.getAllWindows().find(({ webContents }) => webContents.getURL().startsWith('http'));
-    const [inside, room] = [await window.webContents.executeJavaScript('[innerWidth, innerHeight]'), window.getContentSize()];
-    const scale = Math.min(1, room[0] / inside[0], room[1] / inside[1]);
-    for (const type of ['mouseDown', 'mouseUp']) window.webContents.sendInputEvent({ type, x: Math.round(at.x * scale), y: Math.round(at.y * scale), button: 'left', clickCount: 1 });
-  }, { x: x + width / 2, y: y + height / 2 });
 };
 try {
   // A small screen, whatever the one of this machine: the window of the application does not fit in it.
