@@ -5,7 +5,7 @@ import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fakeProfile, gitFolder } from '../../../testing/fake-clis.mjs';
-import { launchApp, shots } from '../../../testing/launch.mjs';
+import { clickUnder, launchApp, shots } from '../../../testing/launch.mjs';
 
 const project = mkdtempSync(join(tmpdir(), 'loja-'));
 const git = (...args) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...args], { cwd: project, stdio: 'pipe' });
@@ -170,8 +170,7 @@ try {
   // Names, order and archive of past conversations.
   const row = (name) => page.locator(`.project li:has(.session-name:text-is("${name}"))`);
   const act = async (name, action) => {
-    await row(name).hover();
-    await page.getByRole('button', { name: `Ações de ${name}`, exact: true }).click();
+    await clickUnder(row(name), page.getByRole('button', { name: `Ações de ${name}`, exact: true }));
     await page.getByRole('menuitem', { name: action }).click();
   };
   await act('E', 'Renomear');

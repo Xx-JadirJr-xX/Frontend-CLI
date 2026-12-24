@@ -12,6 +12,10 @@ export interface Bitmap {
 const THRESHOLD = 0.08;
 /** Side of the squares in which changed pixels are gathered. */
 const CELL = 8;
+/** How far from the colours around it a pixel still counts as the same letter. */
+const LETTER_SLACK = 32;
+/** How much the ink of a short stretch, across or down, may change when letters only drift: half a black pixel. */
+const INK_SLACK = 128;
 
 /** The same picture on a bigger sheet. What is beyond it gets a colour no page has, so it counts as different. */
 function onSheet({ width, height, data }: Bitmap, sheet: { width: number; height: number }): Uint8Array {
@@ -41,16 +45,70 @@ export interface PictureDifference {
   regions: { rect: Rect; share: number }[];
 }
 
-export function comparePictures(reference: Bitmap, target: Bitmap, ignored: Rect[] = []): PictureDifference {
+/** In `letters`, what moved by less than a pixel does not count. */
+export function comparePictures(reference: Bitmap, target: Bitmap, ignored: Rect[] = [], letters: Rect[] = []): PictureDifference {
   const sheet = { width: Math.max(reference.width, target.width), height: Math.max(reference.height, target.height) };
   const output = new Uint8Array(sheet.width * sheet.height * 4);
   const [a, b] = [onSheet(reference, sheet), onSheet(target, sheet)];
   const options = { threshold: THRESHOLD, ignoreMask: maskOf(ignored, sheet), checkerboard: false };
-  const count = pixelmatch(a, b, output, sheet.width, sheet.height, { ...options, alpha: 0.15, diffColor: [255, 40, 40], aaColor: [255, 255, 255] });
+  let count = pixelmatch(a, b, output, sheet.width, sheet.height, { ...options, alpha: 0.15, diffColor: [255, 40, 40], aaColor: [255, 255, 255] });
   if (!count) return { image: { ...sheet, data: output }, share: 0, regions: [] };
   const mask = new Uint8Array(output.length);
   pixelmatch(a, b, mask, sheet.width, sheet.height, { ...options, diffMask: true });
+  for (const at of driftIn(mask, a, b, sheet, letters)) {
+    mask[at * 4 + 3] = 0;
+    // As it does with the smoothing of the letters.
+    output.set([255, 255, 255, 255], at * 4);
+    count -= 1;
+  }
   return { image: { ...sheet, data: output }, share: count / (sheet.width * sheet.height), regions: regionsOf(mask, sheet, { width: Math.min(reference.width, target.width), height: Math.min(reference.height, target.height) }) };
+}
+
+/**
+ * Google serves more than one build of the same font, and each side may get another one. The letters then
+ * differ by a fraction of a pixel: the colours are the ones that were already side by side, and
+ * there is as much ink as before. A line over the letters brings more. Returns the pixels that are only that.
+ */
+function driftIn(mask: Uint8Array, a: Uint8Array, b: Uint8Array, { width, height }: { width: number; height: number }, letters: Rect[]): Set<number> {
+  const found = new Set<number>();
+  const isAround = (from: Uint8Array, to: Uint8Array, x: number, y: number) => {
+    for (let channel = 0; channel < 3; channel += 1) {
+      let [low, high] = [255, 0];
+      for (let row = Math.max(0, y - 1); row <= Math.min(height - 1, y + 1); row += 1) {
+        for (let column = Math.max(0, x - 1); column <= Math.min(width - 1, x + 1); column += 1) {
+          const value = to[(row * width + column) * 4 + channel]!;
+          low = Math.min(low, value);
+          high = Math.max(high, value);
+        }
+      }
+      const value = from[(y * width + x) * 4 + channel]!;
+      // On bare paper there is no letter to have drifted.
+      const slack = Math.min(LETTER_SLACK, (high - low) / 2);
+      if (value < low - slack || value > high + slack) return false;
+    }
+    return true;
+  };
+  const keepsInk = (x: number, y: number, right: number, down: number) => {
+    let more = 0;
+    for (let step = -3; step <= 3; step += 1) {
+      const [column, row] = [x + step * right, y + step * down];
+      if (column < 0 || column >= width || row < 0 || row >= height) continue;
+      const at = (row * width + column) * 4;
+      more += (a[at]! + a[at + 1]! + a[at + 2]! - b[at]! - b[at + 1]! - b[at + 2]!) / 3;
+    }
+    return Math.abs(more) <= INK_SLACK;
+  };
+  for (const area of letters) {
+    // Letters go a little beyond their box.
+    const [left, right] = [Math.max(0, Math.floor(area.x) - 2), Math.min(width, Math.ceil(area.x + area.width) + 2)];
+    for (let y = Math.max(0, Math.floor(area.y) - 2); y < Math.min(height, Math.ceil(area.y + area.height) + 2); y += 1) {
+      for (let x = left; x < right; x += 1) {
+        const at = y * width + x;
+        if (mask[at * 4 + 3] && (keepsInk(x, y, 1, 0) || keepsInk(x, y, 0, 1)) && isAround(a, b, x, y) && isAround(b, a, x, y)) found.add(at);
+      }
+    }
+  }
+  return found;
 }
 
 /** Gathers changed pixels that are close to each other. */

@@ -7,5 +7,9 @@
   "main": "out/main/index.js",
   "dependencies": {
     "pixelmatch": "^8.0.0"
+  },
+  "devDependencies": {
+    "@types/pngjs": "^6.0.5",
+    "pngjs": "^7.0.0"
   }
 }

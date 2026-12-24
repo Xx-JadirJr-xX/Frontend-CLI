@@ -5,7 +5,7 @@ import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fakeProfile, gitFolder } from '../../../testing/fake-clis.mjs';
-import { launchApp, shots } from '../../../testing/launch.mjs';
+import { clickUnder, launchApp, shots } from '../../../testing/launch.mjs';
 
 const base = mkdtempSync(join(tmpdir(), 'loja-'));
 const project = join(base, 'projeto');
@@ -51,8 +51,7 @@ try {
   await page.locator('.session-status', { hasText: 'Trabalhando' }).waitFor();
 
   // While the agent works, looking is fine and changing is not.
-  await page.locator('.project header').hover();
-  await button('Git de projeto').click();
+  await clickUnder(page.locator('.project header'), button('Git de projeto'));
   await page.locator('.commit-subject', { hasText: 'Início do projeto' }).waitFor();
   assert.equal(await page.locator('.commits > li').count(), 4);
   await button('Fetch').click();
@@ -90,9 +89,8 @@ try {
   await button('Guardar tudo para depois').click();
   await button('Restaurar').waitFor({ state: 'attached' });
   await page.getByText('Nenhuma alteração desde o último commit.').waitFor();
-  await page.locator('.branches li', { hasText: 'rascunho' }).hover();
   await idle();
-  await button('Restaurar').click();
+  await clickUnder(page.locator('.branches li', { hasText: 'rascunho' }), button('Restaurar'));
   await page.getByLabel('Incluir rascunho.ts').waitFor();
   console.log('ok guardar e restaurar');
 
@@ -105,21 +103,18 @@ try {
   await page.locator('.branches li[data-current]', { hasText: 'teste-antigo' }).waitFor();
   await idle();
   commit(project, 'Só aqui', { 'so-aqui.ts': 'export {};\n' });
-  await page.locator('.branches li', { hasText: 'main' }).first().hover();
-  await page.locator('.branches li', { hasText: 'main' }).first().getByRole('button', { name: 'Ir' }).click();
+  await clickUnder(page.locator('.branches li', { hasText: 'main' }).first(), page.locator('.branches li', { hasText: 'main' }).first().getByRole('button', { name: 'Ir' }));
   await page.locator('.branches li[data-current]', { hasText: 'main' }).waitFor();
   await idle();
 
   // Its only commit exists nowhere else, so deleting asks first.
-  await page.locator('.branches li', { hasText: 'teste-antigo' }).hover();
-  await button('Apagar teste-antigo').click();
+  await clickUnder(page.locator('.branches li', { hasText: 'teste-antigo' }), button('Apagar teste-antigo'));
   await page.getByRole('dialog').waitFor();
   await page.screenshot({ path: join(shots, 'git-delete.png') });
   await button('Cancelar').click();
   assert.notEqual(git(project, 'branch', '--list', 'teste-antigo'), '');
   await idle();
-  await page.locator('.branches li', { hasText: 'teste-antigo' }).hover();
-  await button('Apagar teste-antigo').click();
+  await clickUnder(page.locator('.branches li', { hasText: 'teste-antigo' }), button('Apagar teste-antigo'));
   await button('Apagar mesmo assim').click();
   await page.locator('.branches li', { hasText: 'teste-antigo' }).waitFor({ state: 'detached' });
   console.log('ok branches');
