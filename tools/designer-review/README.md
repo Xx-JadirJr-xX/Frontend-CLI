@@ -55,6 +55,7 @@ Compara a aplicação de verdade com o protótipo e aponta o que ficou diferente
 - PDF não é lido. Exporte em PNG.
 - O que está dentro de um `iframe`, de um `canvas` ou é feito com `::before` e `::after` só entra na imagem, sem medidas.
 - Diferenças de até 1,5 px não são apontadas. Em programas do Windows, até 2,5 px.
+- Letras desenhadas uma fração de pixel ao lado também não: o Google entrega mais de uma versão da mesma fonte, e cada lado pode receber uma.
 - Imagens não têm elementos: só a comparação de imagem e a IA funcionam com elas.
 - A imagem vai até 16.000 px de altura, e são medidos até 5.000 elementos por tela.
 - Nos programas do Windows:

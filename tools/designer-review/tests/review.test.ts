@@ -1,10 +1,12 @@
 import { mkdir, mkdtemp, readdir, readFile, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { PNG } from 'pngjs';
 import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('electron', () => ({}));
 
+import type { Bitmap } from '../src/main/compare/picture';
 import { compareCaptures, follow, sinceLast } from '../src/main/review';
 import { toHtml, toMarkdown } from '../src/main/report';
 import { Store } from '../src/main/store';
@@ -36,6 +38,22 @@ describe('camadas juntas', () => {
     // The same change where something is known to have moved.
     const moved = looks.map((look, at) => (at === 3 ? { ...look, rect: { ...look.rect, x: 160 } } : look));
     expect(compareCaptures(plain, { looks: moved, bitmap: bitmap(200, 200, { x: 150, y: 54, side: 8 }) }, []).differences.map(({ property }) => property)).toEqual(['space-left']);
+  });
+
+  // The same words with the two builds of a font that Google serves, as they were drawn in two reviews.
+  it('letras uma fração de pixel ao lado não são uma diferença, e um risco sobre elas é', async () => {
+    const drawn = async (name: string, line = -1): Promise<Bitmap> => {
+      const { width, height, data } = PNG.sync.read(await readFile(new URL(`fixtures/letters/${name}.png`, import.meta.url)));
+      if (line >= 0) for (let x = 90; x < 130; x += 1) data.set([74, 92, 84], (line * width + x) * 4);
+      return { width, height, data };
+    };
+    const words = [page(272, 32), text('Café do Largo, retirada às 10:00', [8, 4, 240, 24])];
+    const compare = (looks: typeof words, target: Bitmap) => compareCaptures({ looks, bitmap: one }, { looks, bitmap: target }, []).differences.map(({ property, subject }) => [property, subject]);
+    const one = await drawn('one-build');
+    expect(compare(words, await drawn('other-build'))).toEqual([]);
+    for (const line of [14, 17, 20]) expect(compare(words, await drawn('other-build', line))).toEqual([['visual', 'Texto “Café do Largo, retirada às 10:00”']]);
+    // Only letters may drift: in a drawing it is a change.
+    expect(compare(words.slice(0, 1), await drawn('other-build'))).toHaveLength(1);
   });
 
   it('um desenho diferente no mesmo lugar', () => {

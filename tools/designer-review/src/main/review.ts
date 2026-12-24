@@ -62,7 +62,8 @@ export function compareCaptures(reference: { looks: Look[]; bitmap: Bitmap }, ta
   // An image has no elements to measure.
   const hasLooks = reference.looks.length > 0;
   const { differences, pairs }: { differences: Difference[]; pairs: Pairs } = hasLooks ? (isWindow ? compareWindow(reference, target) : compareLooks(reference.looks, target.looks)) : { differences: [], pairs: new Map() };
-  const picture = comparePictures(reference.bitmap, target.bitmap, ignored);
+  const letters = [...pairs.keys()].map((a) => reference.looks[a]!).filter(({ kind }) => kind === 'text').map(({ rect }) => rect);
+  const picture = comparePictures(reference.bitmap, target.bitmap, ignored, letters);
   const seen = new Map<string, number>();
   const visual = (property: 'image' | 'visual', subject: string, text: string, at: Rect, there: Rect, severity: Finding['severity'], base: string) => {
     const count = seen.get(base) ?? 0;
