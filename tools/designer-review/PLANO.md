@@ -20,7 +20,7 @@ Também servem de referência: uma pasta com HTML, imagens PNG, JPEG ou WebP e o
 ## O alvo: a aplicação de verdade
 
 1. **Sites**, inclusive o servidor local do projeto. A ferramenta abre, navega, clica, digita, rola e espera.
-2. **Aplicativos do Windows**, por acessibilidade (UI Automation). Segunda versão, atrás da mesma interface `Target` que os sites usam.
+2. **Programas do Windows**, por acessibilidade (UI Automation), atrás da mesma interface `Target` que os sites usam. Desde a 0.2.0.
 
 ## Primeira versão
 
@@ -62,6 +62,16 @@ Também servem de referência: uma pasta com HTML, imagens PNG, JPEG ou WebP e o
 - **A diferença de imagem só vira achado onde os elementos não explicam nada.** Quando a referência é uma imagem, ela é a única camada além da IA.
 - **Um achado ignorado volta se a medida mudar.** Ignorar "14 px no lugar de 16" não esconde "9 px no lugar de 16".
 
+### Programas do Windows
+
+- **Um programa pequeno em C#** (`reader`) lê e usa a janela, e conversa com a ferramenta por linhas de JSON. Compila com o `csc.exe` do próprio Windows, em menos de um segundo, e pesa 40 KB. Uma biblioteca nativa no Node custaria mais do que isso em tamanho e em risco de derrubar a ferramenta.
+- **O programa diz o texto, o tipo e o lugar de cada controle. O resto vem da imagem**: caixas, bordas, cantos, cores e a espessura das letras. O protótipo é medido do mesmo jeito, para o que cada programa suaviza contar igual dos dois lados.
+- **Textos terminam onde as letras terminam**, nos dois lados. O espaço que cada programa reserva em volta delas é diferente e ninguém vê.
+- **Cada coisa fica na menor caixa em volta dela**, nos dois lados, porque a árvore de um programa não se parece com a de uma página.
+- **O que o programa não conta, como uma linha ou um ícone, é procurado na imagem** antes de ser dado como faltando.
+- **Clicar e digitar pela acessibilidade**, sem o mouse. Em programas antigos, por uma mensagem que não espera a resposta: um botão que abre uma janela prenderia a leitura até ela fechar.
+- **Teclas e mouse só depois de conferir que a janela da frente é a do programa.**
+
 ### IA
 
 - **Opcional.** As medidas não dependem dela, e ela nunca apaga um achado: só dá gravidade, separa conteúdo de defeito e explica.
@@ -87,10 +97,10 @@ Também servem de referência: uma pasta com HTML, imagens PNG, JPEG ou WebP e o
 | Um protótipo de exemplo em cada forma (canvas, HTML pronto e PNG) é lido, com as telas nos tamanhos certos | `e2e/references.mjs`, `e2e/claude-design.mjs` e `tests/reference.test.ts` |
 | Um site de exemplo com defeitos plantados (cor, espaço, texto, elemento faltando) tem todos apontados, com as medidas certas, e nenhum alarme na versão correta | `e2e/review.mjs` e `tests/compare.test.ts` |
 | Uma sequência com clique, digitação e troca de tela é gravada e repetida | `e2e/steps.mjs` |
+| Um programa do Windows igual ao protótipo não tem alarme, e os defeitos plantados em outro são apontados com as medidas | `e2e/windows.mjs`, `e2e/windows-steps.mjs` e `tests/window.test.ts` |
 | O ZIP malicioso é recusado, e a página de teste não alcança nada fora dela | `tests/reference.test.ts` e `e2e/references.mjs` |
 
 ## Depois
 
-- Aplicativos do Windows, atrás de `Target`
 - Partes de um site dentro de `iframe`, que hoje só entram na imagem
 - Conferir a leitura com um ZIP exportado pelo Claude Design
