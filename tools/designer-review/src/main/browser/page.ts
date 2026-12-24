@@ -63,6 +63,8 @@ export class WebPage {
   private closed = false;
   /** The state depends on where the page is scrolled to, such as what is under the mouse. */
   private staysInPlace = false;
+  /** How much smaller than its real size the page is being shown. */
+  private shrink = 1;
 
   private constructor(private readonly options: PageOptions) {
     const { session, size, visible } = options;
@@ -133,12 +135,14 @@ export class WebPage {
     const { size } = this.options;
     const [width = size.width, height = size.height] = this.window.getContentSize();
     await this.send('Emulation.setScrollbarsHidden', { hidden: false });
-    await this.send('Emulation.setDeviceMetricsOverride', { ...size, deviceScaleFactor: 0, mobile: false, scale: Math.min(1, width / size.width, height / size.height) });
+    this.shrink = Math.min(1, width / size.width, height / size.height);
+    await this.send('Emulation.setDeviceMetricsOverride', { ...size, deviceScaleFactor: 0, mobile: false, scale: this.shrink });
   }
 
   private async exactSize(): Promise<void> {
     await this.send('Emulation.setDeviceMetricsOverride', { ...this.options.size, deviceScaleFactor: this.options.scale ?? 1, mobile: false });
     await this.send('Emulation.setScrollbarsHidden', { hidden: true });
+    this.shrink = 1;
   }
 
   private onMessage(method: string, params: Record<string, unknown>): void {
@@ -268,7 +272,8 @@ export class WebPage {
   }
 
   private async mouse(type: string, { x, y }: { x: number; y: number }, button: 'none' | 'left' = 'left') {
-    await this.send('Input.dispatchMouseEvent', { type, x, y, button, buttons: type === 'mousePressed' ? 1 : 0, clickCount: button === 'none' ? 0 : 1 });
+    // The protocol measures from the corner of the window, as it is shown, and not in the page.
+    await this.send('Input.dispatchMouseEvent', { type, x: x * this.shrink, y: y * this.shrink, button, buttons: type === 'mousePressed' ? 1 : 0, clickCount: button === 'none' ? 0 : 1 });
   }
 
   private async press(key: string): Promise<void> {

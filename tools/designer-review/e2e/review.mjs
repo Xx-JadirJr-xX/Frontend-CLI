@@ -117,6 +117,8 @@ try {
   console.log('ok área ignorada, e as decisões continuam');
 
   await page.getByRole('button', { name: 'Protótipo e aplicação' }).click();
+  // Each one is only drawn once it comes into view, and the last ones start below a small window.
+  await page.locator('.board-picture').last().scrollIntoViewIfNeeded();
   await page.getByRole('img', { name: 'Tela Pedidos no celular' }).waitFor();
   await shot('reference');
   await page.getByRole('button', { name: 'Todas as revisões' }).click();
