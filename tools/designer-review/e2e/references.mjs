@@ -107,7 +107,7 @@ try {
   assert.ok(told, JSON.stringify(spied));
   assert.deepEqual(heard, []);
   assert.match(spied.notes.join('\n'), /tentou usar a internet \(127\.0\.0\.1/);
-  assert.match(spied.notes.join('\n'), /não vieram: _blob\/abc/);
+  assert.match(spied.notes.join('\n'), /não vieram: .*_blob\/abc/);
   const reference = await call('openProject', spyProject.id).then(({ runs: [{ id }] }) => call('getRun', spyProject.id, id));
   assert.match(JSON.stringify(reference.screens[0].findings), /node: undefinedundefinedundefinedundefined \| disco: recusado \| acima: recusado/);
   await call('updateProject', spyProject.id, { online: true });

@@ -88,6 +88,8 @@ try {
   await call('updateProject', project.id, { screens: [{ ...project.screens[0], url: `${site.address}/pedidos` }] });
   await page.getByRole('button', { name: 'Todas as revisões' }).click();
   await page.getByRole('button', { name: /^Loja/ }).click();
+  // The key does nothing until the review is open.
+  await page.getByRole('button', { name: 'Comparar', exact: true }).waitFor();
   await page.keyboard.press('F5');
   await page.locator('.work-bar').waitFor();
   await page.locator('.work-bar').waitFor({ state: 'detached' });
