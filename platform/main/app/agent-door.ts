@@ -38,7 +38,16 @@ const LONGEST = 1_000_000;
 
 const isWindows = process.platform === 'win32';
 /** A name in the space of Windows. On Linux a file, in a folder that only the user can enter. */
-const newPipe = () => (isWindows ? `\\\\.\\pipe\\dev-workstation-${randomUUID()}` : join(mkdtempSync(join(process.env.XDG_RUNTIME_DIR || tmpdir(), 'dev-workstation-')), 'porta'));
+function newPipe(): string {
+  if (isWindows) return `\\\\.\\pipe\\dev-workstation-${randomUUID()}`;
+  const folderIn = (place: string) => mkdtempSync(join(place, 'dev-workstation-'));
+  try {
+    return join(folderIn(process.env.XDG_RUNTIME_DIR || tmpdir()), 'porta');
+  } catch {
+    // The folder of the session may be gone, in a program that outlived it.
+    return join(folderIn(tmpdir()), 'porta');
+  }
+}
 
 /** Calls back with each line that arrives, and gives up on what is not made of lines. */
 export function onLines(socket: Socket, onLine: (line: string) => void, longest = Infinity): void {

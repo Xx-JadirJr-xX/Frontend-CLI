@@ -40,5 +40,9 @@ describe.runIf(process.platform === 'linux')('PATH de um programa aberto pelo me
     const env: NodeJS.ProcessEnv = { SHELL: shell(noisy), PATH: '.::/usr/bin', TERM: 'xterm' };
     await useShellPath(env);
     expect(env.PATH).toBe('/usr/bin');
+    // An empty one would mean the folder where the command runs.
+    env.PATH = 'node_modules/.bin';
+    await useShellPath(env);
+    expect(env.PATH).toContain('/usr/bin');
   });
 });

@@ -4,7 +4,7 @@ import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { chosenApps, manifestOf, root } from './apps.mjs';
+import { APPS, chosenApps, manifestOf, root } from './apps.mjs';
 
 const CATALOG = 'catalogo';
 /** The end of the names of what is of each system. Windows came first, and older workstations only know its names. */
@@ -37,7 +37,8 @@ const catalogs = SYSTEMS.map((system) => {
   if (known?.includes(name)) gh('release', 'download', CATALOG, '--pattern', name, '--output', file, '--clobber');
   else {
     // Only the first tool of a system finds no catalogue. Otherwise an earlier attempt stopped between removing the old one and putting the new.
-    const others = publishedFiles().filter((asset) => asset.endsWith('.zip') && asset.endsWith('-linux.zip') === (system === '-linux') && !asset.startsWith(`${id}-${version}`));
+    const isPackage = new RegExp(`^(?:${APPS.join('|')})-\\d+\\.\\d+\\.\\d+${system}\\.zip$`);
+    const others = publishedFiles().filter((asset) => isPackage.test(asset) && asset !== `${id}-${version}${system}.zip`);
     if (others.length) throw new Error(`Falta ${name} na release "${CATALOG}", e já há ferramentas publicadas para este sistema. Ponha o arquivo de volta antes de publicar.`);
     rmSync(file, { force: true });
   }

@@ -54,6 +54,7 @@ describe('o comando', () => {
     expect(fillCommand('npx vitest run {arquivos} --outputFile={relatorio}', ['a b.js', "d'água.js", '$(rm x)`y`.js'], '/t')).toBe(`npx vitest run 'a b.js' 'd'\\''água.js' '$(rm x)\`y\`.js' --outputFile='/t/relatorio'`);
     for (const command of ['jest "{arquivos}"', "sh -c 'jest {arquivos}'", 'echo \\"a "x {arquivos}"']) expect(() => fillCommand(command, ['a.js'], '/t')).toThrow('Tire as aspas');
     expect(fillCommand('jest "-t a" {arquivos}', ['a.js'], '/t')).toBe(`jest "-t a" 'a.js'`);
+    expect(fillCommand("# copo d'água\njest {arquivos}", ['a.js'], '/t')).toBe("# copo d'água\njest 'a.js'");
   });
 
   it.runIf(process.platform === 'win32')('recebe os arquivos e o lugar do relatório', () => {

@@ -37,7 +37,7 @@ export function pathOfShell(shell: string, env: NodeJS.ProcessEnv = process.env,
  * Only whole paths. Commands run inside the projects of the user, where `.` or `node_modules/.bin`
  * would let a project put its own program in the place of `git`.
  */
-const wholePaths = (path: string) => path.split(':').filter((folder) => isAbsolute(folder)).join(':');
+const wholePaths = (path: string) => path.split(':').filter((folder) => isAbsolute(folder)).join(':') || '/usr/local/bin:/usr/bin:/bin';
 
 /**
  * On Linux a program opened from the menu does not go through the files of the shell, where nvm and npm

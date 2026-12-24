@@ -7,7 +7,7 @@ O sharp traz a libvips e as bibliotecas de que ela precisa, reunidas em
 node_modules/@img/sharp-win32-x64/lib/libvips-42.dll no Windows e em
 node_modules/@img/sharp-wasm32/lib no Ubuntu. As que estão sob a
 LGPL 3 são usadas sem alterações, por ligação dinâmica: o arquivo pode ser
-trocado por outra versão compatível. Os textos da LGPL 3 e da GPL 3, que ela
+trocado por outra versão compatível, inclusive o .wasm do Ubuntu. Os textos da LGPL 3 e da GPL 3, que ela
 complementa, estão nesta pasta. O código-fonte e as instruções para montar o
 arquivo estão em <https://github.com/lovell/sharp-libvips>.
 

@@ -36,6 +36,8 @@ function isInQuotes(command: string, at: number): boolean {
   for (let index = 0; index < at; index += 1) {
     const char = command[index]!;
     if (char === '\\' && open !== "'") index += 1;
+    // A comment goes to the end of its line.
+    else if (char === '#' && !open && (index === 0 || /\s/.test(command[index - 1]!))) while (index < at && command[index] !== '\n') index += 1;
     else if (open ? char === open : /["'`]/.test(char)) open = open ? '' : char;
   }
   return open !== '';
