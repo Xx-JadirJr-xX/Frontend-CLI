@@ -28,7 +28,7 @@ function choose(choice: AiChoice): void {
   useAi.setState({ choice });
 }
 
-const EFFORTS: Record<string, string> = { low: 'Leve', medium: 'Médio', high: 'Alto', xhigh: 'Muito alto', max: 'Máximo', ultra: 'Ultra' };
+const EFFORTS: Record<string, string> = { low: 'Esforço leve', medium: 'Esforço médio', high: 'Esforço alto', xhigh: 'Esforço muito alto', max: 'Esforço máximo', ultra: 'Esforço ultra' };
 
 /** Looks for the AIs once, for every place that offers them. */
 export function useAiStatuses(): void {

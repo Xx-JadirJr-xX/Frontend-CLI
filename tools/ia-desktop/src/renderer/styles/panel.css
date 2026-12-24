@@ -3,35 +3,19 @@
   grid-template-rows: auto minmax(0, 1fr);
   min-height: 0;
   border-left: 1px solid var(--line);
-  background: var(--surface);
+  background: var(--bg);
 }
 
 .panel-tabs {
-  display: flex;
-  gap: 2px;
-  padding: 12px 12px 0;
+  gap: 0;
+  padding: 4px 6px 0;
   overflow: auto hidden;
   scrollbar-width: none;
   border-bottom: 1px solid var(--line);
 }
 
-.panel-tabs button {
-  flex: none;
-  padding: 6px 10px 10px;
-  border: 0;
-  border-bottom: 2px solid transparent;
-  background: none;
-  color: var(--muted);
-}
-
-.panel-tabs button:hover {
-  color: var(--text);
-}
-
-.panel-tabs button[aria-selected='true'] {
-  border-color: var(--accent);
-  color: var(--text);
-  font-weight: 600;
+.panel-tabs > button {
+  height: 40px;
 }
 
 .panel-body {
@@ -108,7 +92,7 @@ p.panel-note:not(.error) {
 }
 
 .change:hover {
-  background: var(--bg);
+  background: var(--hover);
 }
 
 .change code {
@@ -123,10 +107,6 @@ p.panel-note:not(.error) {
 .tree svg {
   flex: none;
   color: var(--muted);
-}
-
-[aria-expanded='true'] > .lucide-chevron-right {
-  transform: rotate(90deg);
 }
 
 .review {
@@ -214,49 +194,71 @@ p.panel-note:not(.error) {
 }
 
 .tree button:hover {
-  background: var(--bg);
+  background: var(--hover);
 }
 
+/* Each open file has its own sheet, as in an editor of code. */
 .editor-tabs {
   display: flex;
   flex: none;
-  align-items: center;
-  gap: 4px;
-  padding: 4px 8px;
+  align-items: stretch;
+  height: 36px;
   border-bottom: 1px solid var(--line);
+  background: var(--surface);
+}
+
+.editor-tabs > .icon-button {
+  align-self: center;
+  margin-inline: 6px;
 }
 
 .editor-tabs ul {
   display: flex;
-  gap: 2px;
   min-width: 0;
   margin: 0;
   padding: 0;
   overflow-x: auto;
+  scrollbar-width: none;
   list-style: none;
 }
 
 .editor-tabs li {
+  position: relative;
   display: flex;
   flex: none;
   align-items: center;
-  border-radius: 6px;
+  padding-right: 4px;
+  border-right: 1px solid var(--line);
   color: var(--muted);
 }
 
 .editor-tabs li[data-active] {
-  background: var(--sunken);
+  background: var(--bg);
   color: var(--text);
+}
+
+.editor-tabs li[data-active]::before {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 2px;
+  background: var(--accent);
+  content: '';
 }
 
 .editor-tabs li > button:first-child {
   display: flex;
   align-items: center;
   gap: 7px;
-  padding: 4px 2px 4px 10px;
+  height: 100%;
+  padding: 0 4px 0 12px;
   border: 0;
   background: none;
   font-size: 13px;
+}
+
+.editor-tabs li > .icon-button {
+  width: 22px;
+  height: 22px;
 }
 
 .unsaved {
@@ -286,11 +288,6 @@ p.panel-note:not(.error) {
   flex: 1;
   min-height: 0;
   overflow: hidden;
-}
-
-.text-search .icon-button[aria-pressed='true'] {
-  background: var(--accent-soft);
-  color: var(--accent);
 }
 
 .search-results {
@@ -327,7 +324,7 @@ p.panel-note:not(.error) {
 }
 
 .search-results li button:hover {
-  background: var(--bg);
+  background: var(--hover);
 }
 
 .search-results code {
@@ -342,12 +339,10 @@ p.panel-note:not(.error) {
 }
 
 .preview-address .field {
-  padding: 4px 10px;
+  min-height: 30px;
+  padding: 3px 12px;
+  border-radius: 15px;
   font-size: 13px;
-}
-
-.preview-address .field[aria-invalid='true'] {
-  border-color: var(--danger);
 }
 
 .preview-tools {
@@ -355,11 +350,9 @@ p.panel-note:not(.error) {
 }
 
 .preview-tools select {
+  min-height: 28px;
   margin-right: auto;
-  padding: 3px 4px;
-  border: 1px solid var(--line);
-  border-radius: 6px;
-  background: var(--raised);
+  padding: 2px 8px;
   font-size: 13px;
 }
 
@@ -400,7 +393,7 @@ p.panel-note:not(.error) {
   min-height: 0;
   padding: 8px 0 8px 12px;
   overflow: hidden;
-  background: #0f1115;
+  background: #171716;
 }
 
 .terminal-host {

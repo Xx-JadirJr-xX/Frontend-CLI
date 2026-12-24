@@ -30,8 +30,8 @@ export async function launchApp(name, { root: data, env = {} }, args = [], { exe
     // And a window behind another one is still drawn: Chromium stops, and a picture of it never comes.
     args: [...(executablePath === electronPath ? [name === 'workstation' ? resolve(root, name) : resolve(root, 'tools', name)] : []), '--disable-gpu', '--disable-features=CalculateNativeWinOcclusion', `--workstation-root=${data}`, ...args],
     env: cleanEnv(env),
-    // Playwright would otherwise force the light theme.
-    colorScheme: null,
+    // Playwright would otherwise force the light theme. `E2E_THEME=dark` is for looking at every picture in it.
+    colorScheme: process.env.E2E_THEME ?? null,
   });
   // Asked for now: Playwright no longer knows it once the app has quit.
   const child = app.process();

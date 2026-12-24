@@ -29,7 +29,7 @@ export function Converter({ hidden, onEdit }: { hidden: boolean; onEdit: (id: st
   useActivity(running ? { text: `Convertendo ${rows.length} imagens`, tone: 'info' } : null);
   if (!rows.length)
     return (
-      <main className="empty" hidden={hidden}>
+      <main className="blank" hidden={hidden}>
         <Images size={40} aria-hidden />
         <h1>Converter imagens</h1>
         <p className="muted">Arraste arquivos ou pastas para cá. Tudo acontece no seu computador.</p>

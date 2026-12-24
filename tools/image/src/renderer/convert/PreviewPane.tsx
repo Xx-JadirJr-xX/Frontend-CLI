@@ -69,7 +69,7 @@ export function PreviewPane({ id }: { id: string }) {
       <header>
         <strong title={row.name}>{row.name}</strong>
         {busy && <LoaderCircle className="spin muted" size={15} aria-label="Preparando a prévia" />}
-        <div className="segments" role="group" aria-label="Tamanho na tela">
+        <div className="segments fit" role="group" aria-label="Tamanho na tela">
           <button aria-pressed={!real} onClick={() => setReal(false)}>
             Inteira
           </button>

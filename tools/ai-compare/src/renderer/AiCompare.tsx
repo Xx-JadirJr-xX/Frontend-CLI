@@ -1,9 +1,11 @@
+import { Cable, ChartColumn, Columns2 } from 'lucide-react';
 import { useEffect, useRef, type CSSProperties } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { EnvironmentScreen } from '@platform/renderer/agents/EnvironmentScreen';
 import { useEnvironment } from '@platform/renderer/agents/useEnvironment';
 import { attempt } from '@platform/renderer/notices';
 import type { Command } from '@platform/renderer/palette/commands';
+import { pendingPlace, type Place } from '@platform/renderer/shell/Rail';
 import { Splitter } from '@platform/renderer/shell/Splitter';
 import { ToolFrame } from '@platform/renderer/shell/ToolFrame';
 import { useStored } from '@platform/renderer/shell/useStored';
@@ -57,8 +59,17 @@ export function AiCompare() {
   const asked = history.find(({ id }) => id === work?.comparison)?.answers.length;
   useActivity(work && { tone: 'info', text: work.what === 'judge' ? 'Avaliando respostas' : asked ? `Comparando ${asked} modelos` : 'Comparando modelos' });
   const commands = useCommands();
+  /** The comparison the user was looking at, to come back to from the scoreboard. */
+  const comparing = useRef<typeof view>({ screen: 'new' });
+  if (view.screen === 'new' || view.screen === 'comparison') comparing.current = view;
+  const missing = PROVIDER_IDS.filter((id) => statuses[id] && !isReady(statuses[id])).length;
+  const places: Place[] = [
+    { id: 'comparisons', label: 'Comparações', icon: Columns2, isCurrent: comparing.current === view, run: () => show(comparing.current) },
+    { id: 'scoreboard', label: 'Placar', icon: ChartColumn, isCurrent: view.screen === 'scoreboard', run: () => show({ screen: 'scoreboard' }) },
+    { id: 'environment', label: 'Ambiente', icon: Cable, isCurrent: view.screen === 'environment', waiting: pendingPlace(missing), atEnd: true, run: () => show({ screen: 'environment' }) },
+  ];
   return (
-    <ToolFrame name="AI Compare" commands={commands} searchLabel="Buscar comandos e comparações">
+    <ToolFrame name="AI Compare" commands={commands} places={places} searchLabel="Buscar comandos e comparações">
       <div className="shell" data-sidebar style={{ '--sidebar': `${width}px` } as CSSProperties}>
         <Sidebar />
         <Splitter label="Largura da lista" side="left" value={width} min={200} max={480} keep={480} onChange={setWidth} onReset={() => setWidth(SIDEBAR_WIDTH)} />

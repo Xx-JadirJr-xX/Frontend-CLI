@@ -21,8 +21,8 @@ export function ToolList() {
     attempt(window.app.refreshCatalog().finally(() => setAsking(false)));
   };
   return (
-    <main className="catalog">
-      <header>
+    <main className="page catalog">
+      <header className="page-head">
         <h1>Ferramentas</h1>
         <button className="button" disabled={asking} onClick={refresh}>
           <RefreshCw size={14} className={asking ? 'spin' : undefined} aria-hidden /> Procurar atualizações
@@ -90,12 +90,12 @@ function Tool({ tool }: { tool: ToolState }) {
           )
         ) : (
           <>
+            <span className="catalog-detail">{installed === 'local' ? 'Do código-fonte' : installed}</span>
             {installed !== 'local' && !open && (
               <button className="icon-button" aria-label={`Desinstalar ${name}`} title="Desinstalar" onClick={() => setRemoving(true)}>
                 <Trash2 size={15} />
               </button>
             )}
-            <span className="catalog-detail">{installed === 'local' ? 'Do código-fonte' : installed}</span>
             {newer && (
               <button className="button" aria-label={`Atualizar ${name} para ${available.version}`} title={open ? 'A nova versão vale quando você fechar e abrir a ferramenta.' : undefined} onClick={install}>
                 Atualizar para {available.version}

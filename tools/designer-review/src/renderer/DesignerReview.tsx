@@ -1,14 +1,15 @@
 import type { Command } from '@platform/renderer/palette/commands';
 import { attempt } from '@platform/renderer/notices';
+import type { Place } from '@platform/renderer/shell/Rail';
 import { ToolFrame } from '@platform/renderer/shell/ToolFrame';
 import { useActivity } from '@platform/renderer/useActivity';
-import { House, LoaderCircle } from 'lucide-react';
+import { House, Link2, ListChecks, LoaderCircle, Monitor } from 'lucide-react';
 import { statusOf } from '@tool/shared/model';
 import { HomeScreen } from './home/HomeScreen';
 import { NewReview } from './home/NewReview';
 import { useAiStatuses } from './project/AiPicker';
 import { ProjectScreen } from './project/ProjectScreen';
-import { goHome, openScreen, runScreens, select, startCreating, useReview } from './store';
+import { goHome, openPanel, openScreen, runScreens, select, startCreating, useReview } from './store';
 
 /** Goes to the next open finding of the screen, or to the one before. */
 function step(direction: 1 | -1): void {
@@ -20,7 +21,7 @@ function step(direction: 1 | -1): void {
 }
 
 export function DesignerReview() {
-  const { project, creating, work, screenId, recording, links } = useReview();
+  const { project, creating, work, screenId, panel, recording, links, chat } = useReview();
   useAiStatuses();
   useActivity(work ? { text: work.text.slice(0, 200), tone: work.waits ? 'warn' : 'info' } : recording ? { text: 'Gravando os passos', tone: 'info' } : null);
   const commands: Command[] = [
@@ -36,20 +37,27 @@ export function DesignerReview() {
         ]
       : []),
   ];
+  const isReviewing = project !== null && chat?.projectId === project.id && chat.running && !chat.closed;
+  // Without screens, the prototype is what there is to see.
+  const shown = project && !project.screens.length && panel === null ? 'reference' : panel;
+  const places: Place[] = [
+    { id: 'home', label: 'Todas as revisões', icon: House, isCurrent: !project, shortcut: 'Alt+Home', run: goHome },
+    ...(project
+      ? [
+          { id: 'screens', label: 'Telas', icon: Monitor, isCurrent: shown === null, run: () => openPanel(null) },
+          { id: 'coverage', label: 'Cobertura', icon: ListChecks, isCurrent: shown === 'coverage', working: isReviewing ? 'A IA está revisando' : null, run: () => openPanel('coverage') },
+          { id: 'reference', label: 'Protótipo e aplicação', icon: Link2, isCurrent: shown === 'reference', run: () => openPanel('reference') },
+        ]
+      : []),
+  ];
   return (
     <ToolFrame
       name={project ? project.name : 'Designer Review'}
       commands={commands}
       searchLabel="Buscar comandos e telas"
-      actions={
-        project && (
-          <button className="icon-button" aria-label="Todas as revisões" title="Todas as revisões (Alt+Home)" onClick={goHome}>
-            <House size={16} />
-          </button>
-        )
-      }
+      places={places}
     >
-      {project ? <ProjectScreen project={project} /> : creating ? <NewReview /> : <HomeScreen />}
+      {project ? <ProjectScreen project={project} /> : <div className="shell">{creating ? <NewReview /> : <HomeScreen />}</div>}
       <WorkBar />
     </ToolFrame>
   );

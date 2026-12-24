@@ -22,6 +22,11 @@ try {
   await page.getByRole('button', { name: 'Escolher pasta' }).click();
   await page.getByLabel('Endereço da aplicação').fill(`${site.address}/pedidos`);
   await page.getByLabel('Nome da revisão').fill('Minha loja');
+  // Going to look at something else loses nothing of what was filled in.
+  await page.getByRole('button', { name: 'Todas as revisões' }).click();
+  await page.getByRole('button', { name: 'Nova revisão' }).click();
+  assert.equal(await page.getByLabel('Nome da revisão').inputValue(), 'Minha loja');
+  assert.equal(await page.getByLabel('Endereço da aplicação').inputValue(), `${site.address}/pedidos`);
   await page.getByRole('button', { name: 'Criar revisão' }).click();
   await page.getByRole('heading', { name: 'Lista de pedidos' }).waitFor();
   await page.getByRole('img', { name: 'Tela Lista de pedidos' }).waitFor();
@@ -121,6 +126,14 @@ try {
   await page.locator('.board-picture').last().scrollIntoViewIfNeeded();
   await page.getByRole('img', { name: 'Tela Pedidos no celular' }).waitFor();
   await shot('reference');
+  // A long name takes nothing from the search beside it, and the keyboard stays where it was.
+  await page.getByLabel('Nome da revisão').fill('Loja com um nome comprido '.repeat(7));
+  await page.getByRole('button', { name: 'Cobertura' }).focus();
+  await page.keyboard.press('Enter');
+  await page.getByRole('heading', { name: 'Cobertura' }).waitFor();
+  assert.equal(await page.evaluate(() => document.activeElement.getAttribute('aria-label')), 'Cobertura');
+  await page.locator('.titlebar-name', { hasText: 'comprido' }).waitFor();
+  assert.ok(await page.evaluate(() => document.querySelector('.titlebar-search').getBoundingClientRect().right <= document.querySelector('.titlebar').getBoundingClientRect().right));
   await page.getByRole('button', { name: 'Todas as revisões' }).click();
   await page.getByText('4 telas').waitFor();
   assert.deepEqual(errors, []);

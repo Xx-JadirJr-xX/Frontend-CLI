@@ -44,7 +44,7 @@
 .markdown .code-block {
   overflow: hidden;
   border: 1px solid var(--line);
-  border-radius: 6px;
+  border-radius: var(--radius);
 }
 
 .code-block-head {
@@ -52,7 +52,7 @@
   align-items: center;
   justify-content: space-between;
   padding: 2px 4px 2px 12px;
-  background: var(--surface);
+  background: var(--sunken);
   color: var(--muted);
   font-size: 12px;
 }

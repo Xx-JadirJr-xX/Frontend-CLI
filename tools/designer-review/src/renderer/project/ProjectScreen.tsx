@@ -1,8 +1,7 @@
 import { attempt } from '@platform/renderer/notices';
 import { Splitter } from '@platform/renderer/shell/Splitter';
 import { useStored } from '@platform/renderer/shell/useStored';
-import { Check, Info, ListChecks, LoaderCircle, Play, TriangleAlert } from 'lucide-react';
-import { useState } from 'react';
+import { Check, Play, TriangleAlert } from 'lucide-react';
 import { statusOf, type Project, type Screen } from '@tool/shared/model';
 import { ResultTab } from '../result/ResultTab';
 import { openScreen, openTab, runScreens, setLinks, useReview, type Tab } from '../store';
@@ -15,14 +14,13 @@ const TABS: Record<Tab, string> = { result: 'Resultado', steps: 'Passos', setup:
 const SIDEBAR = 250;
 
 export function ProjectScreen({ project }: { project: Project }) {
-  const { screenId, tab, work, recording, links, chat } = useReview();
+  const { screenId, panel, tab, work, recording, links } = useReview();
   const [width, setWidth] = useStored('designer-review.sidebar', SIDEBAR);
-  const [panel, setPanel] = useState<'coverage' | 'reference' | null>(null);
   const screen = project.screens.find(({ id }) => id === screenId);
   const isBusy = work !== null || recording !== null;
   return (
     <div className="shell" data-sidebar style={{ '--sidebar': `${width}px` } as React.CSSProperties}>
-      <aside className="review-side" aria-label="Telas">
+      <aside className="side-list review-side" aria-label="Telas">
         <div className="side-actions">
           <button className="button" data-kind="primary" title="Comparar todas (Shift+F5)" disabled={isBusy || !project.screens.length} onClick={() => attempt(runScreens(project.screens.map(({ id }) => id), links))}>
             <Play size={14} aria-hidden /> Comparar todas
@@ -33,23 +31,14 @@ export function ProjectScreen({ project }: { project: Project }) {
         </div>
         <nav>
           {project.screens.map((item) => (
-            <ScreenRow key={item.id} screen={item} project={project} isCurrent={item.id === screenId && !panel} onOpen={() => (setPanel(null), openScreen(item.id))} />
+            <ScreenRow key={item.id} screen={item} project={project} isCurrent={item.id === screenId && !panel} onOpen={() => openScreen(item.id)} />
           ))}
           {!project.screens.length && <p className="muted side-note">Nenhuma tela. Adicione uma em Protótipo.</p>}
         </nav>
-        <div className="side-panels">
-          <button className="side-reference" aria-current={panel === 'coverage' || undefined} onClick={() => setPanel('coverage')}>
-            <ListChecks size={15} aria-hidden /> Cobertura
-            {chat?.projectId === project.id && chat.running && !chat.closed && <LoaderCircle size={14} className="spin" aria-label="A IA está revisando" />}
-          </button>
-          <button className="side-reference" aria-current={panel === 'reference' || undefined} onClick={() => setPanel('reference')}>
-            <Info size={15} aria-hidden /> Protótipo e aplicação
-          </button>
-        </div>
       </aside>
       <Splitter label="Largura da lista de telas" value={width} min={180} max={420} side="left" keep={560} onChange={setWidth} onReset={() => setWidth(SIDEBAR)} />
       {panel === 'coverage' ? (
-        <CoveragePanel key={project.id} project={project} onOpenScreen={() => setPanel(null)} />
+        <CoveragePanel key={project.id} project={project} />
       ) : panel === 'reference' || !screen ? (
         <ReferencePanel key={project.id} project={project} />
       ) : (

@@ -67,8 +67,8 @@ export function Composer({ session, focused }: { session: SessionSnapshot; focus
               <Square size={12} aria-hidden /> Parar
             </button>
           )}
-          <button className="button" data-kind="primary" aria-label="Enviar" disabled={lost || empty} onClick={() => void send()}>
-            <ArrowUp size={16} />
+          <button className="send" aria-label="Enviar" disabled={lost || empty} onClick={() => void send()}>
+            <ArrowUp size={17} />
           </button>
         </div>
       </PromptField>

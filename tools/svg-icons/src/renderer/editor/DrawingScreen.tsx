@@ -90,7 +90,7 @@ function Canvas({ svg, name, busy, box }: { svg: string; name: string; busy: boo
   return (
     <section className="canvas" aria-busy={busy}>
       <div className="canvas-tools">
-        <div className="segmented" role="group" aria-label="Fundo">
+        <div className="segments" role="group" aria-label="Fundo">
           {(Object.keys(BACKGROUNDS) as Background[]).map((id) => (
             <button key={id} aria-pressed={background === id} onClick={() => setBackground(id)}>
               {BACKGROUNDS[id]}
@@ -105,7 +105,7 @@ function Canvas({ svg, name, busy, box }: { svg: string; name: string; busy: boo
       </div>
       <div className="stage" data-background={background}>
         <div className="sheet" style={{ aspectRatio: `${box.width} / ${box.height}`, ...(grid && canGrid && { '--cells-x': box.width, '--cells-y': box.height }) }} data-grid={(grid && canGrid) || undefined}>
-          <SvgImage svg={svg} size={512} ink={background === 'dark' ? '#ffffff' : '#1c2029'} label={name} />
+          <SvgImage svg={svg} size={512} ink={background === 'dark' ? '#ffffff' : '#1f1e1c'} label={name} />
         </div>
         {busy && (
           <p className="busy" role="status">
@@ -118,7 +118,7 @@ function Canvas({ svg, name, busy, box }: { svg: string; name: string; busy: boo
           <div key={theme} data-background={theme}>
             {REAL_SIZES.map((size) => (
               <figure key={size}>
-                <SvgImage svg={svg} size={size} ink={theme === 'dark' ? '#ffffff' : '#1c2029'} label={`${size} pixels`} />
+                <SvgImage svg={svg} size={size} ink={theme === 'dark' ? '#ffffff' : '#1f1e1c'} label={`${size} pixels`} />
                 <figcaption>{size}</figcaption>
               </figure>
             ))}

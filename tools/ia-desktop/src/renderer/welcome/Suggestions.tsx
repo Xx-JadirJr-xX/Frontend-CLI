@@ -21,8 +21,8 @@ export function Suggestions({ onChoose }: { onChoose: (prompt: string, inPlace: 
     <ul className="suggestions" aria-label="Sugestões">
       {SUGGESTIONS.map(({ icon: Icon, title, prompt, inPlace = false }) => (
         <li key={title}>
-          <button type="button" className="button" onClick={() => onChoose(prompt, inPlace)}>
-            <Icon size={15} aria-hidden /> {title}
+          <button type="button" onClick={() => onChoose(prompt, inPlace)}>
+            <Icon size={17} aria-hidden /> {title}
           </button>
         </li>
       ))}

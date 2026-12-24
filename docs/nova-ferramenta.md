@@ -13,9 +13,19 @@ O nome da pasta também é o da pasta de dados no computador do usuário. Depois
 - **`src/main/index.ts`** chama `runApp`, que cuida da janela, dos dados e da saída. Opções: `agents: createAgents` para usar as IAs, `background: true` para atalho e bandeja, `webview: true` para mostrar outros sites.
 - **`src/main/start.ts`** monta os serviços da ferramenta. Recebe o `AppHost`, com as configurações, as pastas confiáveis, as IAs e a pasta de dados, e devolve como encerrar.
 - **`src/shared/ipc.ts`** lista o que a página pode pedir. Os canais começam com o nome da ferramenta. O `preload` e o `global.d.ts` já os usam.
-- **`src/renderer`** é a página. A tela começa por `ToolFrame`, que traz a barra de título, a paleta e os atalhos.
+- **`src/renderer`** é a página. A tela começa por `ToolFrame`, que traz a barra de título, a paleta, os atalhos e a trilha de ícones.
 
-Do lado da página, use o que é comum: `attempt` e `tell` para avisos, `reportUnsaved` para arquivos não salvos, `useActivity` para dizer à workstation o que está acontecendo, `useSettings` e as cores de `platform/renderer/styles/base.css`.
+Do lado da página, use o que é comum: `attempt` e `tell` para avisos, `reportUnsaved` para arquivos não salvos, `useActivity` para dizer à workstation o que está acontecendo, `useSettings` e os estilos descritos abaixo.
+
+## A aparência
+
+As oito janelas têm de parecer um programa só. O que é comum está em `platform/renderer/styles`, e o CSS da ferramenta fica só com o que é dela.
+
+- **Trilha de ícones**: os lugares da ferramenta entram em `places`, no `ToolFrame`. O que vale para o programa todo, como Ambiente e Configurações, vai no fim, com `atEnd`.
+- **Área principal**: um `.shell`, com `data-sidebar` quando há uma lista à esquerda (`.side-list`). Uma tela de texto ou formulário é uma `.page`, com `.page-head` no alto.
+- **Pedidos à IA**: `.prompt-box` com o texto e, embaixo, `.prompt-row` com os anexos, as escolhas discretas (`.settings`) e o envio.
+- **Peças**: `.button` (`data-kind="primary"` no máximo um por tela), `.icon-button`, `.tabs`, `.segments`, `.switch`, `.field`, `.check`, `.notice`, `.blank` para uma tela vazia e `ConfirmDialog` para perguntas.
+- **Cores** sempre pelas variáveis de `base.css`, que mudam com o tema. O índigo é só para o foco e o que está selecionado.
 
 ## Atender a agentes
 

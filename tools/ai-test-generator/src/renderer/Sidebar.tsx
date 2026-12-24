@@ -1,4 +1,4 @@
-import { LoaderCircle, Plus, ShieldCheck } from 'lucide-react';
+import { LoaderCircle, Plus } from 'lucide-react';
 import { attempt } from '@platform/renderer/notices';
 import type { Project, SuiteSummary } from '@tool/shared/suite';
 import { openSuite, show, useTool } from './state';
@@ -16,14 +16,9 @@ export function progressOf({ scenarios, accepted, automated, failed }: SuiteSumm
 export function Sidebar({ project }: { project: Project }) {
   const { view, suite, jobs } = useTool();
   return (
-    <nav className="suites" aria-label="Conjuntos de cenários">
-      <button className="button" data-kind="primary" onClick={() => show('new')}>
+    <nav className="side-list suites" aria-label="Conjuntos de cenários">
+      <button className="button" onClick={() => show('new')}>
         <Plus size={15} /> Novos cenários
-      </button>
-      <button className="suite-link" aria-current={view === 'project' ? 'page' : undefined} onClick={() => show('project')}>
-        <strong>
-          <ShieldCheck size={14} aria-hidden /> Visão do projeto
-        </strong>
       </button>
       {project.suites.length > 0 && <h2>Histórico</h2>}
       <ul>

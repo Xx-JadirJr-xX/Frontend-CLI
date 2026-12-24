@@ -51,7 +51,7 @@ export function SearchTab({ session }: { session: SessionSnapshot }) {
   for (const match of result?.matches ?? []) files.set(match.path, [...(files.get(match.path) ?? []), match]);
   return (
     <>
-      <div className="panel-bar text-search">
+      <div className="panel-bar">
         <input ref={field} className="field" aria-label="Buscar no projeto" placeholder="Buscar no projeto" value={query} onChange={(event) => change({ query: event.target.value })} />
         <button className="icon-button" aria-label="Diferenciar maiúsculas" title="Diferenciar maiúsculas" aria-pressed={matchCase} onClick={() => change({ matchCase: !matchCase })}>
           <CaseSensitive size={16} />

@@ -2,6 +2,7 @@ import { Clapperboard, RefreshCw } from 'lucide-react';
 import { useMemo } from 'react';
 import { attempt } from '@platform/renderer/notices';
 import type { Command } from '@platform/renderer/palette/commands';
+import type { Place } from '@platform/renderer/shell/Rail';
 import { ToolFrame } from '@platform/renderer/shell/ToolFrame';
 import { useActivity } from '@platform/renderer/useActivity';
 import { pendingOf } from '@tool/shared/jobs';
@@ -12,11 +13,6 @@ import { ProjectList } from './editor/ProjectList';
 import { newProject, useEditor } from './editor/store';
 import { QueueBar } from './queue/QueueBar';
 import { show, useVideo } from './state';
-
-const TABS = [
-  { id: 'convert', name: 'Converter', Icon: RefreshCw },
-  { id: 'edit', name: 'Editar', Icon: Clapperboard },
-] as const;
 
 export function Video() {
   const tab = useVideo((state) => state.tab);
@@ -45,23 +41,19 @@ export function Video() {
     ],
     [editing, pending, queue.paused],
   );
+  const places: Place[] = [
+    { id: 'convert', label: 'Converter', icon: RefreshCw, isCurrent: tab === 'convert', shortcut: 'Ctrl+1', working: pending ? 'Há vídeos na fila' : null, run: () => show('convert') },
+    { id: 'edit', label: 'Editar', icon: Clapperboard, isCurrent: tab === 'edit', shortcut: 'Ctrl+2', run: () => show('edit') },
+  ];
   return (
     <ToolFrame
       name="Vídeo"
       commands={commands}
       searchLabel="Buscar comandos"
-      actions={
-        <nav className="tabs" aria-label="Partes da ferramenta">
-          {TABS.map(({ id, name, Icon }) => (
-            <button key={id} aria-current={tab === id ? 'page' : undefined} onClick={() => show(id)}>
-              <Icon size={14} aria-hidden /> {name}
-            </button>
-          ))}
-        </nav>
-      }
+      places={places}
+      status={tab === 'edit' && <QueueBar />}
     >
-      {tab === 'convert' ? <ConvertScreen /> : project ? <Editor project={project} /> : <ProjectList />}
-      {tab === 'edit' && <QueueBar />}
+      <div className="shell">{tab === 'convert' ? <ConvertScreen /> : project ? <Editor project={project} /> : <ProjectList />}</div>
     </ToolFrame>
   );
 }

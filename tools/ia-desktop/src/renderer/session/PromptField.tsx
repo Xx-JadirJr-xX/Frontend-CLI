@@ -60,7 +60,7 @@ export function PromptField({ draft, cwd, provider, committedOnly = false, label
   };
   return (
     <div
-      className="composer-box"
+      className="prompt-box"
       data-dragging={dragging || undefined}
       onDragOver={(event) => {
         if (!event.dataTransfer.types.includes('Files')) return;
@@ -90,7 +90,7 @@ export function PromptField({ draft, cwd, provider, committedOnly = false, label
         onPaste={onPaste}
         onKeyDown={onKeyDown}
       />
-      <div className="composer-row">
+      <div className="prompt-row">
         <button
           type="button"
           className="icon-button"

@@ -43,6 +43,8 @@ try {
   // The target.
   await page.getByLabel('Arquivos do projeto').fill('frete');
   await page.getByRole('checkbox', { name: 'src/frete.js' }).check();
+  // In a small window the end of the form is reached by scrolling.
+  assert.equal(await page.locator('main').evaluate((main) => getComputedStyle(main).overflowY), 'auto');
   await page.getByLabel(/^IA/).selectOption('codex');
   await page.getByLabel('Modelo').selectOption('modelo-a');
   await page.screenshot({ path: join(shots, 'generator-target.png') });

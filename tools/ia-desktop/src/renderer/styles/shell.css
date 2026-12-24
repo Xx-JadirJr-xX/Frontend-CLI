@@ -1,21 +1,29 @@
-.sidebar {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  min-height: 0;
-  padding: 12px;
-  border-right: 1px solid var(--line);
-  background: var(--surface);
-}
-
 .sidebar-top {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 4px;
 }
 
-.sidebar-top .button {
+.new-conversation {
+  display: flex;
   flex: 1;
+  align-items: center;
+  gap: 9px;
+  height: 34px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  font-weight: 500;
+  text-align: left;
+}
+
+.new-conversation:hover {
+  background: var(--hover);
+}
+
+.new-conversation[aria-current='true'] {
+  background: var(--selected);
 }
 
 .session-list {
@@ -41,7 +49,7 @@
   flex: 1;
   min-width: 0;
   overflow: hidden;
-  font-size: 13px;
+  font-size: 12px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -55,19 +63,15 @@
 .project li {
   display: flex;
   align-items: center;
-  border-radius: 6px;
+  border-radius: 8px;
 }
 
-.project li:hover {
-  background: var(--bg);
-}
-
-.project li[data-beside] {
-  background: var(--bg);
+.project li:is(:hover, [data-beside]) {
+  background: var(--hover);
 }
 
 .project li[data-active] {
-  background: var(--accent-soft);
+  background: var(--selected);
 }
 
 .project .icon-button {
@@ -92,7 +96,8 @@
   align-items: center;
   gap: 8px;
   min-width: 0;
-  padding: 5px 6px 5px 11px;
+  height: 32px;
+  padding: 0 8px 0 11px;
   border: 0;
   background: none;
   text-align: left;
@@ -103,9 +108,12 @@
   color: var(--muted);
 }
 
+/* Which of the two it is, without taking the eye from the names. */
 .session-link b {
   flex: none;
-  font-size: 12px;
+  font-size: 11px;
+  font-weight: 500;
+  opacity: 0.85;
 }
 
 .session-name {
@@ -130,7 +138,7 @@
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: var(--line);
+  background: var(--edge);
 }
 
 .status-dot[data-status='running'] {
@@ -145,42 +153,10 @@
   background: var(--ok);
 }
 
-.sidebar-foot {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 7px 10px;
-  border: 0;
-  border-radius: 6px;
-  background: none;
-  text-align: left;
-}
-
-.sidebar-foot:hover,
-.sidebar-foot[aria-current='true'] {
-  background: var(--bg);
-}
-
-.badge {
-  margin-left: auto;
-  color: var(--warn);
-  font-size: 12px;
-}
-
-.composer-box {
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  background: var(--raised);
-}
-
-.composer-box {
-  position: relative;
-}
-
 .completions {
   position: absolute;
   right: 0;
-  bottom: calc(100% + 6px);
+  bottom: calc(100% + 8px);
   left: 0;
   z-index: 5;
   max-height: 300px;
@@ -190,7 +166,7 @@
   border: 1px solid var(--line);
   border-radius: var(--radius);
   background: var(--raised);
-  box-shadow: 0 8px 28px rgb(0 0 0 / 0.2);
+  box-shadow: var(--shadow-high);
   list-style: none;
 }
 
@@ -198,13 +174,13 @@
   display: flex;
   align-items: baseline;
   gap: 10px;
-  padding: 4px 8px;
-  border-radius: 4px;
+  padding: 5px 10px;
+  border-radius: 6px;
   cursor: pointer;
 }
 
 .completions li[aria-selected='true'] {
-  background: var(--accent-soft);
+  background: var(--selected);
 }
 
 .completions span {
@@ -223,33 +199,12 @@
   white-space: nowrap;
 }
 
-.composer-box:focus-within {
-  border-color: var(--accent);
-}
-
-.composer-box textarea {
-  display: block;
-  width: 100%;
-  max-height: 40vh;
-  padding: 12px 14px 4px;
-  border: 0;
-  outline: 0;
-  background: none;
-  field-sizing: content;
-  resize: none;
-}
-
-.composer-box[data-dragging] {
-  border-color: var(--accent);
-  background: var(--accent-soft);
-}
-
 .attachments {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
   margin: 0;
-  padding: 10px 12px 0;
+  padding: 12px 14px 0;
   list-style: none;
 }
 
@@ -262,8 +217,8 @@
   max-width: 100%;
   overflow: hidden;
   border: 1px solid var(--line);
-  border-radius: 6px;
-  background: var(--surface);
+  border-radius: var(--radius);
+  background: var(--bg);
 }
 
 .attachments img {
@@ -297,66 +252,85 @@
   background: var(--raised);
 }
 
-.composer-row > .icon-button:first-child {
-  flex: none;
-}
-
-.composer-row > :nth-child(2) {
+/* The file button stays at the left, and what sends at the right. */
+.prompt-row > :nth-child(2) {
   margin-right: auto;
-}
-
-.composer-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 8px;
 }
 
 .composer-actions {
   display: flex;
+  align-items: center;
+  align-self: flex-end;
   gap: 8px;
+}
+
+.send {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--primary);
+  color: var(--on-primary);
+  transition: opacity 120ms;
+}
+
+.send:hover:not(:disabled) {
+  opacity: 0.85;
+}
+
+.send:disabled {
+  background: var(--selected);
+  color: var(--muted);
+  opacity: 1;
 }
 
 .new-session {
   display: grid;
   align-content: center;
   justify-items: center;
-  padding: 32px;
+  /* A little above the middle, which is where the eye looks for it. */
+  padding: 32px 32px 12vh;
 }
 
 .new-session form {
   display: grid;
-  gap: 14px;
-  width: min(680px, 100%);
+  gap: 16px;
+  width: min(720px, 100%);
 }
 
 .new-session h1 {
-  font-size: 26px;
+  font-size: 30px;
+  font-weight: 500;
+  letter-spacing: -0.02em;
   line-height: 1.25;
+  text-align: center;
 }
 
 .provider-choice {
   display: flex;
   align-items: center;
-  gap: 8px;
+  justify-content: center;
+  gap: 12px;
   margin: 0;
   padding: 0;
   border: 0;
 }
 
-.provider-choice label {
-  padding: 5px 14px;
-  border: 1px solid var(--line);
-  border-radius: 6px;
-  background: var(--surface);
-  cursor: pointer;
+.provider-choice .segments label {
+  min-height: 30px;
+  padding-inline: 16px;
 }
 
-.provider-choice label:has(:checked) {
-  border-color: var(--provider);
-  color: var(--provider);
-  font-weight: 600;
+.provider-choice label::before {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--provider);
+  content: '';
 }
 
 .provider-choice label:has(:disabled) {
@@ -366,7 +340,7 @@
 
 .provider-choice label:has(:focus-visible) {
   outline: 2px solid var(--accent);
-  outline-offset: 2px;
+  outline-offset: 1px;
 }
 
 .provider-choice input {
@@ -374,42 +348,32 @@
   opacity: 0;
 }
 
-.provider-choice .link {
-  margin-left: 8px;
+.new-session .prompt-row > .button {
+  border-radius: 16px;
+}
+
+/* How the conversation is going to be, right under what is asked. */
+.session-choices {
+  display: grid;
+  gap: 8px;
+  padding-inline: 8px;
+}
+
+.session-choices .hint {
+  padding-inline: 8px;
 }
 
 .isolate {
   display: flex;
   align-items: baseline;
   gap: 10px;
-}
-
-.isolate input {
-  accent-color: var(--accent);
+  padding-inline: 8px;
 }
 
 .isolate small {
   display: block;
   color: var(--muted);
   font-size: 13px;
-}
-
-.statusbar {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  height: 26px;
-  padding: 0 8px;
-  overflow: hidden;
-  border-top: 1px solid var(--line);
-  color: var(--muted);
-  font-size: 12px;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-
-.statusbar {
-  container-type: inline-size;
 }
 
 /* What gives way first when there is little room. The limits always stay. */
@@ -423,26 +387,6 @@
   max-width: 24ch;
   overflow: hidden;
   text-overflow: ellipsis;
-}
-
-.statusbar button {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  height: 20px;
-  padding: 0 8px;
-  border: 0;
-  border-radius: 4px;
-  background: none;
-}
-
-.statusbar button:hover {
-  background: var(--bg);
-  color: var(--text);
-}
-
-.statusbar [data-tone='warn'] {
-  color: var(--warn);
 }
 
 .statusbar-usage {

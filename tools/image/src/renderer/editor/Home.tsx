@@ -44,7 +44,7 @@ export function Home({ hidden }: { hidden: boolean }) {
   const load = () => attempt(window.app.listWorks().then(setWorks));
   useEffect(load, [hidden]);
   return (
-    <main className="empty editor-home" hidden={hidden} aria-busy={opening}>
+    <main className="blank" hidden={hidden} aria-busy={opening}>
       {opening ? <LoaderCircle className="spin" size={40} aria-label="Abrindo" /> : <WandSparkles size={40} aria-hidden />}
       <h1>Editar uma imagem</h1>
       <p className="muted">Arraste um arquivo para cá, abra ou cole.</p>

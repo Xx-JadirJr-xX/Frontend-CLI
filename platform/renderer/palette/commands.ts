@@ -13,7 +13,7 @@ export interface Command {
   run: () => void;
 }
 
-const THEMES: Record<Theme, string> = { system: 'igual ao Windows', light: 'claro', dark: 'escuro' };
+const THEMES: Record<Theme, string> = { system: 'igual ao sistema', light: 'claro', dark: 'escuro' };
 
 /** What can be done from every app. `home` is the workstation itself. */
 export function useCommonCommands(home: boolean): Command[] {

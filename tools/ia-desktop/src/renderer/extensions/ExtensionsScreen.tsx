@@ -15,7 +15,7 @@ export function ExtensionsScreen({ statuses }: { statuses: Partial<Record<Provid
   const [cwd, setCwd] = useState<string | null>(null);
   const installed = PROVIDER_IDS.filter((id) => statuses[id]?.installed);
   return (
-    <main className="settings-screen">
+    <main className="page settings-screen">
       <h1>Extensões</h1>
       <div className="settings-row">
         <span>

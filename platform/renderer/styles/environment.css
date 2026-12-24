@@ -1,37 +1,14 @@
-.environment {
-  max-width: 720px;
-  margin: 0 auto;
-  padding: 48px 32px;
-}
-
-.environment-head {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 24px;
-  margin-bottom: 24px;
-}
-
-.environment-head h1 {
-  font-size: 24px;
-  line-height: 1.25;
-}
-
-.environment-head p,
-.environment-note {
-  color: var(--muted);
-}
-
 .provider-list {
+  overflow: hidden;
   border: 1px solid var(--line);
-  border-radius: var(--radius);
-  background: var(--surface);
+  border-radius: 14px;
+  background: var(--raised);
 }
 
 .provider {
   display: grid;
   gap: 12px;
-  padding: 20px 24px;
+  padding: 18px 20px;
 }
 
 .provider + .provider {
@@ -45,21 +22,25 @@
 }
 
 .provider-title h2 {
-  font-size: 17px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 16px;
 }
 
-.provider[data-provider='claude'] h2 {
-  color: var(--claude);
-}
-
-.provider[data-provider='codex'] h2 {
-  color: var(--codex);
+.provider-title h2::before {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--provider);
+  content: '';
 }
 
 .state {
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  font-size: 13px;
   color: var(--muted);
 }
 
@@ -74,7 +55,8 @@
 .facts {
   display: grid;
   grid-template-columns: 72px minmax(0, 1fr);
-  gap: 4px 16px;
+  gap: 3px 16px;
+  font-size: 13px;
 }
 
 .facts dt {
@@ -100,24 +82,12 @@ p.step {
   justify-content: space-between;
   gap: 8px;
   padding: 4px 6px 4px 12px;
-  border-radius: 6px;
+  border-radius: var(--radius-small);
   background: var(--sunken);
 }
 
-.notice {
-  display: flex;
-  gap: 8px;
-  padding: 8px 12px;
-  border-radius: 6px;
-  background: var(--warn-soft);
-}
-
-.notice svg {
-  flex: none;
-  margin-top: 3px;
-  color: var(--warn);
-}
-
 .environment-note {
-  margin-top: 16px;
+  margin-top: 20px;
+  color: var(--muted);
+  font-size: 13px;
 }

@@ -7,7 +7,7 @@ import { useModels } from '../agents/useModels';
 import { updateSettings, useSettings } from './useSettings';
 import { errorText } from '../ui/format';
 
-const THEMES: Record<Theme, string> = { system: 'Igual ao Windows', light: 'Claro', dark: 'Escuro' };
+const THEMES: Record<Theme, string> = { system: 'Igual ao sistema', light: 'Claro', dark: 'Escuro' };
 
 /** What is common to every app. `children` are the sections that only one of them has. */
 export function SettingsScreen({ statuses, children }: { statuses: Partial<Record<ProviderId, EnvStatus>>; children?: ReactNode }) {
@@ -18,7 +18,7 @@ export function SettingsScreen({ statuses, children }: { statuses: Partial<Recor
     updateSettings(changes).catch((reason: unknown) => setError(errorText(reason)));
   };
   return (
-    <main className="settings-screen">
+    <main className="page settings-screen">
       <h1>Configurações</h1>
       {error && (
         <p className="error" role="alert">
@@ -57,6 +57,7 @@ export function SettingsScreen({ statuses, children }: { statuses: Partial<Recor
         <Row label="Avisar quando uma conversa terminar ou precisar de você" hint="Só quando a ferramenta não está em primeiro plano.">
           <input
             type="checkbox"
+            className="switch"
             aria-label="Avisar quando uma conversa terminar ou precisar de você"
             checked={settings.notifications}
             onChange={(event) => change({ notifications: event.target.checked })}

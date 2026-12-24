@@ -1,55 +1,28 @@
-/* The columns are wide: the lists and the words around them stay small. */
-.history {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  min-height: 0;
-  padding: 12px;
-  border-right: 1px solid var(--line);
-  background: var(--surface);
-}
-
-.history input,
-.request-row select,
-.participants select,
-.judge select,
-.differences select,
-.comparison-tools select,
-.scoreboard select {
-  min-height: 32px;
-  padding: 4px 8px;
-  border: 1px solid var(--line);
-  border-radius: 6px;
-  background: var(--raised);
-}
-
 .history ul {
   flex: 1;
   min-height: 0;
-  margin: 4px 0;
+  margin: 0;
   padding: 0;
   overflow-y: auto;
   list-style: none;
 }
 
-.history li button,
-.history-link {
+.history li button {
   display: block;
   width: 100%;
   padding: 6px 10px;
   border: 0;
-  border-radius: 6px;
+  border-radius: 8px;
   background: none;
   text-align: left;
 }
 
-.history li button:hover,
-.history-link:hover {
-  background: var(--bg);
+.history li button:hover {
+  background: var(--hover);
 }
 
-.history [aria-current='true']:not(.button) {
-  background: var(--accent-soft);
+.history li button[aria-current='true'] {
+  background: var(--selected);
 }
 
 .history li span,
@@ -65,21 +38,6 @@
   font-size: 12px;
 }
 
-.history-link {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.history-link + .history-link {
-  margin-top: -6px;
-}
-
-.history-link small {
-  margin-left: auto;
-  color: var(--warn);
-}
-
 .empty {
   padding: 40px 24px;
   color: var(--muted);
@@ -93,7 +51,7 @@
 /* A new comparison */
 
 .new-comparison {
-  padding: 40px max(32px, calc((100% - 820px) / 2));
+  --page: 820px;
 }
 
 .new-comparison form {
@@ -101,52 +59,26 @@
   gap: 20px;
 }
 
-.new-comparison h1,
-.scoreboard h1 {
-  font-size: 24px;
-  line-height: 1.25;
-}
-
-.request-box {
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  background: var(--raised);
-}
-
-.request-box:focus-within {
-  border-color: var(--accent);
-}
-
-.request-box[data-dragging] {
-  border-color: var(--accent);
-  background: var(--accent-soft);
+.new-comparison h1 {
+  font-size: 28px;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  text-align: center;
 }
 
 .request-box textarea {
-  display: block;
-  width: 100%;
   max-height: 45vh;
-  padding: 12px 14px;
-  border: 0;
-  outline: 0;
-  background: none;
-  field-sizing: content;
-  min-height: 10em;
-  resize: none;
+  min-height: 8em;
 }
 
-.request-row {
-  display: flex;
-  align-items: center;
+.request-box .prompt-row {
   justify-content: space-between;
-  gap: 12px;
-  padding: 8px;
-  color: var(--muted);
-  font-size: 13px;
 }
 
-.request-row > * {
-  color: var(--text);
+.request-box :is(.button, select) {
+  min-height: 30px;
+  border-radius: 15px;
+  font-size: 13px;
 }
 
 .files {
@@ -154,7 +86,7 @@
   flex-wrap: wrap;
   gap: 8px;
   margin: 0;
-  padding: 10px 12px 0;
+  padding: 12px 14px 0;
   list-style: none;
 }
 
@@ -165,8 +97,8 @@
   max-width: 100%;
   padding: 4px 8px;
   border: 1px solid var(--line);
-  border-radius: 6px;
-  background: var(--surface);
+  border-radius: var(--radius-small);
+  background: var(--bg);
   font-size: 13px;
 }
 
@@ -200,7 +132,9 @@
   display: grid;
   gap: 8px;
   margin: 0 0 10px;
-  padding: 0;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
   list-style: none;
 }
 
@@ -254,10 +188,6 @@ select[data-provider] option {
   border-bottom: 1px solid var(--line);
 }
 
-.comparison-head summary {
-  cursor: pointer;
-}
-
 .comparison-head h1 {
   display: inline;
   font-size: 15px;
@@ -268,7 +198,7 @@ select[data-provider] option {
   margin: 8px 0;
   padding: 10px 12px;
   overflow: auto;
-  border-radius: 6px;
+  border-radius: var(--radius-small);
   background: var(--sunken);
 }
 
@@ -289,9 +219,10 @@ select[data-provider] option {
   flex: 1;
 }
 
-.button[aria-pressed='true'] {
-  border-color: var(--accent);
-  background: var(--accent-soft);
+.comparison-tools :is(.button, select) {
+  min-height: 28px;
+  padding-block: 2px;
+  font-size: 13px;
 }
 
 .plain {
@@ -325,11 +256,11 @@ select[data-provider] option {
 .answer > header {
   padding: 10px 14px;
   border-bottom: 1px solid var(--line);
-  background: var(--surface);
 }
 
 .answer[data-best] > header {
   background: var(--accent-soft);
+  box-shadow: inset 0 2px var(--accent);
 }
 
 .answer-title {
@@ -388,7 +319,7 @@ select[data-provider] option {
 .answer-error {
   margin-bottom: 12px;
   padding: 8px 12px;
-  border-radius: 6px;
+  border-radius: var(--radius-small);
   background: var(--danger-soft);
   overflow-wrap: anywhere;
   white-space: pre-wrap;
@@ -426,10 +357,6 @@ select[data-provider] option {
 .comparison-foot textarea {
   display: block;
   width: 100%;
-  padding: 7px 10px;
-  border: 1px solid var(--line);
-  border-radius: 6px;
-  background: var(--raised);
   resize: vertical;
 }
 
@@ -562,7 +489,7 @@ select[data-provider] option {
 /* Scoreboard */
 
 .scoreboard {
-  padding: 40px 32px;
+  --page: 1080px;
 }
 
 .scoreboard-filters {
@@ -573,103 +500,7 @@ select[data-provider] option {
   margin: 20px 0;
 }
 
-.scoreboard-filters input {
-  accent-color: var(--accent);
-}
-
 .scoreboard :is(th, td) {
   padding: 9px 16px 9px 0;
   white-space: nowrap;
-}
-
-/* What the models write */
-
-.markdown {
-  overflow-wrap: anywhere;
-}
-
-.markdown > * + * {
-  margin-top: 10px;
-}
-
-.markdown :is(h1, h2, h3, h4) {
-  margin-top: 18px;
-  font-size: 15px;
-}
-
-.markdown > :first-child {
-  margin-top: 0;
-}
-
-.markdown :is(h1, h2) {
-  font-size: 17px;
-}
-
-.markdown :is(ul, ol) {
-  margin-bottom: 0;
-  padding-left: 22px;
-}
-
-.markdown li + li {
-  margin-top: 4px;
-}
-
-.markdown a {
-  color: var(--accent);
-}
-
-.markdown :not(pre) > code {
-  padding: 1px 5px;
-  border-radius: 4px;
-  background: var(--sunken);
-}
-
-.markdown pre {
-  padding: 10px 12px;
-  overflow: auto;
-  background: var(--sunken);
-}
-
-.markdown table {
-  display: block;
-  overflow-x: auto;
-  border-collapse: collapse;
-}
-
-.markdown :is(th, td) {
-  padding: 5px 10px;
-  border: 1px solid var(--line);
-  text-align: left;
-}
-
-.markdown blockquote {
-  margin-inline: 0;
-  padding-left: 12px;
-  border-left: 2px solid var(--line);
-  color: var(--muted);
-}
-
-.confirm {
-  max-width: 460px;
-  padding: 20px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  background: var(--raised);
-  color: var(--text);
-}
-
-.confirm::backdrop {
-  background: rgb(0 0 0 / 0.4);
-}
-
-.confirm h2 {
-  margin-bottom: 8px;
-  font-size: 16px;
-}
-
-.confirm .request-actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 8px;
-  margin-top: 16px;
 }

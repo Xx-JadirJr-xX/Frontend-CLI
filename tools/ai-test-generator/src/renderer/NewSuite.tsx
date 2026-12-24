@@ -87,14 +87,16 @@ export function NewSuite({ project, environment }: { project: Project; environme
   return (
     <main className="new-suite" inert={busy} onKeyDown={onKeyDown}>
       <h1>Novos cenários</h1>
-      <fieldset className="segments">
+      <fieldset>
         <legend>O que testar</legend>
-        {(Object.keys(TARGETS) as Target['kind'][]).map((kind) => (
-          <label key={kind}>
-            <input type="radio" name="target" checked={form.kind === kind} onChange={() => change({ kind })} />
-            {TARGETS[kind]}
-          </label>
-        ))}
+        <div className="segments">
+          {(Object.keys(TARGETS) as Target['kind'][]).map((kind) => (
+            <label key={kind}>
+              <input type="radio" name="target" checked={form.kind === kind} onChange={() => change({ kind })} />
+              {TARGETS[kind]}
+            </label>
+          ))}
+        </div>
       </fieldset>
 
       {form.kind === 'files' && <FilePicker project={project.path} files={form.files} onChange={(files) => change({ files })} />}

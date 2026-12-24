@@ -82,7 +82,7 @@ export function NewComparison({ models }: { models: Models | null }) {
   };
 
   return (
-    <main className="new-comparison">
+    <main className="page new-comparison">
       <form
         onSubmit={(event) => {
           event.preventDefault();
@@ -91,7 +91,7 @@ export function NewComparison({ models }: { models: Models | null }) {
       >
         <h1>Nova comparação</h1>
         <div
-          className="request-box"
+          className="prompt-box request-box"
           data-dragging={dragging || undefined}
           onDragOver={(event) => {
             if (!event.dataTransfer.types.includes('Files')) return;
@@ -103,7 +103,7 @@ export function NewComparison({ models }: { models: Models | null }) {
         >
           <Files attachments={attachments} onRemove={(id) => changeDraft({ attachments: attachments.filter((other) => other.id !== id) })} />
           <textarea ref={field} aria-label="Pedido" placeholder="O que todos devem responder?" rows={7} value={prompt} onChange={(event) => changeDraft({ prompt: event.target.value })} onPaste={onPaste} />
-          <div className="request-row">
+          <div className="prompt-row">
             <button type="button" className="button" disabled={attachments.length >= MAX_ATTACHMENTS} onClick={() => attempt(attach(null))}>
               <Paperclip size={14} aria-hidden /> Anexar
             </button>

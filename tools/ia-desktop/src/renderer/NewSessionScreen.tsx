@@ -102,12 +102,14 @@ export function NewSessionScreen({ statuses }: { statuses: Partial<Record<Provid
         <h1>O que vamos fazer?</h1>
         <fieldset className="provider-choice">
           <legend className="visually-hidden">IA</legend>
-          {PROVIDER_IDS.map((id) => (
-            <label key={id} data-provider={id}>
-              <input type="radio" name="provider" checked={provider === id} disabled={!ready(id)} onChange={() => update({ provider: id })} />
-              {PROVIDERS[id].name}
-            </label>
-          ))}
+          <div className="segments">
+            {PROVIDER_IDS.map((id) => (
+              <label key={id} data-provider={id}>
+                <input type="radio" name="provider" checked={provider === id} disabled={!ready(id)} onChange={() => update({ provider: id })} />
+                {PROVIDERS[id].name}
+              </label>
+            ))}
+          </div>
           {PROVIDER_IDS.some((id) => statuses[id] && !ready(id)) && (
             <button type="button" className="link" onClick={() => show({ screen: 'environment' })}>
               Ver pendências
@@ -127,27 +129,29 @@ export function NewSessionScreen({ statuses }: { statuses: Partial<Record<Provid
             {busy ? 'Iniciando…' : 'Iniciar'}
           </button>
         </PromptField>
+        <div className="session-choices">
+          <SettingsFields
+            settings={settings}
+            models={models}
+            onChange={(change) => setChanges({ ...changes, [provider]: { ...changes[provider], ...change } })}
+          />
+          <p className="hint">{PERMISSIONS[settings.permission].description}.</p>
+          {canIsolate && (
+            <label className="isolate">
+              <input type="checkbox" checked={choices.isolate} onChange={(event) => update({ isolate: event.target.checked })} />
+              <span>
+                Trabalhar em uma cópia
+                <small>Usa um worktree e uma branch próprios, a partir do último commit. Alterações sem commit não vão junto.</small>
+              </span>
+            </label>
+          )}
+          {busyHere && !isolate && (
+            <p className="notice">
+              “{busyHere.title}” está trabalhando nesta pasta. As duas conversas podem alterar os mesmos arquivos.
+            </p>
+          )}
+        </div>
         {!prompt && !busy && <Suggestions onChoose={suggest} />}
-        <SettingsFields
-          settings={settings}
-          models={models}
-          onChange={(change) => setChanges({ ...changes, [provider]: { ...changes[provider], ...change } })}
-        />
-        <p className="hint">{PERMISSIONS[settings.permission].description}.</p>
-        {canIsolate && (
-          <label className="isolate">
-            <input type="checkbox" checked={choices.isolate} onChange={(event) => update({ isolate: event.target.checked })} />
-            <span>
-              Trabalhar em uma cópia
-              <small>Usa um worktree e uma branch próprios, a partir do último commit. Alterações sem commit não vão junto.</small>
-            </span>
-          </label>
-        )}
-        {busyHere && !isolate && (
-          <p className="notice">
-            “{busyHere.title}” está trabalhando nesta pasta. As duas conversas podem alterar os mesmos arquivos.
-          </p>
-        )}
         {error && (
           <p className="error" role="alert">
             {error}
