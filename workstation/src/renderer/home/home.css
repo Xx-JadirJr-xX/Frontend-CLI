@@ -167,3 +167,41 @@
   background: #4a3512;
   color: #ffcf77;
 }
+
+.agent-links {
+  display: grid;
+  gap: 12px;
+  margin-top: 32px;
+}
+
+.agent-links h2 {
+  font-size: 17px;
+}
+
+.agent-links p {
+  color: var(--muted);
+}
+
+.agent-links ul {
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  list-style: none;
+}
+
+.agent-links li {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 12px 24px;
+}
+
+.agent-links li + li {
+  border-top: 1px solid var(--line);
+}
+
+.agent-links li strong {
+  flex: 1;
+}

@@ -1,19 +1,23 @@
 import { existsSync } from 'node:fs';
-import { join } from 'node:path';
+import { basename, dirname, join } from 'node:path';
 import { app } from 'electron';
 import { CATALOG_SWITCH } from '@platform/main/app/places';
 import { openTool } from '@platform/main/app/programs';
 import type { AppHost, RunningApp } from '@platform/main/app/run';
 import { readRunning } from '@platform/main/app/running';
 import { compareVersions } from '@platform/shared/package';
+import { PROVIDER_IDS } from '@platform/shared/provider';
 import { TOOL_IDS, type ToolId } from '@platform/shared/tools';
 import { z } from 'zod';
 import { WORKSTATION_CHANNELS, type ToolList, type ToolState, type WorkstationApi, type WorkstationEvent } from '@tool/shared/ipc';
+import { linkState, setLink } from './agent/clis';
+import { launcherOf, writeLauncher } from './agent/launcher';
 import { catalogAddress, CatalogClient } from './catalog';
 import { Installer } from './installer';
-import { Runtime } from './runtime';
+import { isPortable, Runtime } from './runtime';
 
 const known = z.enum(TOOL_IDS);
+const provider = z.enum(PROVIDER_IDS);
 const LOOK_EVERY = 1500;
 
 /** In development the tools built from the source code count as installed. Not when a catalogue was given, to test it. */
@@ -32,6 +36,16 @@ export function startTools({ root, broadcast, register }: AppHost): RunningApp {
   const isRunning = (id: string) => id in readRunning(root);
   /** What an update left behind, except what is on its way now. */
   const tidy = () => installer.tidy((id) => isRunning(id) || downloads.has(id as ToolId), (name) => [...downloads.keys()].some((id) => name.startsWith(`${id}-`)));
+
+  /** What agents run to reach the tools. It has to be there after the workstation closes, as the tools have. */
+  const makeLauncher = async () => {
+    const executable = await runtime.find();
+    // Inside the copy that stays, in the portable version.
+    const folder = app.isPackaged ? join(dirname(executable), 'resources', basename(app.getAppPath())) : app.getAppPath();
+    const args = app.isPackaged ? [] : ['--app', folder, ...(app.commandLine.hasSwitch(CATALOG_SWITCH) ? ['--catalog', app.commandLine.getSwitchValue(CATALOG_SWITCH)] : ['--tools', join(folder, '..', 'tools')])];
+    await writeLauncher(root, { executable, script: join(folder, 'out', 'main', 'agent.js'), args });
+    return launcherOf(root);
+  };
 
   const list = async (): Promise<ToolList> => {
     const running = readRunning(root);
@@ -114,10 +128,19 @@ export function startTools({ root, broadcast, register }: AppHost): RunningApp {
       const id = known.parse(value);
       if (!localTool(id) && !(await installer.find(id))) throw new Error('Esta ferramenta não está instalada.');
       openTool(id, await runtime.find());
+      void makeLauncher().catch(() => {});
+    },
+    agentLink: (value) => linkState(provider.parse(value), launcherOf(root)),
+    async setAgentLink(value, wanted) {
+      const [id, on] = [provider.parse(value), z.boolean().parse(wanted)];
+      await setLink(id, on ? await makeLauncher() : launcherOf(root), on);
+      return linkState(id, launcherOf(root));
     },
   });
   void tidy();
-  void runtime.tidy();
+  // An update may have moved what the launcher runs. In the portable version the first one is only made when it is needed.
+  if (!isPortable() || existsSync(launcherOf(root))) void makeLauncher().catch(() => {}).then(() => runtime.tidy());
+  else void runtime.tidy();
   void catalog.refresh().then(tell);
 
   return {

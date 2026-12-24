@@ -20,13 +20,13 @@ interface AppPackage {
   external?: string[];
 }
 
-/** How the workstation and every tool are built. `folder` is the one with their package.json. */
-export function appConfig(folder: string) {
+/** How the workstation and every tool are built. `folder` is the one with their package.json. `programs` are other files that run by themselves, by name. */
+export function appConfig(folder: string, programs: Record<string, string> = {}) {
   const { version, external = [] } = JSON.parse(readFileSync(join(folder, 'package.json'), 'utf8')) as AppPackage;
   const shared = { resolve: { alias: aliasOf(folder), dedupe: ['react', 'react-dom', 'zustand'] }, define: { __VERSION__: JSON.stringify(version) } };
-  const input = (path: string) => ({ rollupOptions: { input: { index: join(folder, 'src', path) }, external } });
+  const input = (path: string, more: Record<string, string> = {}) => ({ rollupOptions: { input: Object.fromEntries(Object.entries({ index: path, ...more }).map(([name, file]) => [name, join(folder, 'src', file)])), external } });
   return defineConfig({
-    main: { ...shared, build: { ...input('main/index.ts'), externalizeDeps: false } },
+    main: { ...shared, build: { ...input('main/index.ts', programs), externalizeDeps: false } },
     preload: { ...shared, build: { ...input('preload/index.ts'), externalizeDeps: false } },
     renderer: { ...shared, root: join(folder, 'src', 'renderer'), build: { ...input('renderer/index.html'), outDir: join(folder, 'out', 'renderer') }, plugins: [react(), relaxCspInDev] },
   });

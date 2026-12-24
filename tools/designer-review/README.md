@@ -14,6 +14,7 @@ Compara a aplicação de verdade com o protótipo e aponta o que ficou diferente
 - **Protótipos do Claude Design**: o canvas (`canvas.json` e arquivos `.dc.html`), páginas em HTML e imagens PNG, JPEG ou WebP, em ZIP, pasta ou arquivo. Um site publicado também serve. A forma é reconhecida pelo conteúdo, e o que não foi entendido aparece na tela
 - **Protótipo no navegador**: um site publicado, também um que peça login. Em **Protótipo e aplicação**, **Entrar na conta do protótipo** abre a janela dele para você entrar. Telas sem endereço próprio são alcançadas com passos gravados no protótipo
 - **Programas do Windows**: a janela recebe o tamanho do protótipo, é medida e volta ao que era. Ela pode ficar atrás das outras, e o seu mouse quase nunca é usado
+- **Agentes**: o Claude Code e o Codex fazem a revisão sozinhos, no terminal ou no IA Desktop: criam a revisão, acham o caminho até cada tela, comparam e leem as diferenças. Conecte-os em **Ambiente**, na Dev Workstation, e peça, por exemplo: "compare o protótipo C:\prototipo.zip com a janela do Loja"
 - **Elementos medidos**: texto, cor, fonte, tamanho, espaço entre vizinhos, borda, cantos, sombra, estado e o que falta ou sobra. A comparação é pelo que se vê, então o HTML dos dois lados pode ser diferente
 - **Imagem**: lado a lado, sobreposta ou só a diferença. O que a imagem mostra e as medidas não explicam vira um achado
 - **Passos**: gravados enquanto você navega, na aplicação ou no protótipo, ou procurados por uma IA a partir de uma descrição. Podem ser editados e se repetem sozinhos
@@ -38,6 +39,8 @@ Compara a aplicação de verdade com o protótipo e aponta o que ficou diferente
 - O protótipo e a aplicação abrem isolados: sem acesso ao computador, sem permissões e sem downloads. O protótipo só usa a internet se você liberar, menos para as fontes do Google.
 - Senhas e códigos não são guardados. Quando um passo pede um, a janela da aplicação aparece para você digitar. Endereços com usuário e senha, como `https://usuario:senha@site`, são recusados.
 - As sessões da aplicação e de um protótipo com login ficam guardadas por revisão, para você não entrar toda vez. **Esquecer a sessão**, em Protótipo e aplicação, as apaga.
+- Um agente só usa uma revisão depois que você permite, em uma janela do sistema, e a permissão vale até a conversa dele terminar. Ele não digita senhas, e o que envia, compra ou apaga pede outra permissão. **Parar** o interrompe.
+- As imagens e os textos do que um agente revisa vão para a IA que você usa nele. Veja se a sua empresa permite.
 - Em um programa do Windows, a ferramenta só lê e usa a janela que você escolheu e as que ela abrir. Ao gravar, o que você digita é lido do campo, e nunca do teclado.
 - As imagens das telas só vão para uma IA quando você pede. Ela não tem ferramentas, então nada escrito em uma página a faz ler seus arquivos.
 - Antes de a IA enviar um formulário, comprar, apagar ou sair da conta, você é consultado. O mesmo vale ao repetir passos que comprem, apaguem ou saiam. O reconhecimento é por palavras em português e inglês: marque **Perguntar** nos passos que ele não pegar.

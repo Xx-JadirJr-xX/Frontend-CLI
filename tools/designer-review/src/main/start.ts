@@ -6,11 +6,12 @@ import { ask } from '@platform/main/ask';
 import type { AppHost, RunningApp } from '@platform/main/app/run';
 import type { Attachment } from '@platform/shared/session';
 import { DESIGNER_REVIEW_CHANNELS, type AiChoice, type DesignerReviewApi, type DesignerReviewEvent, type TargetChoice } from '@tool/shared/ipc';
-import { decisionKey, type Board, type Project, type Reference, type Screen, type ScreenResult, type Step, type Target as Application } from '@tool/shared/model';
+import { decisionKey, type Board, type Project, type Reference, type Run, type Screen, type ScreenResult, type Step, type Target as Application } from '@tool/shared/model';
 import { withRisk } from '@tool/shared/risk';
 import { newId, screenFor, sideOf, windowHeight } from '@tool/shared/screens';
 import { addStep, describeStep, inSentence } from '@tool/shared/steps';
 import { fileOf, startOf } from '@tool/shared/target';
+import { AgentService } from './agent/service';
 import { judge } from './ai/judge';
 import { navigate } from './ai/navigate';
 import type { Recorded } from './browser/schema';
@@ -22,7 +23,7 @@ import { fixedSize, ReferenceView } from './reference/view';
 import { toHtml, toMarkdown } from './report';
 import { review } from './review';
 import { Store } from './store';
-import { openSite, type Target } from './target';
+import { openSite, targetOf, type Target } from './target';
 import { openWindows, WindowTarget, type LiveWindow } from './windows/target';
 import * as valid from './validation';
 
@@ -34,7 +35,7 @@ interface Work {
   goOn: (() => void) | null;
 }
 
-export function startDesignerReview({ register, broadcast, data, window, providers }: AppHost): RunningApp {
+export function startDesignerReview({ register, serveAgent, broadcast, showWindow, data, window, providers }: AppHost): RunningApp {
   const store = new Store(join(data, 'reviews'));
   const chosen = new Map<string, string>();
   /** Programs the user picked. The page only gets a name for each. */
@@ -49,8 +50,9 @@ export function startDesignerReview({ register, broadcast, data, window, provide
   /** By the user, which is not a failure. */
   const isStopped = (error: unknown) => error instanceof Error && error.name === 'AbortError';
 
-  /** Runs something that takes long, telling what it is doing. */
-  async function busy<T>(text: string, start: (signal: AbortSignal, say: (text: string) => void) => Promise<T>): Promise<T> {
+  /** Runs something that takes long, telling what it is doing. `outer` can stop this, and nothing else. */
+  async function busy<T>(text: string, start: (signal: AbortSignal, say: (text: string) => void) => Promise<T>, outer?: AbortSignal): Promise<T> {
+    outer?.throwIfAborted();
     if (work || recording) throw new Error(recording ? 'Termine a gravação antes.' : 'Espere terminar o que está em andamento.');
     const mine: Work = { controller: new AbortController(), goOn: null };
     work = mine;
@@ -58,6 +60,7 @@ export function startDesignerReview({ register, broadcast, data, window, provide
     const main = window();
     const onClosed = () => mine.controller.abort();
     main?.once('closed', onClosed);
+    outer?.addEventListener('abort', onClosed, { once: true });
     const say = (next: string) => tell({ type: 'review-work', work: { text: next, waits: false } });
     say(text);
     try {
@@ -67,6 +70,7 @@ export function startDesignerReview({ register, broadcast, data, window, provide
       throw error;
     } finally {
       main?.off('closed', onClosed);
+      outer?.removeEventListener('abort', onClosed);
       work = null;
       tell({ type: 'review-work', work: null });
     }
@@ -81,8 +85,8 @@ export function startDesignerReview({ register, broadcast, data, window, provide
   };
 
   /** Asked in a window of the system, which no page can answer by itself. */
-  async function confirm(message: string, detail: string, yes: string): Promise<boolean> {
-    const options: MessageBoxOptions = { type: 'warning', title: 'Designer Review', message, detail, buttons: [yes, 'Cancelar'], defaultId: 1, cancelId: 1, noLink: true };
+  async function confirm(message: string, detail: string, yes: string, signal?: AbortSignal): Promise<boolean> {
+    const options: MessageBoxOptions = { type: 'warning', title: 'Designer Review', message, detail, buttons: [yes, 'Cancelar'], defaultId: 1, cancelId: 1, noLink: true, ...(signal && { signal }) };
     const parent = window();
     const { response } = await (parent ? dialog.showMessageBox(parent, options) : dialog.showMessageBox(options));
     return response === 0;
@@ -216,7 +220,45 @@ export function startDesignerReview({ register, broadcast, data, window, provide
     window()?.once('closed', () => void endRecording(true).catch(() => {}));
   }
 
-  register<DesignerReviewApi>(DESIGNER_REVIEW_CHANNELS, {
+  /** Measures some of the screens. null when the user, or `outer`, stopped it. */
+  async function compare(id: string, screenIds: string[], options: { links: boolean }, outer?: AbortSignal): Promise<Run | null> {
+    const project = await store.read(id);
+    const screens = [...new Set(screenIds)].map((screenId) => findScreen(project, screenId));
+    if (!screens.length) throw new Error('Escolha pelo menos uma tela.');
+    return busy('Abrindo as telas', async (signal, say) => {
+      const risky = screens.flatMap(({ title, steps, referenceSteps }) => [...steps, ...(project.reference.kind === 'site' ? referenceSteps : [])].filter((step) => step.risky).map((step) => `${title}: ${describeStep(step)}`));
+      if (risky.length && !(await confirm('Estes passos podem comprar, apagar ou sair da conta. Repetir?', risky.slice(0, 15).join('\n'), 'Repetir os passos', signal))) return null;
+      const last = new Map<string, ScreenResult>();
+      for (const { id: runId } of await store.runs(id)) {
+        const { screens: before } = await store.readRun(id, runId).catch(() => ({ screens: [] }));
+        for (const result of before) if (!result.error && !last.has(result.screenId)) last.set(result.screenId, result);
+        if (screens.every((screen) => last.has(screen.id))) break;
+      }
+      const { id: runId, at, folder } = await store.startRun(id);
+      const view = new ReferenceView(project.reference, store.referenceOf(id), signal, id);
+      try {
+        const results = await review(project, screens, folder, (screenId) => last.get(screenId) ?? null, { links: options?.links === true }, {
+          view,
+          openTarget: (screen, visible) => openTarget(project, screen, signal, visible),
+          waitForUser: waitForUser(signal, say),
+          onWork: say,
+          signal,
+        });
+        const run = { id: runId, at, screens: results };
+        await store.saveRun(id, run);
+        await store.removeOldRuns(id);
+        return run;
+      } catch (error) {
+        await store.removeRun(id, runId);
+        if (isStopped(error)) return null;
+        throw error;
+      } finally {
+        view.close();
+      }
+    }, outer);
+  }
+
+  const api: DesignerReviewApi = {
     listProjects: async () => (await store.list()).map(({ id, name, screens, updatedAt }) => ({ id, name, screens: screens.length, updatedAt })),
     async openProject(id) {
       return { project: await store.read(id), runs: await store.runs(id) };
@@ -492,42 +534,7 @@ export function startDesignerReview({ register, broadcast, data, window, provide
       await forgetSite(id, side === 'reference' ? 'reference' : 'target');
     },
 
-    async run(id, screenIds, options) {
-      const project = await store.read(id);
-      const screens = [...new Set(screenIds)].map((screenId) => findScreen(project, screenId));
-      if (!screens.length) throw new Error('Escolha pelo menos uma tela.');
-      return busy('Abrindo as telas', async (signal, say) => {
-        const risky = screens.flatMap(({ title, steps, referenceSteps }) => [...steps, ...(project.reference.kind === 'site' ? referenceSteps : [])].filter((step) => step.risky).map((step) => `${title}: ${describeStep(step)}`));
-        if (risky.length && !(await confirm('Estes passos podem comprar, apagar ou sair da conta. Repetir?', risky.slice(0, 15).join('\n'), 'Repetir os passos'))) return null;
-        const last = new Map<string, ScreenResult>();
-        for (const { id: runId } of await store.runs(id)) {
-          const { screens: before } = await store.readRun(id, runId).catch(() => ({ screens: [] }));
-          for (const result of before) if (!result.error && !last.has(result.screenId)) last.set(result.screenId, result);
-          if (screens.every((screen) => last.has(screen.id))) break;
-        }
-        const { id: runId, at, folder } = await store.startRun(id);
-        const view = new ReferenceView(project.reference, store.referenceOf(id), signal, id);
-        try {
-          const results = await review(project, screens, folder, (screenId) => last.get(screenId) ?? null, { links: options?.links === true }, {
-            view,
-            openTarget: (screen, visible) => openTarget(project, screen, signal, visible),
-            waitForUser: waitForUser(signal, say),
-            onWork: say,
-            signal,
-          });
-          const run = { id: runId, at, screens: results };
-          await store.saveRun(id, run);
-          await store.removeOldRuns(id);
-          return run;
-        } catch (error) {
-          await store.removeRun(id, runId);
-          if (isStopped(error)) return null;
-          throw error;
-        } finally {
-          view.close();
-        }
-      });
-    },
+    run: (id, screenIds, options) => compare(id, screenIds, options),
 
     getRun: (id, runId) => store.readRun(id, runId),
     runPicture: async (id, runId, file) => pictureOf(join(store.runFolder(id, runId), valid.pictureName.parse(file))),
@@ -561,7 +568,65 @@ export function startDesignerReview({ register, broadcast, data, window, provide
       await writeFile(filePath, format === 'markdown' ? toMarkdown(project, run) : await toHtml(project, run, (file) => pictureOf(join(folder, valid.pictureName.parse(file)))));
       return filePath;
     },
-  });
+  };
+  register<DesignerReviewApi>(DESIGNER_REVIEW_CHANNELS, api);
+
+  /** One side of a screen, for an agent to drive. */
+  async function openSide(project: Project, screen: Screen, side: 'reference' | 'target', signal: AbortSignal, visible: boolean): Promise<{ target: Target; close: () => void }> {
+    if (side === 'target') {
+      const target = await openTarget(project, screen, signal, visible);
+      return { target, close: target.close };
+    }
+    const board = project.reference.boards.find(({ id }) => id === screen.boardId);
+    if (!board) throw new Error('Esta tela não existe mais no protótipo.');
+    const view = new ReferenceView(project.reference, store.referenceOf(project.id), signal, project.id);
+    try {
+      const page = await view.open(board, screen, visible ? { visible: { title: `${project.name}: protótipo`, onClosed: () => work?.controller.abort(new Error('A janela do protótipo foi fechada.')) } } : {});
+      return {
+        target: targetOf(page),
+        close: () => {
+          page.close();
+          view.close();
+        },
+      };
+    } catch (error) {
+      view.close();
+      throw error;
+    }
+  }
+
+  const choose = <T>(among: Map<string, T>, value: T) => {
+    const id = newId();
+    among.set(id, value);
+    return id;
+  };
+  serveAgent(
+    new AgentService({
+      api,
+      compare,
+      busy,
+      waitForUser,
+      confirm(...asked) {
+        // The user may be looking at the terminal where the agent is.
+        showWindow();
+        return confirm(...asked);
+      },
+      windows: openWindows,
+      chooseWindow: ({ program, title, window: handle, process }) => choose(programs, { program, title, ...(handle !== undefined && process !== undefined && { live: { window: handle, process } }) }),
+      choosePrototype: (path) => choose(chosen, path),
+      openSide,
+      keepSteps,
+      async addScreen(id, boardId, title) {
+        const project = await store.read(id);
+        const board = project.reference.boards.find((candidate) => candidate.id === boardId);
+        if (!board) throw new Error('Essa tela não existe no protótipo. Veja os ids em `review`.');
+        const screen = { ...screenFor(board, startOf(project.target)), title };
+        await store.change(id, (now) => ({ ...now, screens: [...now.screens, screen] }));
+        return screen;
+      },
+      changed: (id) => tell({ type: 'review-changed', id }),
+    }),
+  );
 
   return {
     dispose: async () => {

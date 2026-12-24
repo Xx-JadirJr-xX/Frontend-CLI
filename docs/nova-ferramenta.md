@@ -17,6 +17,14 @@ O nome da pasta também é o da pasta de dados no computador do usuário. Depois
 
 Do lado da página, use o que é comum: `attempt` e `tell` para avisos, `reportUnsaved` para arquivos não salvos, `useActivity` para dizer à workstation o que está acontecendo, `useSettings` e as cores de `platform/renderer/styles/base.css`.
 
+## Atender a agentes
+
+Uma ferramenta pode oferecer ações ao Claude Code e ao Codex. A Designer Review é o exemplo:
+
+1. Descreva as ações em `src/main/agent/actions.ts`, com zod, e crie delas um `AgentOffer`. A descrição é o que faz o agente escolher a ação certa.
+2. Em `electron.vite.config.ts`, chame `writeOffer(__dirname, offer)`. O `agent.json` vai no pacote.
+3. No começo da ferramenta, chame `host.serveAgent({ call, onLeave })`. Valide a entrada, e peça ao usuário permissão para o que tem consequência.
+
 ## Bibliotecas
 
 - As comuns a todas estão no `package.json` da raiz.

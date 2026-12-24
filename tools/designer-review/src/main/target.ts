@@ -37,6 +37,9 @@ class SiteTarget implements Target {
   close = () => this.page.close();
 }
 
+/** A page that is already open. */
+export const targetOf = (page: WebPage): Target => new SiteTarget(page);
+
 export async function openSite(session: Session, size: Size, options: Partial<PageOptions> = {}): Promise<Target> {
-  return new SiteTarget(await WebPage.open({ session, size, allows: isSite, ...options }));
+  return targetOf(await WebPage.open({ session, size, allows: isSite, ...options }));
 }

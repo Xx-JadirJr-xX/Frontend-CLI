@@ -22,7 +22,7 @@ A estação de trabalho do desenvolvedor, para Windows. Você instala um program
 
 O build mais recente, ainda sem versão publicada, fica nos [builds aprovados da `main`](https://github.com/Xx-JadirJr-xX/Frontend-CLI/actions/workflows/build.yml?query=branch%3Amain+is%3Asuccess), em **Artifacts**. Esse download exige login.
 
-As ferramentas de IA usam o Claude Code e o Codex já instalados e com login feito no terminal. O programa não faz login e não lê nem guarda credenciais. Não é um produto da Anthropic nem da OpenAI.
+As ferramentas de IA usam o Claude Code e o Codex já instalados e com login feito no terminal. O programa não faz login e não lê nem guarda credenciais. Em **Ambiente**, você pode conectar os dois às ferramentas daqui, para que eles as usem sozinhos no terminal e no IA Desktop. Não é um produto da Anthropic nem da OpenAI.
 
 ## Desenvolvimento
 
