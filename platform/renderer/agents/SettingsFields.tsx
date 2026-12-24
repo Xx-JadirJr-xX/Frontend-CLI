@@ -1,6 +1,6 @@
 import { PERMISSIONS, type ModelOption, type PermissionLevel, type SessionSettings } from '@platform/shared/session';
 
-const EFFORTS: Record<string, string> = { low: 'Leve', medium: 'Médio', high: 'Alto', xhigh: 'Muito alto', max: 'Máximo', ultra: 'Ultra' };
+const EFFORTS: Record<string, string> = { low: 'Esforço leve', medium: 'Esforço médio', high: 'Esforço alto', xhigh: 'Esforço muito alto', max: 'Esforço máximo', ultra: 'Esforço ultra' };
 
 interface Props {
   settings: SessionSettings;
@@ -24,9 +24,9 @@ export function SettingsFields({ settings, models, onChange, disabled }: Props) 
   return (
     <div className="settings">
       <label>
-        <span>Modelo</span>
+        <span className="visually-hidden">Modelo</span>
         <select value={settings.model ?? ''} disabled={disabled} onChange={(event) => changeModel(event.target.value || null)}>
-          <option value="">Padrão do CLI</option>
+          <option value="">Modelo padrão</option>
           {settings.model && !choices.some(({ id }) => id === settings.model) && <option value={settings.model}>{settings.model}</option>}
           {choices.map(({ id, name }) => (
             <option key={id} value={id}>
@@ -37,9 +37,9 @@ export function SettingsFields({ settings, models, onChange, disabled }: Props) 
       </label>
       {efforts.length > 0 && (
         <label>
-          <span>Esforço</span>
+          <span className="visually-hidden">Esforço</span>
           <select value={settings.effort ?? ''} disabled={disabled} onChange={(event) => onChange({ effort: event.target.value || null })}>
-            <option value="">Padrão</option>
+            <option value="">Esforço padrão</option>
             {efforts.map((effort) => (
               <option key={effort} value={effort}>
                 {EFFORTS[effort] ?? effort}
@@ -49,7 +49,7 @@ export function SettingsFields({ settings, models, onChange, disabled }: Props) 
         </label>
       )}
       <label>
-        <span>Permissão</span>
+        <span className="visually-hidden">Permissão</span>
         <select
           value={settings.permission}
           disabled={disabled}

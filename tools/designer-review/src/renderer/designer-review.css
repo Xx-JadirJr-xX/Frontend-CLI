@@ -1,23 +1,5 @@
-.field,
-.review-main select,
-.review-new select {
-  min-width: 0;
-  padding: 5px 9px;
-  border: 1px solid var(--line);
-  border-radius: 6px;
-  background: var(--surface);
-}
-
-.field {
-  width: 100%;
-}
-
 textarea.field {
   resize: vertical;
-}
-
-.field[aria-invalid='true'] {
-  border-color: var(--danger);
 }
 
 .form-row {
@@ -46,15 +28,12 @@ textarea.field {
 }
 
 .check {
-  display: inline-flex;
   align-items: center;
-  gap: 6px;
   font-size: 13px;
 }
 
 .check input {
   margin: 0;
-  accent-color: var(--accent);
 }
 
 .ok {
@@ -65,86 +44,26 @@ textarea.field {
   color: var(--warn);
 }
 
-.count {
-  min-width: 20px;
-  padding: 0 6px;
-  border-radius: 10px;
-  background: var(--sunken);
-  color: var(--text);
-  font-size: 12px;
-  font-variant-numeric: tabular-nums;
-  line-height: 20px;
-  text-align: center;
-}
-
 .notes {
   display: grid;
   gap: 6px;
   margin: 0;
   padding: 10px 12px 10px 28px;
-  border-radius: 6px;
+  border-radius: var(--radius-small);
   background: var(--warn-soft);
   font-size: 13px;
   overflow-wrap: anywhere;
 }
 
-.confirm {
-  max-width: 440px;
-  padding: 20px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  background: var(--raised);
-  color: var(--text);
-}
-
-.confirm::backdrop {
-  background: rgb(0 0 0 / 0.4);
-}
-
-.confirm h2 {
-  margin-bottom: 8px;
-  font-size: 16px;
-  overflow-wrap: anywhere;
-}
-
-.confirm .request-actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 8px;
-  margin-top: 16px;
-}
-
 /* The list of reviews, and a new one */
-
-.review-home,
-.review-new {
-  min-height: 0;
-  padding: 40px max(32px, calc((100% - 760px) / 2));
-  overflow: auto;
-  border-top: 1px solid var(--line);
-  background: var(--bg);
-}
-
-.review-home > header {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 24px;
-  margin-bottom: 28px;
-}
-
-:is(.review-home, .review-new) h1 {
-  font-size: 24px;
-  line-height: 1.25;
-}
-
-.review-empty {
-  max-width: 60ch;
-}
 
 .review-list {
   margin: 0;
   padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--raised);
   list-style: none;
 }
 
@@ -152,7 +71,15 @@ textarea.field {
   display: flex;
   align-items: center;
   gap: 4px;
-  border-bottom: 1px solid var(--line);
+  padding-right: 10px;
+}
+
+.review-list li + li {
+  border-top: 1px solid var(--line);
+}
+
+.review-list li:hover {
+  background: var(--hover);
 }
 
 .review-list li > button:first-child {
@@ -162,14 +89,10 @@ textarea.field {
   justify-content: space-between;
   gap: 16px;
   min-width: 0;
-  padding: 14px 8px;
+  padding: 14px 16px;
   border: 0;
   background: none;
   text-align: left;
-}
-
-.review-list li > button:first-child:hover strong {
-  color: var(--accent);
 }
 
 .review-list strong {
@@ -184,9 +107,8 @@ textarea.field {
 
 .review-new form {
   display: grid;
-  gap: 20px;
-  max-width: 560px;
-  margin-top: 24px;
+  gap: 24px;
+  margin-top: 28px;
 }
 
 .review-new fieldset {
@@ -214,10 +136,14 @@ textarea.field {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 10px 12px;
+  padding: 12px 14px;
   border: 1px solid var(--line);
-  border-radius: var(--radius);
-  background: var(--surface);
+  border-radius: 12px;
+  cursor: pointer;
+}
+
+.source-options label:hover {
+  background: var(--hover);
 }
 
 .source-options label:has(:checked) {
@@ -252,10 +178,12 @@ fieldset > .source-options:has(> label:nth-child(2):last-child) {
 
 .windows {
   display: grid;
-  gap: 4px;
+  gap: 2px;
   max-height: 260px;
   margin: 0;
-  padding: 0;
+  padding: 5px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
   overflow: auto;
   list-style: none;
 }
@@ -265,17 +193,21 @@ fieldset > .source-options:has(> label:nth-child(2):last-child) {
   align-items: center;
   gap: 10px;
   width: 100%;
-  padding: 8px 12px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  background: var(--surface);
+  padding: 7px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
   text-align: left;
   overflow-wrap: anywhere;
 }
 
+.windows button:hover {
+  background: var(--hover);
+}
+
 .windows button[aria-checked='true'] {
-  border-color: var(--accent);
   background: var(--accent-soft);
+  box-shadow: inset 0 0 0 1px var(--accent);
 }
 
 .windows small {
@@ -293,23 +225,19 @@ fieldset > .source-options:has(> label:nth-child(2):last-child) {
 
 /* A review */
 
-.review-side {
-  display: grid;
-  grid-template-rows: auto minmax(0, 1fr) auto;
-  min-height: 0;
-  border-right: 1px solid var(--line);
-  background: var(--surface);
-}
-
 .side-actions {
   display: grid;
   gap: 10px;
-  padding: 12px;
+  padding-bottom: 4px;
+}
+
+.side-actions .check {
+  padding-inline: 4px;
 }
 
 .review-side nav {
+  flex: 1;
   min-height: 0;
-  padding: 0 6px;
   overflow: auto;
 }
 
@@ -318,25 +246,24 @@ fieldset > .source-options:has(> label:nth-child(2):last-child) {
   font-size: 13px;
 }
 
-.screen-row,
-.side-reference {
+.screen-row {
   display: flex;
   align-items: center;
   gap: 8px;
   width: 100%;
-  padding: 7px 8px;
+  padding: 6px 10px;
   border: 0;
-  border-radius: 6px;
+  border-radius: 8px;
   background: none;
   text-align: left;
 }
 
-:is(.screen-row, .side-reference):hover {
-  background: var(--sunken);
+.screen-row:hover {
+  background: var(--hover);
 }
 
-:is(.screen-row, .side-reference)[aria-current] {
-  background: var(--accent-soft);
+.screen-row[aria-current] {
+  background: var(--selected);
 }
 
 .screen-name {
@@ -350,15 +277,6 @@ fieldset > .source-options:has(> label:nth-child(2):last-child) {
   display: block;
   color: var(--muted);
   font-size: 12px;
-}
-
-.side-panels {
-  border-top: 1px solid var(--line);
-}
-
-.side-reference {
-  padding: 11px 14px;
-  border-radius: 0;
 }
 
 .review-main {
@@ -377,13 +295,14 @@ fieldset > .source-options:has(> label:nth-child(2):last-child) {
   align-items: center;
   gap: 12px;
   min-width: 0;
-  padding: 8px 16px;
+  height: 48px;
+  padding: 0 12px 0 20px;
   border-bottom: 1px solid var(--line);
 }
 
 .screen-head h1 {
   overflow: hidden;
-  font-size: 16px;
+  font-size: 14px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -393,35 +312,23 @@ fieldset > .source-options:has(> label:nth-child(2):last-child) {
   font-size: 13px;
 }
 
-.tabs {
-  display: flex;
-  gap: 2px;
+.screen-head .tabs {
   margin-left: auto;
 }
 
-.tabs button {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 5px 12px;
-  border: 0;
-  border-radius: 6px;
-  background: none;
+.screen-head .tabs > button {
+  height: 48px;
 }
 
-.tabs button:hover {
-  background: var(--sunken);
-}
-
-.tabs button[aria-selected='true'] {
-  background: var(--accent-soft);
-  font-weight: 600;
+.screen-head > .button {
+  min-height: 30px;
+  padding-block: 3px;
 }
 
 .setup,
 .shell > .reference-panel {
   display: block;
-  padding: 24px;
+  padding: 32px 36px;
   overflow: auto;
 }
 
@@ -455,8 +362,9 @@ fieldset > .source-options:has(> label:nth-child(2):last-child) {
 }
 
 .reference-panel > h1 {
-  margin-bottom: 20px;
-  font-size: 20px;
+  margin-bottom: 24px;
+  font-size: 24px;
+  letter-spacing: -0.01em;
 }
 
 .reference-panel .source {
@@ -477,11 +385,6 @@ fieldset > .source-options:has(> label:nth-child(2):last-child) {
 
 .field.size {
   width: 92px;
-}
-
-.button[aria-pressed='true'] {
-  border-color: var(--accent);
-  background: var(--accent-soft);
 }
 
 .areas {
@@ -520,7 +423,7 @@ fieldset > .source-options:has(> label:nth-child(2):last-child) {
   place-items: center;
   overflow: hidden;
   border: 1px solid var(--line);
-  border-radius: 6px;
+  border-radius: 12px;
   background: var(--sunken);
 }
 
@@ -638,30 +541,9 @@ fieldset > .source-options:has(> label:nth-child(2):last-child) {
   margin-bottom: 8px;
 }
 
-.segments {
-  display: inline-flex;
-  padding: 2px;
-  border-radius: 8px;
-  background: var(--sunken);
-}
-
-.segments button {
-  padding: 4px 10px;
-  border: 0;
-  border-radius: 6px;
-  background: none;
-  font-size: 13px;
-  white-space: nowrap;
-}
-
-.segments button[aria-checked='true'] {
-  background: var(--raised);
-  box-shadow: 0 1px 2px rgb(0 0 0 / 0.15);
-  font-weight: 600;
-}
-
 .segments .count {
-  padding: 0 2px;
+  min-width: 0;
+  padding: 0;
   background: none;
   color: var(--muted);
 }
@@ -702,6 +584,7 @@ fieldset > .source-options:has(> label:nth-child(2):last-child) {
   position: relative;
   overflow: hidden;
   border: 1px solid var(--line);
+  border-radius: var(--radius-small);
   background: #fff;
 }
 
@@ -773,7 +656,7 @@ fieldset > .source-options:has(> label:nth-child(2):last-child) {
 
 .ignored-area {
   position: absolute;
-  border: 1px dashed #1c2029;
+  border: 1px dashed #1f1e1c;
   background: repeating-linear-gradient(45deg, rgb(90 100 120 / 0.35) 0 6px, rgb(255 255 255 / 0.35) 6px 12px);
 }
 
@@ -788,7 +671,6 @@ fieldset > .source-options:has(> label:nth-child(2):last-child) {
 .over-control input {
   flex: 1;
   max-width: 320px;
-  accent-color: var(--accent);
 }
 
 .result-empty {
@@ -814,7 +696,6 @@ fieldset > .source-options:has(> label:nth-child(2):last-child) {
   grid-template-rows: auto auto minmax(0, 1fr) auto;
   min-height: 0;
   border-left: 1px solid var(--line);
-  background: var(--surface);
 }
 
 .findings > .segments {
@@ -823,7 +704,8 @@ fieldset > .source-options:has(> label:nth-child(2):last-child) {
 
 .findings > .segments button {
   flex: 1;
-  padding: 4px;
+  justify-content: center;
+  padding: 2px 4px;
 }
 
 .findings .summary {
@@ -853,21 +735,22 @@ fieldset > .source-options:has(> label:nth-child(2):last-child) {
   display: flex;
   gap: 10px;
   width: 100%;
-  padding: 10px 4px;
+  padding: 10px 6px;
   border: 0;
+  border-radius: 8px;
   background: none;
   text-align: left;
 }
 
-.finding-head:hover strong {
-  color: var(--accent);
+.finding-head:hover {
+  background: var(--hover);
 }
 
 .finding-number {
   min-width: 20px;
   height: 20px;
   flex: none;
-  border-radius: 4px;
+  border-radius: var(--radius-small);
   background: var(--sunken);
   font-size: 12px;
   line-height: 20px;
@@ -891,8 +774,8 @@ fieldset > .source-options:has(> label:nth-child(2):last-child) {
 
 .finding em {
   margin-left: 6px;
-  padding: 0 6px;
-  border-radius: 4px;
+  padding: 1px 7px;
+  border-radius: 9px;
   background: var(--accent-soft);
   color: var(--accent);
   font-size: 12px;
@@ -984,17 +867,24 @@ fieldset > .source-options:has(> label:nth-child(2):last-child) {
   gap: 24px;
   align-content: start;
   min-width: 0;
-  padding: 24px;
+  padding: 32px max(36px, calc((100% - 860px) / 2)) 48px;
   overflow: auto;
 }
 
 .coverage > * {
   width: 100%;
-  max-width: 860px;
+  min-width: 0;
+}
+
+.coverage > .segments {
+  width: max-content;
+  max-width: 100%;
 }
 
 .coverage h1 {
-  font-size: 20px;
+  margin-bottom: 4px;
+  font-size: 24px;
+  letter-spacing: -0.01em;
 }
 
 .coverage h2 {
@@ -1005,10 +895,11 @@ fieldset > .source-options:has(> label:nth-child(2):last-child) {
 .coverage-chat {
   display: grid;
   gap: 12px;
-  padding: 16px;
+  padding: 18px 20px;
   border: 1px solid var(--line);
-  border-radius: var(--radius);
-  background: var(--surface);
+  border-radius: 16px;
+  background: var(--raised);
+  box-shadow: var(--shadow);
 }
 
 .coverage-start label {
@@ -1044,9 +935,9 @@ fieldset > .source-options:has(> label:nth-child(2):last-child) {
 .chat-user {
   justify-self: end;
   max-width: 80%;
-  padding: 8px 12px;
-  border-radius: var(--radius);
-  background: var(--accent-soft);
+  padding: 8px 15px;
+  border-radius: 18px 18px 5px;
+  background: var(--sunken);
   white-space: pre-wrap;
 }
 
@@ -1055,16 +946,21 @@ fieldset > .source-options:has(> label:nth-child(2):last-child) {
   gap: 8px;
 }
 
-.chat-send input {
+.chat-send :is(input, .button) {
   flex: 1;
+  border-radius: 16px;
+}
+
+.chat-send .button {
+  flex: none;
 }
 
 .coverage-list {
   margin: 0;
   padding: 0;
   border: 1px solid var(--line);
-  border-radius: var(--radius);
-  background: var(--surface);
+  border-radius: 14px;
+  background: var(--raised);
   list-style: none;
 }
 

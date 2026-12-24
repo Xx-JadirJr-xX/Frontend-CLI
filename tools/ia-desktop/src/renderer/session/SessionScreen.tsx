@@ -84,6 +84,14 @@ function Conversation({ session, focused, split, statuses }: { session: SessionS
     <section ref={section} className="session" aria-label={session.title} data-focused={focused || undefined} onFocusCapture={takeFocus} onPointerDownCapture={takeFocus}>
       <header className="session-head">
         <h1 title={session.title}>{session.title}</h1>
+        <p>
+          <b data-provider={provider}>{PROVIDERS[provider].name}</b>
+          <span title={cwd}>{folderName(session.project)}</span>
+          {session.worktree && <code title={cwd}>{session.worktree.branch}</code>}
+          <span className="session-status" data-status={status} role="status">
+            {STATUS_LABEL[status]}
+          </span>
+        </p>
         <span className="session-tools">
           {focused && (
             <button className="icon-button" aria-label="Painel do projeto" aria-pressed={panel} onClick={() => toggle('panel')}>
@@ -96,14 +104,6 @@ function Conversation({ session, focused, split, statuses }: { session: SessionS
             </button>
           )}
         </span>
-        <p>
-          <b data-provider={provider}>{PROVIDERS[provider].name}</b>
-          <span title={cwd}>{folderName(session.project)}</span>
-          {session.worktree && <code title={cwd}>{session.worktree.branch}</code>}
-          <span className="session-status" data-status={status} role="status">
-            {STATUS_LABEL[status]}
-          </span>
-        </p>
       </header>
       <div
         className="session-scroll"

@@ -88,7 +88,7 @@ import { ${pascal} } from './${pascal}';
 renderApp(${pascal});
 `,
   ],
-  [`src/renderer/${id}.css`, `.${id} {\n  padding: 40px 32px;\n}\n`],
+  [`src/renderer/${id}.css`, `/* Only what the common styles do not have yet. */\n`],
   [
     `src/renderer/${pascal}.tsx`,
     `import { ToolFrame } from '@platform/renderer/shell/ToolFrame';
@@ -96,10 +96,14 @@ renderApp(${pascal});
 export function ${pascal}() {
   return (
     <ToolFrame name="${name}" commands={[]} searchLabel="Buscar comandos">
-      <main className="${id}">
-        <h1>${name}</h1>
-        <p>${summary}</p>
-      </main>
+      <div className="shell">
+        <main className="page">
+          <header className="page-head">
+            <h1>${name}</h1>
+          </header>
+          <p>${summary}</p>
+        </main>
+      </div>
     </ToolFrame>
   );
 }

@@ -11,7 +11,7 @@ import { AiPicker, useAi, useAiReady } from './AiPicker';
 const date = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
 
 /** Whether the application follows the whole prototype, and the agent that finds it out. */
-export function CoveragePanel({ project, onOpenScreen }: { project: Project; onOpenScreen: () => void }) {
+export function CoveragePanel({ project }: { project: Project }) {
   const { results, runs, chat, work, recording, drafts } = useReview();
   const { choice } = useAi();
   const ready = useAiReady();
@@ -92,7 +92,7 @@ export function CoveragePanel({ project, onOpenScreen }: { project: Project; onO
             <li key={board.id} data-verdict={verdict}>
               <div>
                 {screens[0] ? (
-                  <button className="link" onClick={() => (openScreen(screens[0]!, 'result'), onOpenScreen())}>
+                  <button className="link" onClick={() => openScreen(screens[0]!, 'result')}>
                     {board.title}
                   </button>
                 ) : (

@@ -1,11 +1,13 @@
-import { FolderInput, Library as LibraryIcon, Sparkles } from 'lucide-react';
+import { Cable, FolderInput, Library as LibraryIcon, Sparkles } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { EnvironmentScreen } from '@platform/renderer/agents/EnvironmentScreen';
 import { useEnvironment } from '@platform/renderer/agents/useEnvironment';
 import { attempt } from '@platform/renderer/notices';
 import type { Command } from '@platform/renderer/palette/commands';
+import { pendingPlace, type Place } from '@platform/renderer/shell/Rail';
 import { ToolFrame } from '@platform/renderer/shell/ToolFrame';
 import { useActivity } from '@platform/renderer/useActivity';
+import { PROVIDER_IDS, isReady } from '@platform/shared/provider';
 import { useStatuses } from './AiPicker';
 import { CreateForm } from './create/CreateForm';
 import { Creations } from './create/Creations';
@@ -14,7 +16,7 @@ import { Library } from './Library';
 import { bringCode, bringFiles, go, move, useApp, type EditorTab } from './store';
 
 export function SvgIcons() {
-  const { screen, open, working } = useApp();
+  const { screen, from, open, working } = useApp();
   const environment = useEnvironment();
   const { statuses, checking } = environment;
   useEffect(() => useStatuses.setState({ statuses, checking }), [statuses, checking]);
@@ -45,25 +47,21 @@ export function SvgIcons() {
     ];
   }, [drawingId]);
 
-  const button = (name: 'create' | 'library', label: string, icon: React.ReactNode) => (
-    <button className="icon-button wide" aria-pressed={screen.name === name} onClick={() => go({ name })}>
-      {icon} {label}
-    </button>
-  );
+  /** The drawing goes with the place it was opened from. */
+  const at = screen.name === 'drawing' ? from : screen.name;
+  const missing = checking ? 0 : PROVIDER_IDS.filter((id) => !isReady(statuses[id])).length;
+  const places: Place[] = [
+    { id: 'create', label: 'Criar', icon: Sparkles, isCurrent: at === 'create', shortcut: 'Ctrl+N', run: () => go({ name: 'create' }) },
+    { id: 'library', label: 'Biblioteca', icon: LibraryIcon, isCurrent: at === 'library', shortcut: 'Ctrl+K', run: () => go({ name: 'library' }) },
+    { id: 'import', label: 'Importar', icon: FolderInput, shortcut: 'Ctrl+O', run: importFile },
+    { id: 'environment', label: 'Ambiente', icon: Cable, isCurrent: at === 'environment', waiting: pendingPlace(missing), atEnd: true, run: () => go({ name: 'environment' }) },
+  ];
   return (
     <ToolFrame
       name="SVG e ícones"
       commands={commands}
       searchLabel="Buscar comandos"
-      actions={
-        <>
-          {button('create', 'Criar', <Sparkles size={15} />)}
-          {button('library', 'Biblioteca', <LibraryIcon size={15} />)}
-          <button className="icon-button wide" onClick={importFile}>
-            <FolderInput size={15} /> Importar
-          </button>
-        </>
-      }
+      places={places}
     >
       <div className="shell">
         {screen.name === 'create' && (

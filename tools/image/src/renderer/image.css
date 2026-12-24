@@ -2,9 +2,6 @@
   position: relative;
   display: grid;
   grid-template: minmax(0, 1fr) / minmax(0, 1fr);
-  min-height: 0;
-  border-top: 1px solid var(--line);
-  background: var(--bg);
 }
 
 .image > [hidden] {
@@ -28,23 +25,9 @@
 
 /* Nothing open yet */
 
-.empty {
-  display: grid;
+.image .blank {
   align-content: safe center;
-  justify-items: center;
-  gap: 12px;
-  padding: 32px;
   overflow: auto;
-  text-align: center;
-}
-
-.empty > svg {
-  color: var(--accent);
-}
-
-.empty h1 {
-  font-size: 24px;
-  line-height: 1.25;
 }
 
 .empty-actions {
@@ -66,7 +49,6 @@
   grid-template-rows: minmax(0, 1fr) auto;
   min-height: 0;
   border-left: 1px solid var(--line);
-  background: var(--surface);
 }
 
 .side-fields {
@@ -130,11 +112,6 @@
 .image input:is([type='text'], [type='number']),
 .side textarea {
   width: 100%;
-  min-height: 32px;
-  padding: 4px 8px;
-  border: 1px solid var(--line);
-  border-radius: 6px;
-  background: var(--bg);
 }
 
 .side textarea {
@@ -144,7 +121,6 @@
 .image input[type='range'] {
   width: 100%;
   margin: 0;
-  accent-color: var(--accent);
 }
 
 .image input[type='color'] {
@@ -152,32 +128,24 @@
   height: 26px;
   padding: 2px;
   border: 1px solid var(--line);
-  border-radius: 6px;
+  border-radius: var(--radius-small);
   background: var(--raised);
 }
 
 .check {
-  display: flex;
   align-items: flex-start;
-  gap: 8px;
   font-size: 13px;
 }
 
 .check input {
-  flex: none;
   width: 16px;
   height: 16px;
   margin: 2px 0 0;
-  accent-color: var(--accent);
 }
 
 .check span {
   min-width: 0;
   overflow-wrap: anywhere;
-}
-
-.check small {
-  display: block;
 }
 
 .pair {
@@ -205,15 +173,14 @@
   gap: 8px;
 }
 
-.segments {
+/* As wide as what is under them. */
+.segments:not(.fit) {
   display: flex;
-  padding: 2px;
-  border-radius: 7px;
-  background: var(--sunken);
 }
 
-.segments > label {
+.segments:not(.fit) > * {
   flex: 1;
+  justify-content: center;
 }
 
 .segments input {
@@ -221,30 +188,7 @@
   opacity: 0;
 }
 
-.segments :is(button, label > span) {
-  display: block;
-  padding: 3px 12px;
-  border: 0;
-  border-radius: 5px;
-  background: none;
-  color: var(--muted);
-  font-size: 13px;
-  text-align: center;
-  cursor: pointer;
-}
-
-.segments > button {
-  flex: 1;
-}
-
-.segments :is([aria-pressed='true'], [aria-selected='true'], input:checked + span) {
-  background: var(--raised);
-  color: var(--text);
-  font-weight: 600;
-  box-shadow: 0 1px 2px rgb(0 0 0 / 0.15);
-}
-
-.segments input:focus-visible + span {
+.segments label:has(:focus-visible) {
   outline: 2px solid var(--accent);
 }
 
@@ -298,11 +242,11 @@ fieldset:disabled {
 }
 
 .picture:hover {
-  background: var(--bg);
+  background: var(--hover);
 }
 
 .picture[data-selected] {
-  background: var(--accent-soft);
+  background: var(--selected);
 }
 
 .picture-main {
@@ -433,8 +377,8 @@ fieldset:disabled {
 .pane-picture,
 .surface {
   /* The squares that everywhere mean "transparent". */
-  --a: light-dark(#fff, #23262d);
-  --b: light-dark(#e4e6eb, #2d313a);
+  --a: light-dark(#fff, #262625);
+  --b: light-dark(#e6e6e2, #30302e);
   background: repeating-conic-gradient(var(--a) 0 25%, var(--b) 0 50%) 0 0 / 16px 16px;
 }
 
@@ -474,10 +418,6 @@ fieldset:disabled {
 
 /* Editor */
 
-.editor-home {
-  align-content: safe center;
-}
-
 .works {
   width: min(100%, 860px);
   margin-top: 24px;
@@ -506,13 +446,15 @@ fieldset:disabled {
   width: 100%;
   padding: 8px;
   border: 1px solid var(--line);
-  border-radius: 8px;
-  background: var(--surface);
+  border-radius: 14px;
+  background: var(--raised);
   text-align: left;
+  transition: box-shadow 120ms;
 }
 
 .work-open:hover {
-  border-color: var(--muted);
+  border-color: var(--edge);
+  box-shadow: var(--shadow);
 }
 
 .work-picture {
@@ -520,7 +462,7 @@ fieldset:disabled {
   height: 100px;
   margin-bottom: 6px;
   place-items: center;
-  border-radius: 5px;
+  border-radius: 8px;
   background: var(--sunken);
   color: var(--muted);
   overflow: hidden;
@@ -552,7 +494,6 @@ fieldset:disabled {
   min-width: 0;
   padding: 7px 10px;
   border-bottom: 1px solid var(--line);
-  background: var(--surface);
 }
 
 .editor-bar > * {
@@ -571,12 +512,6 @@ fieldset:disabled {
   min-height: 28px;
   padding-block: 2px;
   font-size: 13px;
-}
-
-.button[aria-pressed='true'],
-.icon-button[aria-pressed='true'] {
-  background: var(--accent-soft);
-  color: var(--accent);
 }
 
 .tools {
@@ -602,13 +537,13 @@ fieldset:disabled {
 }
 
 .tools button:hover {
-  background: var(--sunken);
+  background: var(--hover);
   color: var(--text);
 }
 
 .tools button[aria-pressed='true'] {
-  background: var(--accent);
-  color: var(--on-accent);
+  background: var(--accent-soft);
+  color: var(--accent);
 }
 
 .editor > .side {
@@ -621,6 +556,7 @@ fieldset:disabled {
   place-content: safe center;
   padding: 24px;
   overflow: auto;
+  background: var(--sunken);
   touch-action: none;
   user-select: none;
 }
@@ -708,7 +644,6 @@ fieldset:disabled {
   min-height: 40px;
   padding: 4px 10px;
   border-top: 1px solid var(--line);
-  background: var(--surface);
 }
 
 .comparing {
@@ -798,40 +733,11 @@ fieldset:disabled {
   background: var(--accent);
 }
 
-.save {
-  width: 400px;
+.confirm.save {
+  width: 420px;
 }
 
 .save form {
   display: grid;
   gap: 16px;
-}
-
-/* Questions */
-
-
-.image .confirm {
-  max-width: 460px;
-  padding: 20px;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  background: var(--raised);
-  color: var(--text);
-  box-shadow: 0 16px 48px rgb(0 0 0 / 0.3);
-}
-
-.image .confirm h2 {
-  margin-bottom: 8px;
-  font-size: 17px;
-}
-
-.image .confirm::backdrop {
-  background: rgb(0 0 0 / 0.4);
-}
-
-.image .request-actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 8px;
-  margin-top: 16px;
 }

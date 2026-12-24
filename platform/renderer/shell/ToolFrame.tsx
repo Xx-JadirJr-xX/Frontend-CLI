@@ -2,6 +2,7 @@ import { useEffect, useRef, type ReactNode } from 'react';
 import { useCommonCommands, type Command } from '../palette/commands';
 import { CommandPalette } from '../palette/Palette';
 import { usePalette } from '../palette/usePalette';
+import { Rail, type Place } from './Rail';
 import { matchesShortcut } from './shortcuts';
 import { TitleBar } from './TitleBar';
 
@@ -11,6 +12,10 @@ interface Props {
   commands: Command[];
   /** What the search in the title bar finds. */
   searchLabel: string;
+  /** What the icons at the left lead to. */
+  places?: Place[];
+  /** Under everything, the state of things at a glance: a `footer` with the class `statusbar`. */
+  status?: ReactNode;
   /** Buttons of the tool in the title bar. */
   actions?: ReactNode;
   /** Before there is anything to search or to do, only the name is left. */
@@ -21,7 +26,7 @@ interface Props {
 }
 
 /** What is around every tool: the title bar, the palette and the shortcuts. */
-export function ToolFrame({ name, commands, searchLabel, actions, plain = false, home = false, children }: Props) {
+export function ToolFrame({ name, commands, searchLabel, places, status, actions, plain = false, home = false, children }: Props) {
   const common = useCommonCommands(home);
   const all = plain ? common : [...commands, ...common];
   const palette = usePalette((state) => state.mode);
@@ -49,7 +54,9 @@ export function ToolFrame({ name, commands, searchLabel, actions, plain = false,
     <div className="app">
       <TitleBar name={name} searchLabel={searchLabel} actions={plain ? null : actions} plain={plain} home={home} />
       {palette === 'commands' && <CommandPalette commands={all} />}
-      {children}
+      {!plain && places && <Rail places={places} />}
+      <div className="app-body">{children}</div>
+      {!plain && status}
     </div>
   );
 }

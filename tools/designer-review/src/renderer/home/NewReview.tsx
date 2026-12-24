@@ -49,7 +49,7 @@ export function NewReview() {
     }
   };
   return (
-    <main className="review-new">
+    <main className="page review-new">
       <h1>Nova revisão</h1>
       <form onSubmit={(event) => void create(event)}>
         <fieldset>

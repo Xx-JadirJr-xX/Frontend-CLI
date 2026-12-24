@@ -1,31 +1,46 @@
 :root {
   color-scheme: light dark;
-  --bg: light-dark(#f3f4f7, #14161b);
-  --surface: light-dark(#ffffff, #1b1e25);
-  --raised: light-dark(#ffffff, #232730);
-  --sunken: light-dark(#e9ebf0, #0f1115);
-  --line: light-dark(#d9dce4, #2d323d);
-  --text: light-dark(#1c2029, #e6e8ee);
-  --muted: light-dark(#596073, #9aa2b4);
-  --accent: light-dark(#4353c4, #97a3ff);
+  /* Where the work happens. */
+  --bg: light-dark(#ffffff, #1f1f1e);
+  /* What is around it: bars and lists at the sides. */
+  --surface: light-dark(#f6f6f4, #181817);
+  /* What is over it: fields, menus and dialogs. */
+  --raised: light-dark(#ffffff, #292928);
+  --sunken: light-dark(#f1f1ee, #171716);
+  --line: light-dark(#e6e5e1, #31312f);
+  /* The edge of what can be used, which has to be seen. */
+  --edge: light-dark(#d3d2cc, #454542);
+  --text: light-dark(#1f1e1c, #ecebe8);
+  --muted: light-dark(#65635e, #a5a39d);
+  /* Over whatever is behind, so they work on any of the colours above. */
+  --hover: light-dark(rgb(31 30 28 / 0.055), rgb(255 255 255 / 0.06));
+  --selected: light-dark(rgb(31 30 28 / 0.095), rgb(255 255 255 / 0.115));
+  --primary: light-dark(#1f1e1c, #ecebe8);
+  --on-primary: light-dark(#ffffff, #1f1f1e);
+  --accent: light-dark(#4353c4, #99a5ff);
   --on-accent: light-dark(#ffffff, #14161b);
-  --accent-soft: light-dark(#e3e6fb, #2a2f4d);
-  --claude: light-dark(#96590b, #e5b15c);
+  --accent-soft: light-dark(#e9ebfb, #2c3150);
+  --claude: light-dark(#a3501d, #e99b71);
   --codex: light-dark(#156f66, #62c9ba);
   --ok: light-dark(#23713f, #74cb90);
-  --warn: light-dark(#93510a, #e8b266);
-  --warn-soft: light-dark(#fbefdd, #332a1c);
+  --warn: light-dark(#8f4f0a, #e8b266);
+  --warn-soft: light-dark(#fbf1e0, #332b1d);
   --danger: light-dark(#b3302f, #f0908c);
-  --danger-soft: light-dark(#fbe7e6, #3a2224);
-  --add: light-dark(#dff3e5, #17301f);
-  --del: light-dark(#fbe4e3, #371e20);
-  --sans: 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif;
-  --mono: 'Cascadia Code', Consolas, ui-monospace, monospace;
-  --radius: 8px;
+  --danger-soft: light-dark(#fbeae9, #3a2523);
+  --add: light-dark(#e2f4e7, #18301f);
+  --del: light-dark(#fbe7e6, #371f1f);
+  --sans: 'Segoe UI Variable Text', 'Segoe UI', 'Ubuntu Sans', Ubuntu, system-ui, sans-serif;
+  --mono: 'Cascadia Code', Consolas, 'Ubuntu Sans Mono', 'Ubuntu Mono', ui-monospace, monospace;
+  --radius: 10px;
+  --radius-small: 7px;
+  --shadow: 0 1px 2px rgb(0 0 0 / 0.05), 0 4px 16px rgb(0 0 0 / 0.06);
+  --shadow-high: 0 2px 6px rgb(0 0 0 / 0.08), 0 12px 40px rgb(0 0 0 / 0.2);
 }
 
 * {
   box-sizing: border-box;
+  scrollbar-width: thin;
+  scrollbar-color: var(--edge) transparent;
 }
 
 html,
@@ -36,7 +51,7 @@ body,
 }
 
 body {
-  background: var(--bg);
+  background: var(--surface);
   color: var(--text);
   font: var(--text-size, 14px) / 1.5 var(--sans);
 }
@@ -48,6 +63,12 @@ p,
 dl,
 dd {
   margin: 0;
+}
+
+h1,
+h2,
+h3 {
+  font-weight: 600;
 }
 
 button,
@@ -64,7 +85,16 @@ button {
 
 button:disabled {
   cursor: default;
-  opacity: 0.55;
+  opacity: 0.45;
+}
+
+::placeholder {
+  color: var(--muted);
+  opacity: 0.85;
+}
+
+::selection {
+  background: color-mix(in srgb, var(--accent) 28%, transparent);
 }
 
 :focus-visible {
@@ -79,28 +109,114 @@ pre {
   font-size: var(--code-size, 13px);
 }
 
+/* Weightless, so what a screen says about its own fields comes first. */
+:where(input:not([type]), input:is([type='text'], [type='search'], [type='number'], [type='url'], [type='password'], [type='time']), textarea, select) {
+  min-height: 32px;
+  padding: 5px 10px;
+  border: 1px solid var(--edge);
+  border-radius: var(--radius-small);
+  background: var(--raised);
+}
+
+:where(input:not([type]), input:is([type='text'], [type='search'], [type='number'], [type='url'], [type='password'], [type='time']), textarea):focus {
+  border-color: var(--accent);
+  outline: 1px solid var(--accent);
+  outline-offset: -1px;
+}
+
+/* The list of a select is drawn here and not by the system, so it is the same in all of them. */
+select:not([multiple], [size]),
+::picker(select) {
+  appearance: base-select;
+}
+
+select:not([multiple], [size]) {
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+
+select:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+
+select::picker-icon {
+  width: 7px;
+  height: 7px;
+  margin: 0 2px 3px auto;
+  border: solid var(--muted);
+  border-width: 0 1.5px 1.5px 0;
+  color: transparent;
+  content: '';
+  rotate: 45deg;
+}
+
+::picker(select) {
+  max-height: 340px;
+  margin-block: 4px;
+  padding: 5px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--raised);
+  box-shadow: var(--shadow-high);
+  color: var(--text);
+}
+
+select option {
+  min-height: 30px;
+  padding: 4px 10px;
+  border-radius: 6px;
+}
+
+select option:is(:hover, :focus-visible):not(:disabled) {
+  background: var(--hover);
+  outline: 0;
+}
+
+select option:checked {
+  background: var(--selected);
+}
+
+select option::checkmark {
+  display: none;
+}
+
+:where(input[type='checkbox'], input[type='radio'], input[type='range'], progress) {
+  accent-color: var(--accent);
+}
+
 .button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 7px;
   min-height: 32px;
-  padding: 4px 12px;
-  border: 1px solid var(--line);
-  border-radius: 6px;
+  padding: 4px 13px;
+  border: 1px solid var(--edge);
+  border-radius: var(--radius-small);
   background: var(--raised);
+  font-weight: 500;
   white-space: nowrap;
 }
 
 .button:hover:not(:disabled) {
-  border-color: var(--muted);
+  background: linear-gradient(var(--hover), var(--hover)), var(--raised);
+}
+
+.button[aria-pressed='true'] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
 }
 
 .button[data-kind='primary'] {
   border-color: transparent;
-  background: var(--accent);
-  color: var(--on-accent);
-  font-weight: 600;
+  background: var(--primary);
+  color: var(--on-primary);
+}
+
+.button[data-kind='primary']:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--primary) 86%, var(--bg));
 }
 
 .button[data-kind='danger'] {
@@ -109,18 +225,24 @@ pre {
 
 .icon-button {
   display: inline-grid;
+  flex: none;
   place-items: center;
   width: 28px;
   height: 28px;
   padding: 0;
   border: 0;
-  border-radius: 6px;
+  border-radius: var(--radius-small);
   background: transparent;
   color: var(--muted);
 }
 
 .icon-button:hover:not(:disabled) {
-  background: var(--sunken);
+  background: var(--hover);
+  color: var(--text);
+}
+
+.icon-button:is([aria-pressed='true'], [aria-current='true'], [aria-expanded='true']) {
+  background: var(--selected);
   color: var(--text);
 }
 
@@ -130,7 +252,137 @@ pre {
   background: none;
   color: var(--accent);
   text-decoration: underline;
-  text-underline-offset: 2px;
+  text-decoration-color: color-mix(in srgb, currentColor 40%, transparent);
+  text-underline-offset: 3px;
+}
+
+.link:hover {
+  text-decoration-color: currentColor;
+}
+
+/* On and off, in place of a box, where it changes something at once. */
+.switch {
+  position: relative;
+  flex: none;
+  width: 36px;
+  height: 20px;
+  margin: 0;
+  border: 1px solid var(--edge);
+  border-radius: 10px;
+  appearance: none;
+  background: var(--sunken);
+  cursor: pointer;
+  transition: background 120ms;
+}
+
+.switch::after {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--muted);
+  content: '';
+  transition: translate 120ms;
+}
+
+.switch:checked {
+  border-color: transparent;
+  background: var(--accent);
+}
+
+.switch:checked::after {
+  background: var(--on-accent);
+  translate: 16px;
+}
+
+/* A few choices side by side, of which one is on. */
+.segments {
+  display: inline-flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 9px;
+  background: var(--sunken);
+}
+
+.segments :is(button, label) {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 26px;
+  padding: 2px 12px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--muted);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.segments :is(button, label):hover {
+  color: var(--text);
+}
+
+.segments :is(button:is([aria-pressed='true'], [aria-selected='true'], [aria-checked='true'], [aria-current]:not([aria-current='false'])), label:has(:checked)) {
+  background: var(--raised);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.12);
+  color: var(--text);
+  font-weight: 600;
+}
+
+/* The parts of a screen, one at a time. */
+.tabs {
+  display: flex;
+  gap: 2px;
+}
+
+.tabs > button {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 11px;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.tabs > button:hover {
+  color: var(--text);
+}
+
+.tabs > button:is([aria-selected='true'], [aria-current='page']) {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.tabs > button:is([aria-selected='true'], [aria-current='page'])::after {
+  position: absolute;
+  right: 8px;
+  bottom: -1px;
+  left: 8px;
+  height: 2px;
+  border-radius: 1px;
+  background: var(--accent);
+  content: '';
+}
+
+.count {
+  display: inline-grid;
+  place-items: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 9px;
+  background: var(--selected);
+  color: var(--text);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
 }
 
 .spin {
@@ -144,6 +396,10 @@ pre {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+  }
+
   .spin {
     animation-duration: 3s;
   }

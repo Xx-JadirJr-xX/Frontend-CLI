@@ -1,0 +1,253 @@
+/* What a screen is made of, whatever the app. */
+
+.page {
+  /* Narrow content, but scrolling at the edge of the window. */
+  padding: 44px max(32px, calc((100% - var(--page, 780px)) / 2)) 56px;
+}
+
+.page h1 {
+  font-size: 24px;
+  letter-spacing: -0.01em;
+  line-height: 1.25;
+}
+
+.page-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 24px;
+  margin-bottom: 28px;
+}
+
+.page-head p {
+  margin-top: 4px;
+  color: var(--muted);
+}
+
+.field {
+  width: 100%;
+}
+
+.field[aria-invalid='true'] {
+  border-color: var(--danger);
+}
+
+.check {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  cursor: pointer;
+}
+
+.check input {
+  flex: none;
+  translate: 0 1px;
+}
+
+.check small {
+  display: block;
+  color: var(--muted);
+}
+
+.notice {
+  display: flex;
+  gap: 8px;
+  padding: 9px 12px;
+  border-radius: var(--radius-small);
+  background: var(--warn-soft);
+}
+
+.notice svg {
+  flex: none;
+  margin-top: 3px;
+  color: var(--warn);
+}
+
+/* What a list shows before there is anything in it. */
+.blank {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 8px;
+  padding: 48px 32px;
+  color: var(--muted);
+  text-align: center;
+}
+
+.blank > svg:first-child {
+  box-sizing: content-box;
+  margin-bottom: 8px;
+  padding: 16px;
+  border-radius: 18px;
+  background: var(--sunken);
+}
+
+.blank :is(h1, h2) {
+  color: var(--text);
+  font-size: 22px;
+  letter-spacing: -0.01em;
+}
+
+.confirm {
+  width: min(460px, calc(100vw - 48px));
+  padding: 22px 24px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--raised);
+  box-shadow: var(--shadow-high);
+  color: var(--text);
+}
+
+.confirm::backdrop {
+  background: rgb(0 0 0 / 0.38);
+}
+
+.confirm h2 {
+  margin-bottom: 8px;
+  font-size: 17px;
+  overflow-wrap: anywhere;
+}
+
+.confirm p {
+  overflow-wrap: anywhere;
+}
+
+.confirm p + p {
+  margin-top: 8px;
+}
+
+.request-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.confirm .request-actions {
+  justify-content: flex-end;
+  margin-top: 22px;
+}
+
+/* A box to write in, with its controls under the text. */
+.prompt-box {
+  position: relative;
+  border: 1px solid var(--edge);
+  border-radius: 20px;
+  background: var(--raised);
+  box-shadow: var(--shadow);
+  transition: border-color 120ms;
+}
+
+.prompt-box:focus-within {
+  border-color: color-mix(in srgb, var(--accent) 65%, var(--edge));
+}
+
+.prompt-box[data-dragging] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.prompt-box textarea {
+  display: block;
+  width: 100%;
+  max-height: 40vh;
+  padding: 14px 18px 6px;
+  border: 0;
+  outline: 0;
+  background: none;
+  field-sizing: content;
+  resize: none;
+}
+
+.prompt-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 10px 10px;
+}
+
+.markdown {
+  overflow-wrap: anywhere;
+}
+
+.markdown > * + * {
+  margin-top: 10px;
+}
+
+.markdown :is(h1, h2, h3, h4) {
+  margin-top: 20px;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.markdown > :first-child {
+  margin-top: 0;
+}
+
+.markdown :is(h1, h2) {
+  font-size: 17px;
+}
+
+.markdown :is(ul, ol) {
+  margin-bottom: 0;
+  padding-left: 24px;
+}
+
+.markdown li + li {
+  margin-top: 4px;
+}
+
+.markdown a {
+  color: var(--accent);
+}
+
+.markdown :not(pre) > code {
+  padding: 1px 5px;
+  border-radius: 5px;
+  background: var(--sunken);
+}
+
+.markdown pre {
+  margin: 10px 0 0;
+  padding: 12px 14px;
+  overflow: auto;
+  border-radius: var(--radius);
+  background: var(--sunken);
+}
+
+.markdown table {
+  display: block;
+  overflow-x: auto;
+  border-collapse: collapse;
+}
+
+.markdown :is(th, td) {
+  padding: 6px 12px;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+}
+
+.markdown th {
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.markdown blockquote {
+  margin-inline: 0;
+  padding-left: 14px;
+  border-left: 2px solid var(--edge);
+  color: var(--muted);
+}
+
+summary {
+  cursor: pointer;
+  list-style: none;
+}
+
+summary::-webkit-details-marker {
+  display: none;
+}
+
+:is(details[open] > summary, [aria-expanded='true']) > .lucide-chevron-right {
+  rotate: 90deg;
+}

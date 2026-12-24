@@ -8,6 +8,7 @@ import { EnvironmentScreen } from '@platform/renderer/agents/EnvironmentScreen';
 import { useEnvironment } from '@platform/renderer/agents/useEnvironment';
 import type { Command } from '@platform/renderer/palette/commands';
 import { SettingsScreen } from '@platform/renderer/settings/SettingsScreen';
+import { pendingPlace, type Place } from '@platform/renderer/shell/Rail';
 import { ToolFrame } from '@platform/renderer/shell/ToolFrame';
 import { Mark } from '../Mark';
 import { AgentLinks } from './AgentLink';
@@ -31,6 +32,11 @@ export function Home() {
   const commands = [...tools.filter(({ installed }) => installed).map(({ id }) => ({ id: `open-${id}`, title: `Abrir ${TOOLS[id].name}`, run: () => attempt(window.app.openTool(id)) })), ...PAGES];
   const environment = useEnvironment();
   const missing = environment.checking ? 0 : PROVIDER_IDS.filter((id) => !isReady(environment.statuses[id])).length;
+  const places: Place[] = [
+    { id: 'tools', label: 'Ferramentas', icon: LayoutGrid, isCurrent: page === 'tools', run: () => go('tools') },
+    { id: 'environment', label: 'Ambiente', icon: Cable, isCurrent: page === 'environment', waiting: pendingPlace(missing), atEnd: true, run: () => go('environment') },
+    { id: 'settings', label: 'Configurações', icon: Settings, isCurrent: page === 'settings', shortcut: 'Ctrl+,', atEnd: true, run: () => go('settings') },
+  ];
   return (
     <ToolFrame
       name={
@@ -40,23 +46,10 @@ export function Home() {
       }
       commands={commands}
       searchLabel="Buscar ferramentas e comandos"
+      places={places}
       home
     >
-      <div className="home">
-        <nav className="home-nav" aria-label={PRODUCT_NAME}>
-          <button aria-current={page === 'tools'} onClick={() => go('tools')}>
-            <LayoutGrid size={15} aria-hidden /> Ferramentas
-          </button>
-          <button aria-current={page === 'environment'} onClick={() => go('environment')}>
-            <Cable size={15} aria-hidden /> Ambiente
-            {missing > 0 && <span className="badge">{missing === 1 ? '1 pendência' : `${missing} pendências`}</span>}
-          </button>
-          <button aria-current={page === 'settings'} onClick={() => go('settings')}>
-            <Settings size={15} aria-hidden /> Configurações
-          </button>
-        </nav>
-        {page === 'environment' ? <EnvironmentScreen {...environment}><AgentLinks statuses={environment.statuses} /></EnvironmentScreen> : page === 'settings' ? <SettingsScreen statuses={environment.statuses} /> : <ToolList />}
-      </div>
+      <div className="shell">{page === 'environment' ? <EnvironmentScreen {...environment}><AgentLinks statuses={environment.statuses} /></EnvironmentScreen> : page === 'settings' ? <SettingsScreen statuses={environment.statuses} /> : <ToolList />}</div>
     </ToolFrame>
   );
 }

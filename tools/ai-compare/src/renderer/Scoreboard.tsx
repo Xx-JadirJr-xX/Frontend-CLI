@@ -15,7 +15,7 @@ export function Scoreboard() {
   const scores = useMemo(() => scoreboard(history, { kind, joinEfforts }), [history, kind, joinEfforts]);
   const decided = history.filter((summary) => summary.winner !== null && (kind === null || summary.kind === kind)).length;
   return (
-    <main className="scoreboard">
+    <main className="page scoreboard">
       <h1>Placar</h1>
       <p className="hint">{decided === 1 ? '1 comparação decidida por você.' : `${decided} comparações decididas por você.`} As que ainda não têm a sua escolha só entram nas médias e nas falhas.</p>
       <div className="scoreboard-filters">

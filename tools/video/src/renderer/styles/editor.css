@@ -2,8 +2,6 @@
   display: grid;
   grid-template-rows: auto minmax(0, 1fr) auto;
   min-height: 0;
-  border-top: 1px solid var(--line);
-  background: var(--bg);
 }
 
 .editor[data-over] .timeline {
@@ -14,9 +12,8 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 8px 12px;
+  padding: 7px 12px;
   border-bottom: 1px solid var(--line);
-  background: var(--surface);
   font-size: 13px;
 }
 
@@ -25,14 +22,14 @@
   min-width: 0;
   padding: 4px 8px;
   border: 1px solid transparent;
-  border-radius: 6px;
+  border-radius: var(--radius-small);
   background: none;
   font-size: var(--text-size, 14px);
   font-weight: 600;
 }
 
 .project-name:hover {
-  border-color: var(--line);
+  border-color: var(--edge);
 }
 
 .editor-bar > .button {
@@ -51,6 +48,7 @@
   grid-template-rows: auto minmax(0, 1fr) auto;
   min-height: 0;
   padding: 14px 14px 8px;
+  background: var(--sunken);
 }
 
 .stage-room {
@@ -84,7 +82,7 @@
   display: grid;
   place-items: center;
   padding: 24px;
-  color: #c9cedb;
+  color: #cfcdc7;
   text-align: center;
   pointer-events: none;
 }
@@ -107,7 +105,7 @@
 }
 
 .text-handle:is(:hover, [aria-pressed='true']) {
-  border-color: #97a3ff;
+  border-color: #99a5ff;
 }
 
 .crop-area {
@@ -117,7 +115,7 @@
 
 .crop-box {
   position: absolute;
-  outline: 2px solid #97a3ff;
+  outline: 2px solid #99a5ff;
   box-shadow: 0 0 0 9999px rgb(0 0 0 / 0.55);
 }
 
@@ -136,9 +134,9 @@
   width: 18px;
   height: 18px;
   padding: 0;
-  border: 2px solid #14161b;
+  border: 2px solid #171716;
   border-radius: 4px;
-  background: #97a3ff;
+  background: #99a5ff;
   touch-action: none;
 }
 
@@ -208,7 +206,6 @@
   min-height: 0;
   padding: 16px;
   border-left: 1px solid var(--line);
-  background: var(--surface);
 }
 
 .inspector h2 {
@@ -244,7 +241,6 @@
 .slider input,
 .zoom input {
   width: 100%;
-  accent-color: var(--accent);
 }
 
 .chips {
@@ -263,10 +259,10 @@
 }
 
 .chip:hover:not(:disabled) {
-  border-color: var(--muted);
+  border-color: var(--edge);
 }
 
-:is(.chip, .button)[aria-pressed='true'] {
+.chip[aria-pressed='true'] {
   border-color: var(--accent);
   background: var(--accent-soft);
 }
@@ -279,7 +275,6 @@
 .timeline {
   min-width: 0;
   border-top: 1px solid var(--line);
-  background: var(--surface);
 }
 
 .timeline-tools {
@@ -287,6 +282,12 @@
   align-items: center;
   gap: 6px;
   padding: 8px 12px;
+}
+
+.timeline-tools .button {
+  min-height: 28px;
+  padding: 2px 11px;
+  font-size: 13px;
 }
 
 .separator {

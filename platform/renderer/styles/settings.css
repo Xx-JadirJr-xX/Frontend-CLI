@@ -1,29 +1,45 @@
-.settings-screen {
-  /* Narrow text, but scrolling at the edge of the window. */
-  padding: 40px max(32px, calc((100% - 756px) / 2));
-}
-
 .settings-screen h1 {
-  margin-bottom: 24px;
-  font-size: 24px;
-  line-height: 1.25;
+  margin-bottom: 28px;
 }
 
 .settings-screen h2 {
-  font-size: 15px;
+  font-size: 14px;
+}
+
+.settings-screen h2 + :not(.hint) {
+  margin-top: 10px;
+}
+
+.settings-screen .hint + * {
+  margin-top: 10px;
 }
 
 .settings-screen :is(section, .settings-row) + section {
   margin-top: 32px;
 }
 
+/* The rows that follow one another are one card. */
 .settings-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 24px;
-  padding: 12px 0;
-  border-bottom: 1px solid var(--line);
+  min-height: 56px;
+  padding: 10px 16px;
+  border: solid var(--line);
+  border-width: 1px 1px 0;
+  background: var(--raised);
+}
+
+:not(.settings-row) + .settings-row,
+.settings-row:first-child {
+  border-radius: 14px 14px 0 0;
+}
+
+.settings-row:not(:has(+ .settings-row)) {
+  border-bottom-width: 1px;
+  border-bottom-right-radius: 14px;
+  border-bottom-left-radius: 14px;
 }
 
 .settings-row small {
@@ -33,20 +49,13 @@
 }
 
 .settings-row > .settings {
+  flex: none;
   justify-content: flex-end;
+  max-width: 62%;
 }
 
 .settings-row > select {
-  padding: 5px 8px;
-  border: 1px solid var(--line);
-  border-radius: 6px;
-  background: var(--raised);
-}
-
-.settings-row > input[type='checkbox'] {
-  width: 18px;
-  height: 18px;
-  accent-color: var(--accent);
+  min-width: 170px;
 }
 
 .stepper {
@@ -56,7 +65,8 @@
 }
 
 .stepper .button {
-  width: 32px;
+  width: 30px;
+  min-height: 30px;
   padding: 0;
 }
 
@@ -70,8 +80,14 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 10px;
-  padding: 14px 0;
-  border-bottom: 1px solid var(--line);
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--raised);
+}
+
+.extension-group + .extension-group {
+  margin-top: 10px;
 }
 
 .extension-group > header {

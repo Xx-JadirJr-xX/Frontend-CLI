@@ -9,7 +9,7 @@ try {
   await page.getByRole('heading', { name: 'Converter imagens' }).waitFor();
   await page.keyboard.press('Alt+2');
   await page.getByRole('heading', { name: 'Editar uma imagem' }).waitFor();
-  await page.getByRole('tab', { name: 'Converter' }).click();
+  await page.getByRole('button', { name: 'Converter', exact: true }).click();
   await page.getByRole('heading', { name: 'Converter imagens' }).waitFor();
   console.log('ok abre e troca entre conversor e editor');
 

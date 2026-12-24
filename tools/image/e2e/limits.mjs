@@ -29,7 +29,7 @@ try {
   await page.getByText('Essas imagens já estão na lista.').waitFor();
   console.log('ok recebe pastas e arquivos arrastados, sem repetir');
 
-  await page.getByRole('tab', { name: 'Editar' }).click();
+  await page.getByRole('button', { name: 'Editar', exact: true }).click();
   await drop(join(folder, 'e-tela.png'));
   await page.getByTestId('size').getByText('640 × 400').waitFor();
   await drop(folder);

@@ -25,7 +25,7 @@ export function Panel({ session }: { session: SessionSnapshot }) {
   };
   return (
     <aside className="panel" aria-label="Painel do projeto">
-      <div className="panel-tabs" role="tablist" onKeyDown={move}>
+      <div className="tabs panel-tabs" role="tablist" onKeyDown={move}>
         {ORDER.map((id) => (
           <button
             key={id}

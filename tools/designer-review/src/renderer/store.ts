@@ -4,6 +4,8 @@ import type { AgentChat, AiChoice, DesignerReviewEvent, ProjectSummary } from '@
 import { measured, type DecisionStatus, type Finding, type Project, type Run, type RunSummary, type Screen, type ScreenResult, type Step } from '@tool/shared/model';
 
 export type Tab = 'result' | 'steps' | 'setup';
+/** What is shown in place of a screen. */
+export type Panel = 'coverage' | 'reference';
 
 interface State {
   projects: ProjectSummary[] | null;
@@ -13,6 +15,7 @@ interface State {
   /** The latest result of each screen, wherever it came from. */
   results: Record<string, { runId: string; result: ScreenResult }>;
   screenId: string | null;
+  panel: Panel | null;
   tab: Tab;
   /** The key of the finding being looked at. */
   selected: string | null;
@@ -27,7 +30,7 @@ interface State {
   recording: { screenId: string; side: 'reference' | 'target'; steps: Step[] } | null;
 }
 
-export const useReview = create<State>()(() => ({ projects: null, creating: false, project: null, runs: [], results: {}, screenId: null, tab: 'result', selected: null, work: null, links: true, recording: null, chat: null, drafts: {} }));
+export const useReview = create<State>()(() => ({ projects: null, creating: false, project: null, runs: [], results: {}, screenId: null, panel: null, tab: 'result', selected: null, work: null, links: true, recording: null, chat: null, drafts: {} }));
 const { getState: get, setState: set } = useReview;
 
 export async function loadProjects(): Promise<void> {
@@ -48,7 +51,7 @@ export async function openProject(id: string, stay = false): Promise<void> {
     if (get().project?.id === id) set({ project, runs, results });
     return;
   }
-  set({ project, runs, results, screenId: project.screens[0]?.id ?? null, tab: 'result', selected: null, creating: false });
+  set({ project, runs, results, screenId: project.screens[0]?.id ?? null, panel: null, tab: 'result', selected: null, creating: false });
 }
 
 /** A field is saved when it loses the focus, and one that disappears from the page never tells that it did. */
@@ -62,7 +65,12 @@ export function goHome(): void {
 
 export function openScreen(screenId: string, tab: Tab = get().tab): void {
   leaveField();
-  set({ screenId, tab, selected: null });
+  set({ screenId, tab, panel: null, selected: null });
+}
+
+export function openPanel(panel: Panel | null): void {
+  leaveField();
+  set({ panel });
 }
 export const openTab = (tab: Tab) => set({ tab });
 export const setLinks = (links: boolean) => set({ links });

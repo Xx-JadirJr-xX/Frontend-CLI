@@ -1,6 +1,8 @@
+import { Images, WandSparkles } from 'lucide-react';
 import { useCallback, useRef, useState, type DragEvent } from 'react';
 import { attempt, tell } from '@platform/renderer/notices';
 import type { Command } from '@platform/renderer/palette/commands';
+import type { Place } from '@platform/renderer/shell/Rail';
 import { ToolFrame } from '@platform/renderer/shell/ToolFrame';
 import { addFolder, addPictures, Converter } from './convert/Converter';
 import { addRows, convertAll } from './convert/store';
@@ -58,18 +60,13 @@ export function Image() {
         ]
       : [{ id: 'open', title: 'Abrir uma imagem', shortcut: 'Ctrl+O', run: openFile }, ...(opened ? [{ id: 'save', title: 'Salvar a imagem', shortcut: 'Ctrl+S', run: startSaving }] : [])]),
   ];
-  const tabs = (
-    <div className="segments" role="tablist" aria-label="O que fazer">
-      {(['convert', 'edit'] as const).map((id) => (
-        <button key={id} role="tab" aria-selected={mode === id} onClick={() => setMode(id)}>
-          {id === 'convert' ? 'Converter' : 'Editar'}
-        </button>
-      ))}
-    </div>
-  );
+  const places: Place[] = [
+    { id: 'convert', label: 'Converter', icon: Images, isCurrent: mode === 'convert', shortcut: 'Alt+1', run: () => setMode('convert') },
+    { id: 'edit', label: 'Editar', icon: WandSparkles, isCurrent: mode === 'edit', shortcut: 'Alt+2', run: () => setMode('edit') },
+  ];
   return (
-    <ToolFrame name="Imagem" commands={commands} searchLabel="Buscar comandos" actions={tabs}>
-      <div className="image" onDragEnter={onDrag(1)} onDragLeave={onDrag(-1)} onDragOver={(event) => event.preventDefault()} onDrop={onDrop}>
+    <ToolFrame name="Imagem" commands={commands} searchLabel="Buscar comandos" places={places}>
+      <div className="shell image" onDragEnter={onDrag(1)} onDragLeave={onDrag(-1)} onDragOver={(event) => event.preventDefault()} onDrop={onDrop}>
         <Converter hidden={mode !== 'convert'} onEdit={edit} />
         <Editor active={mode === 'edit'} />
         {dropping && <div className="drop-target">{mode === 'convert' ? 'Solte para adicionar à lista' : 'Solte para editar'}</div>}

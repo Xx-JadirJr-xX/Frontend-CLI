@@ -30,7 +30,7 @@ try {
       dialog.showOpenDialog = async () => ({ filePaths: [path] });
     }, folder);
     if (index) await page.getByRole('button', { name: 'Nova conversa' }).click();
-    await page.locator('.new-session .composer-row button:has(svg)').nth(1).click();
+    await page.locator('.new-session .prompt-row button:has(svg)').nth(1).click();
     await page.getByRole('button', { name: folder.split('\\').at(-1), exact: true }).first().waitFor();
     await page.getByLabel('Tarefa', { exact: true }).fill(`Tarefa ${index + 1}`);
     await page.keyboard.press('Enter');

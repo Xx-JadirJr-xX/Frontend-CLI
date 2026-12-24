@@ -17,8 +17,8 @@ export function EnvironmentScreen({ statuses, checking, refresh, children }: Env
         : 'Um dos CLIs está pronto. O outro precisa de um passo seu.';
 
   return (
-    <main className="environment">
-      <header className="environment-head">
+    <main className="page">
+      <header className="page-head">
         <div>
           <h1>Ambiente</h1>
           <p aria-live="polite">{summary}</p>

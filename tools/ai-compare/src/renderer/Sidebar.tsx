@@ -1,9 +1,8 @@
-import { ChartColumn, LoaderCircle, Plus, Settings2 } from 'lucide-react';
+import { LoaderCircle, Plus } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { attempt } from '@platform/renderer/notices';
 import { formatAgo } from '@platform/renderer/ui/format';
-import { PROVIDER_IDS, isReady } from '@platform/shared/provider';
 import { TIE, type Summary } from '@tool/shared/comparison';
 import { show, useApp } from './store';
 
@@ -28,13 +27,12 @@ function useFound(text: string, history: Summary[]): Set<string> | null {
 }
 
 export function Sidebar() {
-  const { view, history, work, statuses } = useApp(useShallow(({ view, history, work, statuses }) => ({ view, history, work, statuses })));
+  const { view, history, work } = useApp(useShallow(({ view, history, work }) => ({ view, history, work })));
   const [text, setText] = useState('');
   const found = useFound(text, history);
   const listed = found ? history.filter(({ id }) => found.has(id)) : history;
-  const missing = PROVIDER_IDS.filter((id) => statuses[id] && !isReady(statuses[id])).length;
   return (
-    <nav className="history" aria-label="Comparações">
+    <nav className="side-list history" aria-label="Comparações">
       <button className="button" title="Nova comparação (Ctrl+N)" aria-current={view.screen === 'new'} onClick={() => show({ screen: 'new' })}>
         <Plus size={15} aria-hidden /> Nova comparação
       </button>
@@ -52,12 +50,6 @@ export function Sidebar() {
         ))}
         {!listed.length && <li className="hint">{found ? 'Nada encontrado.' : 'As comparações ficam guardadas aqui.'}</li>}
       </ul>
-      <button className="history-link" aria-current={view.screen === 'scoreboard'} onClick={() => show({ screen: 'scoreboard' })}>
-        <ChartColumn size={15} aria-hidden /> Placar
-      </button>
-      <button className="history-link" aria-current={view.screen === 'environment'} onClick={() => show({ screen: 'environment' })}>
-        <Settings2 size={15} aria-hidden /> Ambiente {missing > 0 && <small>{missing === 1 ? '1 IA não está pronta' : 'Nenhuma IA pronta'}</small>}
-      </button>
     </nav>
   );
 }

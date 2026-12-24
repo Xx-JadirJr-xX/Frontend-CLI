@@ -5,7 +5,7 @@ import { useSettings } from '@platform/renderer/settings/useSettings';
 import { isReady, PROVIDER_IDS, PROVIDERS, type ProviderId } from '@platform/shared/provider';
 import { chooseAi, hasSavedAi, show, useTool } from './state';
 
-const EFFORTS: Record<string, string> = { low: 'Leve', medium: 'Médio', high: 'Alto', xhigh: 'Muito alto', max: 'Máximo', ultra: 'Ultra' };
+const EFFORTS: Record<string, string> = { low: 'Esforço leve', medium: 'Esforço médio', high: 'Esforço alto', xhigh: 'Esforço muito alto', max: 'Esforço máximo', ultra: 'Esforço ultra' };
 
 /** Which AI answers. It always only reads, so there is no permission to choose. */
 export function AiPicker({ environment: { statuses, checking } }: { environment: EnvironmentState }) {
@@ -25,7 +25,7 @@ export function AiPicker({ environment: { statuses, checking } }: { environment:
   return (
     <div className="settings ai-picker">
       <label>
-        <span>IA</span>
+        <span className="visually-hidden">IA</span>
         <select value={ai.provider} onChange={(event) => choose(event.target.value as ProviderId)}>
           {PROVIDER_IDS.map((id) => (
             <option key={id} value={id}>
@@ -35,9 +35,9 @@ export function AiPicker({ environment: { statuses, checking } }: { environment:
         </select>
       </label>
       <label>
-        <span>Modelo</span>
+        <span className="visually-hidden">Modelo</span>
         <select value={ai.model ?? ''} onChange={(event) => chooseAi({ ...ai, model: event.target.value || null, effort: null })}>
-          <option value="">Padrão do CLI</option>
+          <option value="">Modelo padrão</option>
           {ai.model && !choices.some(({ id }) => id === ai.model) && <option value={ai.model}>{ai.model}</option>}
           {choices.map(({ id, name }) => (
             <option key={id} value={id}>
@@ -48,9 +48,9 @@ export function AiPicker({ environment: { statuses, checking } }: { environment:
       </label>
       {(model?.efforts.length ?? 0) > 0 && (
         <label>
-          <span>Esforço</span>
+          <span className="visually-hidden">Esforço</span>
           <select value={ai.effort ?? ''} onChange={(event) => chooseAi({ ...ai, effort: event.target.value || null })}>
-            <option value="">Padrão</option>
+            <option value="">Esforço padrão</option>
             {model!.efforts.map((effort) => (
               <option key={effort} value={effort}>
                 {EFFORTS[effort] ?? effort}

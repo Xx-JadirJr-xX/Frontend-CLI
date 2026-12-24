@@ -1,4 +1,4 @@
-import { RotateCcw, Square, Trash2 } from 'lucide-react';
+import { RotateCcw, Shapes, Square, Trash2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { attempt } from '@platform/renderer/notices';
 import { ConfirmDialog } from '@platform/renderer/ui/ConfirmDialog';
@@ -15,7 +15,8 @@ export function Creations() {
   const { creations, creationsTotal, working } = useApp();
   if (!working && !creations.length) {
     return (
-      <div className="empty">
+      <div className="blank">
+        <Shapes size={32} aria-hidden />
         <h2>Descreva um ícone ou uma ilustração</h2>
         <p>As variações aparecem aqui conforme ficam prontas. As que você abrir vão para a biblioteca.</p>
         <div className="examples">

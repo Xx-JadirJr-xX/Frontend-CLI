@@ -1,12 +1,17 @@
-import { FolderOpen, Plus, Settings } from 'lucide-react';
+import { Cable, FolderOpen, ListChecks, Settings, ShieldCheck } from 'lucide-react';
+import type { CSSProperties } from 'react';
 import { EnvironmentScreen } from '@platform/renderer/agents/EnvironmentScreen';
 import { useEnvironment } from '@platform/renderer/agents/useEnvironment';
 import { attempt } from '@platform/renderer/notices';
 import type { Command } from '@platform/renderer/palette/commands';
 import { SettingsScreen } from '@platform/renderer/settings/SettingsScreen';
+import { pendingPlace, type Place } from '@platform/renderer/shell/Rail';
+import { Splitter } from '@platform/renderer/shell/Splitter';
 import { ToolFrame } from '@platform/renderer/shell/ToolFrame';
+import { useStored } from '@platform/renderer/shell/useStored';
 import { folderName } from '@platform/renderer/ui/format';
 import { useActivity } from '@platform/renderer/useActivity';
+import { PROVIDER_IDS, isReady } from '@platform/shared/provider';
 import { useExport } from './ExportDialog';
 import { NewSuite } from './NewSuite';
 import { ProjectScreen } from './ProjectScreen';
@@ -17,9 +22,12 @@ import { Welcome } from './Welcome';
 
 const DOING = { generate: 'gerando cenários', automate: 'escrevendo testes', run: 'rodando testes' };
 
+const SIDEBAR_WIDTH = 252;
+
 export function AiTestGenerator() {
   const { project, suite, view, jobs } = useTool();
   const environment = useEnvironment();
+  const [width, setWidth] = useStored('ai-test-generator.sidebar', SIDEBAR_WIDTH);
   const [first] = Object.values(jobs);
   useActivity(first ? { text: DOING[first.kind], tone: 'info' } : null);
 
@@ -40,21 +48,19 @@ export function AiTestGenerator() {
     { id: 'settings', title: 'Configurações', shortcut: 'Ctrl+,', run: () => show('settings') },
   ];
 
-  const actions = (
-    <>
-      <button className="icon-button" aria-label="Escolher a pasta do projeto" title="Escolher a pasta do projeto (Ctrl+O)" onClick={() => attempt(pickProject())}>
-        <FolderOpen size={16} />
-      </button>
-      {project && (
-        <button className="icon-button" aria-label="Novos cenários" title="Novos cenários (Ctrl+N)" onClick={() => show('new')}>
-          <Plus size={16} />
-        </button>
-      )}
-      <button className="icon-button" aria-label="Configurações" title="Configurações (Ctrl+,)" onClick={() => show('settings')}>
-        <Settings size={16} />
-      </button>
-    </>
-  );
+  const missing = environment.checking ? 0 : PROVIDER_IDS.filter((id) => !isReady(environment.statuses[id])).length;
+  const isWork = view !== 'settings' && view !== 'environment';
+  const places: Place[] = [
+    ...(project
+      ? [
+          { id: 'scenarios', label: 'Cenários', icon: ListChecks, isCurrent: isWork && view !== 'project', run: () => show(suite ? 'suite' : 'new') },
+          { id: 'project', label: 'Visão do projeto', icon: ShieldCheck, isCurrent: view === 'project', shortcut: 'Ctrl+0', run: () => show('project') },
+        ]
+      : [{ id: 'start', label: 'Início', icon: ListChecks, isCurrent: isWork, run: () => show('new') }]),
+    { id: 'open', label: 'Escolher a pasta do projeto', icon: FolderOpen, shortcut: 'Ctrl+O', run: () => attempt(pickProject()) },
+    { id: 'environment', label: 'Ambiente', icon: Cable, isCurrent: view === 'environment', waiting: pendingPlace(missing), atEnd: true, run: () => show('environment') },
+    { id: 'settings', label: 'Configurações', icon: Settings, isCurrent: view === 'settings', shortcut: 'Ctrl+,', atEnd: true, run: () => show('settings') },
+  ];
 
   const screen = () => {
     if (view === 'settings') return <SettingsScreen statuses={environment.statuses} />;
@@ -66,9 +72,14 @@ export function AiTestGenerator() {
   };
 
   return (
-    <ToolFrame name={project ? `AI Test Generator · ${folderName(project.path)}` : 'AI Test Generator'} commands={commands} searchLabel="Buscar comandos e conjuntos" actions={actions}>
-      <div className="generator" data-project={project ? '' : undefined}>
-        {project && <Sidebar project={project} />}
+    <ToolFrame name={project ? `AI Test Generator · ${folderName(project.path)}` : 'AI Test Generator'} commands={commands} searchLabel="Buscar comandos e conjuntos" places={places}>
+      <div className="shell generator" data-sidebar={project ? '' : undefined} style={{ '--sidebar': `${width}px` } as CSSProperties}>
+        {project && (
+          <>
+            <Sidebar project={project} />
+            <Splitter label="Largura da lista" side="left" value={width} min={200} max={480} keep={480} onChange={setWidth} onReset={() => setWidth(SIDEBAR_WIDTH)} />
+          </>
+        )}
         {screen()}
       </div>
     </ToolFrame>

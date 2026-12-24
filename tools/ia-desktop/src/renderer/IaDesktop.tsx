@@ -2,12 +2,13 @@ import type { Activity } from '@platform/shared/ipc';
 import { sessionStatus, type SessionSnapshot } from '@platform/shared/session';
 import { useActivity } from '@platform/renderer/useActivity';
 import { BackgroundSettings } from '@platform/renderer/settings/BackgroundSettings';
-import { PanelLeft } from 'lucide-react';
+import { Blocks, Cable, GitBranch, MessagesSquare, PanelLeft, Settings } from 'lucide-react';
 import { useEffect, useRef, type CSSProperties } from 'react';
 import { PROVIDER_IDS, isReady } from '@platform/shared/provider';
 import { EnvironmentScreen } from '@platform/renderer/agents/EnvironmentScreen';
 import { ExtensionsScreen } from './extensions/ExtensionsScreen';
 import { GitScreen } from './git/GitScreen';
+import { loadChoices } from './choices';
 import { NewSessionScreen } from './NewSessionScreen';
 import { Sidebar } from './Sidebar';
 import { SettingsScreen } from '@platform/renderer/settings/SettingsScreen';
@@ -18,12 +19,13 @@ import { StatusBar } from './shell/StatusBar';
 import { QuickOpen } from './shell/QuickOpen';
 import { useCommands } from './shell/useCommands';
 import { usePalette } from '@platform/renderer/palette/usePalette';
+import { pendingPlace, type Place } from '@platform/renderer/shell/Rail';
 import { ToolFrame } from '@platform/renderer/shell/ToolFrame';
 import { useSettings } from '@platform/renderer/settings/useSettings';
 import { Logo } from './Logo';
 import { useStored } from '@platform/renderer/shell/useStored';
 import { SessionScreen } from './session/SessionScreen';
-import { useApp } from './store';
+import { useApp, type View } from './store';
 import { useEnvironment } from '@platform/renderer/agents/useEnvironment';
 import { WelcomeScreen } from './welcome/WelcomeScreen';
 
@@ -38,6 +40,9 @@ function activityOf(sessions: Record<string, SessionSnapshot>): Activity | null 
   return null;
 }
 
+/** The conversation may have been closed in the meantime. */
+const stillOpen = (view: View, sessions: Record<string, SessionSnapshot>): View => (view.screen === 'session' && !sessions[view.id] ? { screen: 'new' } : view);
+
 export function IaDesktop() {
   const { sidebar, toggle } = useLayout();
   const [width, setWidth] = useStored('sidebar', SIDEBAR_WIDTH);
@@ -46,6 +51,7 @@ export function IaDesktop() {
   const show = useApp((state) => state.show);
   const sessions = useApp((state) => state.sessions);
   const pair = useApp((state) => state.pair);
+  const projects = useApp((state) => state.projects);
   const welcomed = useSettings((state) => state.welcomed);
   const greeted = useRef(false);
 
@@ -66,6 +72,20 @@ export function IaDesktop() {
   const at = session && pair ? pair.indexOf(session.id) : -1;
   const other = at >= 0 ? sessions[pair![1 - at]!] : undefined;
   const beside = other ? { session: other, side: at === 0 ? ('right' as const) : ('left' as const) } : null;
+
+  /** Where the user was before looking at something else. */
+  const conversation = useRef(view);
+  if (view.screen === 'session' || view.screen === 'new') conversation.current = view;
+  const inConversation = conversation.current === view;
+  const cwd = session?.cwd ?? (view.screen === 'git' ? view.cwd : (loadChoices().cwd ?? projects[0]?.path));
+  const pending = PROVIDER_IDS.filter((id) => environment.statuses[id] && !isReady(environment.statuses[id])).length;
+  const places: Place[] = [
+    { id: 'conversations', label: 'Conversas', icon: MessagesSquare, isCurrent: inConversation, run: () => (inConversation ? toggle('sidebar') : show(stillOpen(conversation.current, sessions))) },
+    ...(cwd ? [{ id: 'git', label: 'Git do projeto', icon: GitBranch, isCurrent: view.screen === 'git', run: () => show({ screen: 'git', cwd }) }] : []),
+    { id: 'extensions', label: 'Extensões', icon: Blocks, isCurrent: view.screen === 'extensions', run: () => show({ screen: 'extensions' }) },
+    { id: 'environment', label: 'Ambiente', icon: Cable, isCurrent: view.screen === 'environment', waiting: pendingPlace(pending), atEnd: true, run: () => show({ screen: 'environment' }) },
+    { id: 'settings', label: 'Configurações', icon: Settings, isCurrent: view.screen === 'settings', shortcut: 'Ctrl+,', atEnd: true, run: () => show({ screen: 'settings' }) },
+  ];
   return (
     <ToolFrame
       name={
@@ -76,6 +96,8 @@ export function IaDesktop() {
       commands={commands}
       searchLabel="Buscar comandos e conversas"
       plain={!welcomed}
+      places={places}
+      status={<StatusBar />}
       actions={
         <button className="icon-button" aria-label="Barra lateral" aria-pressed={sidebar} title="Barra lateral" onClick={() => toggle('sidebar')}>
           <PanelLeft size={16} />
@@ -92,7 +114,7 @@ export function IaDesktop() {
         <div className="shell" style={{ '--sidebar': sidebar ? `${width}px` : '0px' } as CSSProperties} data-sidebar={sidebar || undefined}>
           {sidebar && (
             <>
-              <Sidebar statuses={environment.statuses} />
+              <Sidebar />
               <Splitter label="Largura da barra lateral" side="left" keep={520} min={200} max={480} value={width} onChange={setWidth} onReset={() => setWidth(SIDEBAR_WIDTH)} />
             </>
           )}
@@ -113,7 +135,6 @@ export function IaDesktop() {
           )}
         </div>
       )}
-      {welcomed && <StatusBar />}
     </ToolFrame>
   );
 }

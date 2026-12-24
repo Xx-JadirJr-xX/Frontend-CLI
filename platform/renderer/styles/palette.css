@@ -1,13 +1,13 @@
 .palette {
   width: min(640px, calc(100vw - 48px));
   max-height: min(520px, 70vh);
-  margin-top: 64px;
+  margin-top: 48px;
   padding: 0;
   overflow: hidden;
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: 14px;
   background: var(--raised);
-  box-shadow: 0 16px 48px rgb(0 0 0 / 0.28);
+  box-shadow: var(--shadow-high);
   color: var(--text);
 }
 
@@ -21,10 +21,12 @@
 }
 
 .palette > input {
-  padding: 12px 16px;
+  padding: 14px 18px;
   border: 0;
   border-bottom: 1px solid var(--line);
+  border-radius: 0;
   outline: 0;
+  font-size: 15px;
   background: none;
 }
 
@@ -39,13 +41,14 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 6px 10px;
-  border-radius: 6px;
+  min-height: 34px;
+  padding: 5px 12px;
+  border-radius: 8px;
   cursor: pointer;
 }
 
 .palette li[aria-selected='true'] {
-  background: var(--accent-soft);
+  background: var(--selected);
 }
 
 .palette li b {
@@ -105,7 +108,8 @@ kbd {
   flex: none;
   padding: 1px 6px;
   border: 1px solid var(--line);
-  border-radius: 4px;
+  border-radius: 5px;
+  background: var(--sunken);
   color: var(--muted);
   font: 12px var(--sans);
 }
@@ -114,22 +118,29 @@ kbd {
   display: flex;
   align-items: center;
   gap: 8px;
-  width: min(420px, 40vw);
-  height: 26px;
-  margin: 0 auto;
-  padding: 0 6px 0 10px;
+  width: min(460px, 38vw);
+  height: 28px;
+  padding: 0 6px 0 11px;
   border: 1px solid var(--line);
-  border-radius: 6px;
+  border-radius: 8px;
   background: var(--bg);
   color: var(--muted);
   font-size: 13px;
 }
 
 .titlebar-search:hover {
-  border-color: var(--muted);
+  border-color: var(--edge);
+  color: var(--text);
+}
+
+.titlebar-search span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .titlebar-search kbd {
   margin-left: auto;
   border: 0;
+  background: none;
 }

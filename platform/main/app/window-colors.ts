@@ -1,11 +1,11 @@
 import { nativeTheme, type BrowserWindow } from 'electron';
 
-export const TITLE_BAR_HEIGHT = 36;
+export const TITLE_BAR_HEIGHT = 40;
 
-/** Same values as `--bg`, `--surface` and `--text` in the interface, for the parts Windows draws. */
+/** Same values as `--surface` and `--text` in the interface, for the parts the system draws. */
 const COLORS = {
-  light: { background: '#f3f4f7', bar: '#ffffff', symbols: '#1c2029' },
-  dark: { background: '#14161b', bar: '#1b1e25', symbols: '#e6e8ee' },
+  light: { background: '#f6f6f4', bar: '#f6f6f4', symbols: '#1f1e1c' },
+  dark: { background: '#181817', bar: '#181817', symbols: '#ecebe8' },
 };
 
 const current = () => COLORS[nativeTheme.shouldUseDarkColors ? 'dark' : 'light'];

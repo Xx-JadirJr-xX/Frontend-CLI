@@ -1,5 +1,5 @@
 .git {
-  --lane-0: light-dark(#4353c4, #97a3ff);
+  --lane-0: light-dark(#4353c4, #99a5ff);
   --lane-1: light-dark(#156f66, #62c9ba);
   --lane-2: light-dark(#b0560f, #e8a566);
   --lane-3: light-dark(#a0336f, #ec8fc0);
@@ -41,16 +41,6 @@
   width: 240px;
 }
 
-.check {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.git input[type='checkbox'] {
-  accent-color: var(--accent);
-}
-
 .git-body {
   display: grid;
   grid-template-columns: minmax(0, var(--branches)) 0 minmax(240px, 1fr) 0 minmax(0, var(--details));
@@ -65,12 +55,13 @@
 .branches {
   padding: 12px 8px;
   border-right: 1px solid var(--line);
+  background: var(--surface);
 }
 
 .branches h2 {
   padding: 0 6px 4px;
   color: var(--muted);
-  font-size: 13px;
+  font-size: 12px;
 }
 
 .branches ul {
@@ -84,11 +75,11 @@
   align-items: center;
   gap: 4px;
   padding-right: 4px;
-  border-radius: 6px;
+  border-radius: var(--radius-small);
 }
 
 .branches li:is(:hover, :focus-within) {
-  background: var(--sunken);
+  background: var(--hover);
 }
 
 .branches li[data-current] {
@@ -153,11 +144,11 @@
 }
 
 .commit:hover {
-  background: var(--sunken);
+  background: var(--hover);
 }
 
 .commit[aria-current='true'] {
-  background: var(--accent-soft);
+  background: var(--selected);
 }
 
 .commit-local {
@@ -177,9 +168,10 @@
   padding: 0 6px;
   overflow: hidden;
   border: 1px solid var(--line);
-  border-radius: 4px;
+  border-radius: 9px;
   background: var(--surface);
-  font-size: 12px;
+  font-size: 11px;
+  line-height: 17px;
   text-overflow: ellipsis;
 }
 
@@ -219,7 +211,6 @@
 
 .git-details {
   border-left: 1px solid var(--line);
-  background: var(--surface);
 }
 
 .git-section {
@@ -272,37 +263,13 @@
   text-align: right;
 }
 
-.confirm {
-  max-width: 440px;
-  padding: 20px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  background: var(--raised);
-  color: var(--text);
-}
-
-.confirm::backdrop {
-  background: rgb(0 0 0 / 0.4);
-}
-
-.confirm h2 {
-  margin-bottom: 8px;
-  font-size: 16px;
-  overflow-wrap: anywhere;
-}
-
-.confirm .request-actions {
-  justify-content: flex-end;
-  margin-top: 16px;
-}
-
 .git-notice {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
   padding: 8px 12px;
-  border-radius: 6px;
+  border-radius: var(--radius-small);
   background: var(--sunken);
 }
 
@@ -343,7 +310,7 @@
   padding: 0;
   overflow: hidden;
   border: 1px solid var(--warn);
-  border-radius: 6px;
+  border-radius: var(--radius-small);
 }
 
 .conflict-side {
@@ -363,7 +330,7 @@
 }
 
 .conflict-side input {
-  accent-color: var(--accent);
+  margin: 0;
 }
 
 .conflict-side:has(:checked) {

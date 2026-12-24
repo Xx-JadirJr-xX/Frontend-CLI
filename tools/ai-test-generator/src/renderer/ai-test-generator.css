@@ -1,43 +1,16 @@
-.generator {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  min-height: 0;
-  border-top: 1px solid var(--line);
-  background: var(--bg);
-}
-
-.generator[data-project] {
-  grid-template-columns: 232px minmax(0, 1fr);
-}
-
-.generator > main {
-  min-height: 0;
-  overflow: auto;
-}
-
-.generator :is(h1, h2) {
-  line-height: 1.25;
-}
-
 .generator h1 {
   font-size: 22px;
+  letter-spacing: -0.01em;
+  line-height: 1.25;
 }
 
 .generator h2 {
   font-size: 15px;
-}
-
-.generator :is(input:not([type='radio'], [type='checkbox']), textarea, select) {
-  max-width: 100%;
-  padding: 6px 9px;
-  border: 1px solid var(--line);
-  border-radius: 6px;
-  background: var(--raised);
+  line-height: 1.25;
 }
 
 .generator :is(input[type='radio'], input[type='checkbox']) {
   margin: 0;
-  accent-color: var(--accent);
 }
 
 .generator textarea {
@@ -122,7 +95,25 @@
   align-content: start;
   justify-items: start;
   gap: 18px;
-  padding: 36px max(28px, calc((100% - 720px) / 2));
+  padding: 44px max(28px, calc((100% - 760px) / 2)) 56px;
+}
+
+.start {
+  align-content: center;
+  justify-items: center;
+  padding-bottom: 12vh;
+  text-align: center;
+}
+
+.start h1 {
+  font-size: 30px;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+}
+
+.start > section {
+  margin-top: 16px;
+  text-align: left;
 }
 
 .start > p {
@@ -148,7 +139,7 @@
   width: 100%;
   padding: 7px 10px;
   border: 0;
-  border-radius: 6px;
+  border-radius: 8px;
   background: none;
   text-align: left;
   overflow-wrap: anywhere;
@@ -156,7 +147,7 @@
 
 .recent button:hover,
 .suite-link:hover {
-  background: var(--sunken);
+  background: var(--hover);
 }
 
 .recent small,
@@ -165,18 +156,11 @@
 }
 
 .suites {
-  display: grid;
-  align-content: start;
-  gap: 6px;
-  min-height: 0;
-  padding: 12px 10px;
   overflow-y: auto;
-  border-right: 1px solid var(--line);
-  background: var(--surface);
 }
 
 .suites h2 {
-  margin: 10px 10px 0;
+  padding-inline: 10px;
   color: var(--muted);
   font-size: 12px;
 }
@@ -194,31 +178,37 @@
 }
 
 .suite-link[aria-current] {
-  background: var(--accent-soft);
+  background: var(--selected);
 }
 
 .suite-link small[data-tone='danger'] {
   color: var(--danger);
 }
 
-.segments,
 .checks {
   display: flex;
   flex-wrap: wrap;
   gap: 6px 16px;
 }
 
-.segments legend,
 .checks legend {
   float: left;
   width: 100%;
 }
 
-.segments label,
 .checks label {
   display: inline-flex;
   align-items: center;
   gap: 6px;
+}
+
+.segments input {
+  position: absolute;
+  opacity: 0;
+}
+
+.segments label:has(:focus-visible) {
+  outline: 2px solid var(--accent);
 }
 
 .checks .amount {
@@ -226,7 +216,8 @@
 }
 
 .checks .amount select {
-  padding: 3px 5px;
+  min-height: 28px;
+  padding: 2px 8px;
 }
 
 .chips {
@@ -240,7 +231,7 @@
   align-items: center;
   max-width: 100%;
   padding-left: 9px;
-  border-radius: 6px;
+  border-radius: var(--radius-small);
   background: var(--accent-soft);
 }
 
@@ -253,18 +244,19 @@
 .file-list {
   width: 100%;
   max-height: 260px;
+  padding: 4px;
   overflow-y: auto;
   border: 1px solid var(--line);
-  border-radius: 6px;
-  background: var(--surface);
+  border-radius: var(--radius);
 }
 
 .file-list li {
-  padding: 4px 10px;
+  padding: 4px 8px;
+  border-radius: var(--radius-small);
 }
 
 .file-list li:hover {
-  background: var(--sunken);
+  background: var(--hover);
 }
 
 .file-list label {
@@ -317,7 +309,7 @@
   gap: 10px;
   margin: 0 20px 10px;
   padding: 8px 12px;
-  border-radius: 6px;
+  border-radius: var(--radius-small);
   background: var(--accent-soft);
 }
 
@@ -349,24 +341,10 @@
   white-space: pre-wrap;
 }
 
-.tabs {
-  display: flex;
+.suite > .tabs {
   align-items: center;
-  gap: 4px;
-  padding: 0 16px;
+  padding: 0 12px;
   border-bottom: 1px solid var(--line);
-}
-
-.tabs [role='tab'] {
-  padding: 8px 10px;
-  border: 0;
-  border-bottom: 2px solid transparent;
-  background: none;
-}
-
-.tabs [aria-selected='true'] {
-  border-color: var(--accent);
-  font-weight: 600;
 }
 
 .tabs small {
@@ -403,8 +381,10 @@
   padding: 12px 20px;
 }
 
-.scenario-list table {
-  border-top: 1px solid var(--line);
+.scenario-list thead {
+  position: sticky;
+  top: 0;
+  background: var(--bg);
 }
 
 .scenario-list :is(th, td):first-child {
@@ -416,11 +396,11 @@
 }
 
 .scenario-list tbody tr:hover {
-  background: var(--sunken);
+  background: var(--hover);
 }
 
 .scenario-list tbody tr[aria-selected='true'] {
-  background: var(--accent-soft);
+  background: var(--selected);
 }
 
 .scenario-list tbody tr:focus-visible {
@@ -494,7 +474,6 @@ td .problem {
   margin-top: auto;
   padding: 14px 20px;
   border-top: 1px solid var(--line);
-  background: var(--surface);
 }
 
 .more > label {
@@ -515,7 +494,6 @@ td .problem {
   padding: 12px 16px 20px;
   overflow-y: auto;
   border-left: 1px solid var(--line);
-  background: var(--surface);
 }
 
 .scenario-form header {
@@ -552,7 +530,7 @@ td .problem {
   margin: 4px 0;
   padding: 8px 0;
   overflow-x: auto;
-  border-radius: 6px;
+  border-radius: var(--radius-small);
   background: var(--sunken);
 }
 
@@ -580,7 +558,7 @@ td .problem {
   margin: 4px 0 0;
   padding: 8px 10px;
   overflow: auto;
-  border-radius: 6px;
+  border-radius: var(--radius-small);
   background: var(--sunken);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
@@ -632,8 +610,7 @@ td .problem {
 .proposed {
   overflow: hidden;
   border: 1px solid var(--line);
-  border-radius: var(--radius);
-  background: var(--surface);
+  border-radius: 14px;
 }
 
 .proposed > header {
@@ -725,44 +702,13 @@ td .problem {
   margin: 0;
   padding: 10px 12px;
   overflow: auto;
-  border-radius: 6px;
+  border-radius: var(--radius-small);
   background: var(--sunken);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
 
 /* Questions */
-
-.confirm {
-  width: min(480px, calc(100vw - 48px));
-  padding: 20px 22px;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  background: var(--raised);
-  box-shadow: 0 16px 48px rgb(0 0 0 / 0.28);
-  color: var(--text);
-}
-
-.confirm::backdrop {
-  background: rgb(0 0 0 / 0.3);
-}
-
-.confirm h2 {
-  margin-bottom: 10px;
-  font-size: 16px;
-  overflow-wrap: anywhere;
-}
-
-.confirm p + p {
-  margin-top: 8px;
-}
-
-.confirm .request-actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 8px;
-  margin-top: 18px;
-}
 
 .export fieldset + fieldset {
   margin-top: 14px;

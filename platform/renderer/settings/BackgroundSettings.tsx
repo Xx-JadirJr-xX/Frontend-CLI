@@ -13,7 +13,7 @@ export function BackgroundSettings({ name }: { name: string }) {
         <ShortcutField value={globalShortcut} onChange={(value) => attempt(updateSettings({ globalShortcut: value }))} />
       </Row>
       <Row label="Continuar na bandeja ao fechar" hint="As conversas seguem trabalhando. Para sair de vez, use o ícone perto do relógio.">
-        <input type="checkbox" aria-label="Continuar na bandeja ao fechar" checked={keepInTray} onChange={(event) => attempt(updateSettings({ keepInTray: event.target.checked }))} />
+        <input type="checkbox" className="switch" aria-label="Continuar na bandeja ao fechar" checked={keepInTray} onChange={(event) => attempt(updateSettings({ keepInTray: event.target.checked }))} />
       </Row>
     </section>
   );

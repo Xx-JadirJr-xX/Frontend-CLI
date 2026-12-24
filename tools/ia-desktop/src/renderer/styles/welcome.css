@@ -16,7 +16,9 @@
 
 .welcome h1 {
   margin-top: 8px;
-  font-size: 26px;
+  font-size: 28px;
+  font-weight: 500;
+  letter-spacing: -0.02em;
   line-height: 1.25;
 }
 
@@ -39,18 +41,31 @@
 }
 
 .suggestions {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
   gap: 8px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.suggestions .button {
-  color: var(--muted);
+.suggestions button {
+  display: grid;
+  gap: 10px;
+  width: 100%;
+  height: 100%;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: none;
+  font-size: 13px;
+  text-align: left;
 }
 
-.suggestions .button:hover {
-  color: var(--text);
+.suggestions button:hover {
+  background: var(--hover);
+}
+
+.suggestions svg {
+  color: var(--muted);
 }

@@ -1,6 +1,6 @@
-import { Blocks, Cable, Folder, GitBranch, Pin, Plus, Search, Settings, X } from 'lucide-react';
+import { Folder, GitBranch, Pin, Search, SquarePen, X } from 'lucide-react';
 import { useRef, useState } from 'react';
-import { PROVIDER_IDS, PROVIDERS, isReady, type EnvStatus, type ProviderId } from '@platform/shared/provider';
+import { PROVIDERS } from '@platform/shared/provider';
 import { sessionStatus, type SessionSnapshot, type SessionStatus } from '@platform/shared/session';
 import type { ConversationChange, HistoryEntry, Project } from '@tool/shared/workspace';
 import { usePalette } from '@platform/renderer/palette/usePalette';
@@ -32,20 +32,19 @@ export function groupByProject(projects: Project[], sessions: SessionSnapshot[])
   return groups;
 }
 
-export function Sidebar({ statuses }: { statuses: Partial<Record<ProviderId, EnvStatus>> }) {
+export function Sidebar() {
   const { sessions, projects, view, show } = useApp();
   const openPalette = usePalette((state) => state.open);
   const [error, setError] = useState<string | null>(null);
-  const pending = PROVIDER_IDS.filter((id) => statuses[id] && !isReady(statuses[id])).length;
   const attempt = (action: Promise<void>) => {
     setError(null);
     action.catch((reason: unknown) => setError(errorText(reason)));
   };
   return (
-    <nav className="sidebar" aria-label="Conversas">
+    <nav className="side-list sidebar" aria-label="Conversas">
       <div className="sidebar-top">
-        <button className="button" onClick={() => show({ screen: 'new' })}>
-          <Plus size={15} aria-hidden /> Nova conversa
+        <button className="new-conversation" aria-current={view.screen === 'new'} onClick={() => show({ screen: 'new' })}>
+          <SquarePen size={15} aria-hidden /> Nova conversa
         </button>
         <button className="icon-button" aria-label="Buscar nas conversas" title="Buscar nas conversas (Ctrl+K)" onClick={() => openPalette('conversations')}>
           <Search size={15} />
@@ -61,16 +60,6 @@ export function Sidebar({ statuses }: { statuses: Partial<Record<ProviderId, Env
           <ProjectGroup key={group.path.toLowerCase()} group={group} attempt={attempt} />
         ))}
       </div>
-      <button className="sidebar-foot" aria-current={view.screen === 'environment'} onClick={() => show({ screen: 'environment' })}>
-        <Cable size={15} aria-hidden /> Ambiente
-        {pending > 0 && <span className="badge">{pending === 1 ? '1 pendência' : `${pending} pendências`}</span>}
-      </button>
-      <button className="sidebar-foot" aria-current={view.screen === 'extensions'} onClick={() => show({ screen: 'extensions' })}>
-        <Blocks size={15} aria-hidden /> Extensões
-      </button>
-      <button className="sidebar-foot" aria-current={view.screen === 'settings'} onClick={() => show({ screen: 'settings' })}>
-        <Settings size={15} aria-hidden /> Configurações
-      </button>
     </nav>
   );
 }
