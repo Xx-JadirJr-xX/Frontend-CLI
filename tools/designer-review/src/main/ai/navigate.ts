@@ -65,11 +65,11 @@ export async function navigate({ target, goal, ask, consent, newId, onStep }: Na
     const controls = await target.controls();
     const { rule, wrap } = fence();
     const prompt = [
-      'Você navega em uma aplicação web até chegar à tela que o usuário descreveu. A imagem mostra o que está na janela agora.',
+      'Você navega em uma aplicação até chegar à tela que o usuário descreveu. A imagem mostra o que está na janela agora.',
       rule,
       `Tela a alcançar, nas palavras do usuário: ${goal}`,
       history.length ? `O que já foi feito:\n${history.join('\n')}` : 'Nada foi feito ainda.',
-      `Endereço atual e elementos que podem ser usados:\n${wrap(`${target.place()}\n${listControls(controls) || '(nenhum)'}`)}`,
+      `Onde está e elementos que podem ser usados:\n${wrap(`${target.place()}\n${listControls(controls) || '(nenhum)'}`)}`,
       [
         'Escolha uma ação só. Responda apenas com um JSON, sem usar ferramentas:',
         '{"action": "click" | "type" | "select" | "hover" | "press" | "scroll" | "wait" | "done" | "give_up", "element": número da lista, "text": "...", "key": "Enter" | "Escape" | "ArrowDown" | "ArrowUp", "why": "motivo curto, em português"}',

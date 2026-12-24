@@ -3,6 +3,7 @@ import type { AiChoice, NewProject } from '@tool/shared/ipc';
 import type { Decision, Project, Run, Screen, Step } from '@tool/shared/model';
 import { MAX_SIDE } from '@tool/shared/screens';
 import { hasCredentials } from '@tool/shared/address';
+import { isStart } from '@tool/shared/target';
 import { isSite } from './browser/sessions';
 import { locator } from './browser/schema';
 
@@ -34,15 +35,16 @@ const step: z.ZodType<Step> = z.discriminatedUnion('do', [
 ]);
 const steps = z.array(step).max(200);
 
-const screen: z.ZodType<Screen> = z.object({ id, title: short, boardId: z.string().max(2000), width: side, height: side, referenceSteps: steps, url: address, steps, ignored: z.array(rect).max(100) });
+const screen: z.ZodType<Screen> = z.object({ id, title: short, boardId: z.string().max(2000), width: side, height: side, referenceSteps: steps, url: z.union([z.string().refine(isStart), address]), steps, ignored: z.array(rect).max(100) });
 export const screens = z.array(screen).max(500);
 
 const decision = z.object({ status: z.enum(['open', 'accepted', 'ignored']), comment: z.string().max(5000), measured: z.string().max(3000) }) satisfies z.ZodType<Decision>;
 export const decisionChange = decision.partial({ status: true, comment: true });
 export const key = z.string().min(1).max(500);
 
-export const changes = z.object({ name: short.optional(), target: address.optional(), online: z.boolean().optional(), screens: screens.optional() }).strict();
-export const newProject: z.ZodType<NewProject> = z.object({ name: short, reference: z.union([z.object({ choice: id }), z.object({ url: address })]), target: address });
+const targetChoice = z.union([address, z.object({ choice: id })]);
+export const changes = z.object({ name: short.optional(), target: targetChoice.optional(), frame: z.boolean().optional(), online: z.boolean().optional(), screens: screens.optional() }).strict();
+export const newProject: z.ZodType<NewProject> = z.object({ name: short, reference: z.union([z.object({ choice: id }), z.object({ url: address })]), target: targetChoice });
 export const ai: z.ZodType<AiChoice> = z.object({ provider: z.enum(['claude', 'codex']), model: z.string().min(1).max(200).nullable(), effort: z.string().min(1).max(200).nullable() });
 export const goal = z.string().trim().min(3).max(2000);
 export const pictureName = z.string().regex(/^[\w-]{1,80}\.png$/);
@@ -52,7 +54,7 @@ export const project: z.ZodType<Project> = z.object({
   id,
   name: z.string(),
   reference: z.object({ kind: z.enum(['canvas', 'html', 'images', 'site']), source: z.string(), boards: z.array(board), notes: z.array(z.string()), online: z.boolean(), readAt: z.number() }),
-  target: z.object({ kind: z.literal('site'), url: z.string() }),
+  target: z.discriminatedUnion('kind', [z.object({ kind: z.literal('site'), url: z.string() }), z.object({ kind: z.literal('window'), program: z.string().min(1).max(1000), title: z.string().max(500), frame: z.boolean() })]),
   screens,
   decisions: z.record(z.string(), decision),
   createdAt: z.number(),

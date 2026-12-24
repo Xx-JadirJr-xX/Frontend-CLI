@@ -5,6 +5,7 @@ import { useState, type FormEvent } from 'react';
 import type { Locator, Project, Screen, Step, StepAction } from '@tool/shared/model';
 import { ACTIONS, newId, stateOf } from '@tool/shared/screens';
 import { describeStep, KEY_NAMES, labelOf } from '@tool/shared/steps';
+import { STARTS } from '@tool/shared/target';
 import { changeScreen, changeScreens, finishRecording, openScreen, searchSteps, startRecording, useReview } from '../store';
 import { toUrl } from '../url';
 import { AiPicker, useAi, useAiReady } from './AiPicker';
@@ -12,6 +13,8 @@ import { AiPicker, useAi, useAiReady } from './AiPicker';
 /** How the application gets to the state that this screen of the prototype shows. */
 export function StepsTab({ project, screen }: { project: Project; screen: Screen }) {
   const { recording, work } = useReview();
+  const isWindow = project.target.kind === 'window';
+  const board = project.reference.boards.find(({ id }) => id === screen.boardId);
   const [url, setUrl] = useState(screen.url);
   const [invalid, setInvalid] = useState(false);
   const [replacing, setReplacing] = useState<(() => void) | null>(null);
@@ -25,23 +28,36 @@ export function StepsTab({ project, screen }: { project: Project; screen: Screen
     if (next !== screen.url) attempt(changeScreen(screen.id, { url: next }));
   };
   /** Steps that are already there took someone's work. */
-  const replace = (action: () => void) => (screen.steps.length ? setReplacing(() => action) : action());
+  const replace = (action: () => void, steps = screen.steps) => (steps.length ? setReplacing(() => action) : action());
 
-  if (recording?.screenId === screen.id) return <Recording steps={recording.steps} />;
+  if (recording?.screenId === screen.id) return <Recording steps={recording.steps} side={recording.side} />;
   return (
     <div className="setup">
       <section>
         <h2>Na aplicação</h2>
-        <label className="form-row">
-          Começa em
-          <input className="field" spellCheck={false} aria-invalid={invalid} value={url} onChange={(event) => setUrl(event.target.value)} onBlur={saveUrl} />
-        </label>
-        <StepList steps={screen.steps} empty="Nenhum passo. A tela é a que abre neste endereço." onChange={save} />
+        {isWindow ? (
+          <label className="form-row">
+            Antes dos passos
+            <select value={screen.url} disabled={isBusy} onChange={(event) => attempt(changeScreen(screen.id, { url: event.target.value }))}>
+              {Object.entries(STARTS).map(([id, label]) => (
+                <option key={id} value={id}>
+                  {label}
+                </option>
+              ))}
+            </select>
+          </label>
+        ) : (
+          <label className="form-row">
+            Começa em
+            <input className="field" spellCheck={false} aria-invalid={invalid} value={url} onChange={(event) => setUrl(event.target.value)} onBlur={saveUrl} />
+          </label>
+        )}
+        <StepList steps={screen.steps} empty={isWindow ? 'Nenhum passo. A tela é a que o programa estiver mostrando.' : 'Nenhum passo. A tela é a que abre neste endereço.'} onChange={save} />
         <div className="form-actions">
-          <button className="button" data-kind={screen.steps.length ? undefined : 'primary'} disabled={isBusy} onClick={() => replace(() => attempt(startRecording(screen.id)))}>
+          <button className="button" data-kind={screen.steps.length ? undefined : 'primary'} disabled={isBusy} onClick={() => replace(() => attempt(startRecording(screen.id, 'target')))}>
             <Circle size={12} aria-hidden className="record-dot" /> Gravar navegando
           </button>
-          <AddStep onAdd={(step) => save([...screen.steps, step])} />
+          <AddStep isWindow={isWindow} onAdd={(step) => save([...screen.steps, step])} />
         </div>
       </section>
       <AskForSteps
@@ -54,25 +70,32 @@ export function StepsTab({ project, screen }: { project: Project; screen: Screen
         <h2>No protótipo</h2>
         <p className="hint">O que fazer no protótipo antes de olhar, como abrir um menu.</p>
         <StepList steps={screen.referenceSteps} empty="Nenhum passo. A tela é vista como abre." onChange={(referenceSteps) => attempt(changeScreen(screen.id, { referenceSteps }))} />
+        {board?.kind === 'page' && (
+          <div className="form-actions">
+            <button className="button" disabled={isBusy} onClick={() => replace(() => attempt(startRecording(screen.id, 'reference')), screen.referenceSteps)}>
+              <Circle size={12} aria-hidden className="record-dot" /> Gravar no protótipo
+            </button>
+          </div>
+        )}
         <NewState screen={screen} isSite={project.reference.kind === 'site'} />
       </section>
       {replacing && (
         <ConfirmDialog title="Trocar os passos desta tela?" action="Trocar" onClose={() => setReplacing(null)} onConfirm={replacing}>
-          <p>{screen.steps.length === 1 ? 'O passo que existe será substituído' : `Os ${screen.steps.length} passos que existem serão substituídos`} pelos novos, quando houver.</p>
+          <p>Os passos que existem serão substituídos pelos novos, quando houver.</p>
         </ConfirmDialog>
       )}
     </div>
   );
 }
 
-function Recording({ steps }: { steps: Step[] }) {
+function Recording({ steps, side }: { steps: Step[]; side: 'reference' | 'target' }) {
   return (
     <div className="setup">
       <section aria-live="polite">
         <h2>
           <Circle size={12} aria-hidden className="record-dot" /> Gravando
         </h2>
-        <p>Use a janela da aplicação até chegar à tela certa. Cada clique e cada texto vira um passo. Senhas não são guardadas.</p>
+        <p>Use a janela {side === 'target' ? 'da aplicação' : 'do protótipo'} até chegar à tela certa. Cada clique e cada texto vira um passo. Senhas não são guardadas.</p>
         <StepList steps={steps} empty="Nada ainda." />
         <div className="form-actions">
           <button className="button" data-kind="primary" onClick={() => attempt(finishRecording(true))}>
@@ -139,7 +162,7 @@ function EditText({ text, onSave }: { text: string; onSave: (text: string) => vo
 /** What cannot be recorded, because nobody does it with the mouse. */
 const EXTRA = { wait: 'Esperar um texto', pause: 'Esperar um tempo', scroll: 'Rolar a página', open: 'Abrir um endereço', press: 'Apertar uma tecla' };
 
-function AddStep({ onAdd }: { onAdd: (step: Step) => void }) {
+function AddStep({ isWindow, onAdd }: { isWindow: boolean; onAdd: (step: Step) => void }) {
   const [kind, setKind] = useState<keyof typeof EXTRA | ''>('');
   const [value, setValue] = useState('');
   const submit = (event: FormEvent) => {
@@ -176,7 +199,7 @@ function AddStep({ onAdd }: { onAdd: (step: Step) => void }) {
         }}
       >
         <option value="">Adicionar outro passo…</option>
-        {Object.entries(EXTRA).map(([id, label]) => (
+        {Object.entries(EXTRA).filter(([id]) => !isWindow || id !== 'open').map(([id, label]) => (
           <option key={id} value={id}>
             {label}
           </option>

@@ -1,4 +1,5 @@
 import { decisionKey, PROPERTIES, SEVERITIES, statusOf, type Finding, type Project, type Run, type ScreenResult, type Severity } from '@tool/shared/model';
+import { nameOfTarget } from '@tool/shared/target';
 
 const VERDICTS = { defect: 'defeito', content: 'só conteúdo diferente', noise: 'imperceptível' };
 const date = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'long', timeStyle: 'short' });
@@ -21,7 +22,7 @@ const place = ({ target, reference }: Finding) => {
 const plain = (text: string) => text.replace(/[\\`*_{}[\]<>|#!]/g, '\\$&').replace(/\s*\n\s*/g, ' ');
 
 export function toMarkdown(project: Project, run: Run): string {
-  const lines = [`# Revisão: ${plain(project.name)}`, '', `${date.format(run.at)}. Aplicação: ${plain(project.target.url)}`, ''];
+  const lines = [`# Revisão: ${plain(project.name)}`, '', `${date.format(run.at)}. Aplicação: ${plain(nameOfTarget(project.target))}`, ''];
   for (const result of run.screens) {
     lines.push(`## ${plain(result.title)}`, '');
     if (result.error) {
@@ -100,7 +101,7 @@ export async function toHtml(project: Project, run: Run, picture: (file: string)
 </head>
 <body>
 <h1>${escape(project.name)}</h1>
-<p class="muted">${date.format(run.at)}. Aplicação: ${escape(project.target.url)}</p>
+<p class="muted">${date.format(run.at)}. Aplicação: ${escape(nameOfTarget(project.target))}</p>
 ${parts.join('\n')}
 </body>
 </html>

@@ -20,7 +20,7 @@ try {
   await page.getByRole('button', { name: 'Criar revisão' }).click();
   await page.getByRole('alert').getByText('Escolha o protótipo.').waitFor();
   await page.getByRole('button', { name: 'Escolher pasta' }).click();
-  await page.getByLabel('Aplicação').fill(`${site.address}/pedidos`);
+  await page.getByLabel('Endereço da aplicação').fill(`${site.address}/pedidos`);
   await page.getByLabel('Nome da revisão').fill('Minha loja');
   await page.getByRole('button', { name: 'Criar revisão' }).click();
   await page.getByRole('heading', { name: 'Lista de pedidos' }).waitFor();

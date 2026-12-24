@@ -19,6 +19,8 @@ export interface Capture {
   size: Size;
   looks: Look[];
   notes: string[];
+  /** How far down the page was scrolled. The picture and the measures are always from the top of the page. */
+  top: number;
 }
 
 export interface PageOptions {
@@ -63,6 +65,8 @@ export class WebPage {
   private closed = false;
   /** The state depends on where the page is scrolled to, such as what is under the mouse. */
   private staysInPlace = false;
+  /** What the steps left the mouse over. */
+  private under: Locator | null = null;
   /** How much smaller than its real size the page is being shown. */
   private shrink = 1;
 
@@ -286,7 +290,10 @@ export class WebPage {
   /** Does what a person would do, with real events of mouse and keyboard. Returns how the element was found. */
   async act(step: StepAction | Step): Promise<'name' | 'text' | 'path' | 'place' | null> {
     let by: 'name' | 'text' | 'path' | 'place' | null = null;
-    if (step.do !== 'wait') this.staysInPlace = step.do === 'hover' || step.do === 'scroll';
+    if (step.do !== 'wait') {
+      this.staysInPlace = step.do === 'hover' || step.do === 'scroll';
+      this.under = step.do === 'hover' ? step.on : null;
+    }
     switch (step.do) {
       case 'open':
         await this.goTo(step.url);
@@ -343,33 +350,65 @@ export class WebPage {
     return by;
   }
 
-  /** The whole page as it is: the picture and everything on it. */
-  async capture(): Promise<Capture> {
-    const { webContents } = this.window;
-    if (this.options.visible) await this.exactSize();
-    const quiet = await this.settle();
-    await this.call(z.unknown(), 'wake');
+  /** What is no longer there is left as it is. */
+  private async pointAgain(under: Locator): Promise<void> {
+    const place = await this.call(located.nullable(), 'locate', under);
+    if (place) await this.mouse('mouseMoved', place, 'none');
     await this.settle(4000);
-    const css = [await this.style(STILL)];
+  }
+
+  /** The whole page as it is: the picture and everything on it. `inPlace` leaves it scrolled to where the steps left it. */
+  async capture(inPlace = false): Promise<Capture> {
+    const { webContents } = this.window;
+    const css: string[] = [];
     try {
+      if (this.options.visible) {
+        // The mouse of the user, which may be passing over the window, would undo what the steps did.
+        this.window.setIgnoreMouseEvents(true);
+        await this.exactSize();
+      }
+      const quiet = await this.settle();
+      await this.call(z.unknown(), 'wake');
+      await this.settle(4000);
+      const under = this.options.visible ? this.under : null;
+      if (under) await this.pointAgain(under);
+      css.push(await this.style(STILL));
       await this.call(z.unknown(), 'freeze');
-      if (!this.staysInPlace) await this.call(z.unknown(), 'toTop');
-      const { size, looks, full } = await this.call(measurement, 'measure');
-      const height = Math.min(MAX_HEIGHT, Math.ceil(size.height));
-      if (size.height > MAX_HEIGHT) css.push(await this.style(CUT));
-      const { data } = await this.send<{ data: string }>('Page.captureScreenshot', { format: 'png', captureBeyondViewport: true, clip: { x: 0, y: 0, width: this.options.size.width, height, scale: 1 } });
+      if (!this.staysInPlace && !inPlace) await this.call(z.unknown(), 'toTop');
+      const top = await this.call(z.number(), 'top');
+      const look = async () => {
+        const measures = await this.call(measurement, 'measure');
+        const height = Math.min(MAX_HEIGHT, Math.ceil(measures.size.height));
+        if (measures.size.height > MAX_HEIGHT) css.push(await this.style(CUT));
+        const { data } = await this.send<{ data: string }>('Page.captureScreenshot', { format: 'png', captureBeyondViewport: true, clip: { x: 0, y: 0, width: this.options.size.width, height, scale: 1 } });
+        return { ...measures, height, data };
+      };
+      let seen = await look();
+      // Windows may tell the page that the mouse left at any moment, so what was seen only counts if it is still there.
+      let isUnder = !under || (await this.call(z.boolean(), 'isUnder'));
+      for (let left = 4; under && !isUnder && left > 0; left -= 1) {
+        await this.pointAgain(under);
+        await this.call(z.unknown(), 'freeze');
+        seen = await look();
+        isUnder = await this.call(z.boolean(), 'isUnder');
+      }
+      const { size, looks, full, height, data } = seen;
       const notes = [...this.complaints];
+      if (!isUnder) notes.push(`O mouse não ficou sobre "${labelOf(under!)}", então a aparência dele pode não ser a certa. Compare de novo.`);
       if (!quiet) notes.push('A página não parou de mudar. O que se mexe pode aparecer como diferença.');
       if (full) notes.push('A página tem elementos demais, e só os primeiros foram medidos.');
       if (size.height > MAX_HEIGHT) notes.push(`A página é mais alta que ${MAX_HEIGHT} px, e a imagem só tem o começo.`);
       const drawn = { width: this.options.size.width, height };
       const png = Buffer.from(data, 'base64');
-      return { png: (this.options.scale ?? 1) === 1 ? png : nativeImage.createFromBuffer(png).resize({ ...drawn, quality: 'best' }).toPNG(), size: drawn, looks, notes };
+      return { png: (this.options.scale ?? 1) === 1 ? png : nativeImage.createFromBuffer(png).resize({ ...drawn, quality: 'best' }).toPNG(), size: drawn, looks, notes, top };
     } finally {
       // Who stopped is about to close this window, and a page that is stuck would keep them waiting.
       if (!this.options.signal?.aborted) {
         for (const key of css) await this.waitFor(webContents.removeInsertedCSS(key), ANSWER_LIMIT, () => {}).catch(() => {});
-        if (this.options.visible) await this.fitWindow().catch(() => {});
+        if (this.options.visible && !this.closed) {
+          this.window.setIgnoreMouseEvents(false);
+          await this.fitWindow().catch(() => {});
+        }
       }
     }
   }

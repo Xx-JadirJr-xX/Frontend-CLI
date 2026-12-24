@@ -1,7 +1,7 @@
 {
   "name": "designer-review",
   "productName": "Designer Review",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "private": true,
   "description": "Compara a aplicação de verdade com o protótipo e aponta o que ficou diferente.",
   "main": "out/main/index.js",

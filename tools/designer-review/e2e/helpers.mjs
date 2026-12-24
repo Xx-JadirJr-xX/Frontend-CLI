@@ -47,9 +47,22 @@ export async function open({ ai } = {}) {
     const { id } = await call('chooseReference', kind);
     return call('createProject', { name: 'Loja', reference: { choice: id }, target });
   };
+  /**
+   * A click where someone sees the element. The window is made smaller to fit the screen, and Playwright
+   * does not take that into account.
+   */
+  const press = async (locator) => {
+    const { x, y, width, height } = await locator.boundingBox();
+    await app.evaluate(async ({ BrowserWindow }, at) => {
+      const window = BrowserWindow.getAllWindows().find(({ webContents }) => webContents.getURL().startsWith('http'));
+      const [inside, room] = [await window.webContents.executeJavaScript('[innerWidth, innerHeight]'), window.getContentSize()];
+      const scale = Math.min(1, room[0] / inside[0], room[1] / inside[1]);
+      for (const type of ['mouseDown', 'mouseUp']) window.webContents.sendInputEvent({ type, x: Math.round(at.x * scale), y: Math.round(at.y * scale), button: 'left', clickCount: 1 });
+    }, { x: x + width / 2, y: y + height / 2 });
+  };
   const failed = async (error, name) => {
     await page.screenshot({ path: join(shots, `designer-review-${name}-failure.png`) }).catch(() => {});
     throw error;
   };
-  return { app, page, errors, close, call, choosing, create, failed, profile, shot: (name) => page.screenshot({ path: join(shots, `designer-review-${name}.png`) }) };
+  return { app, page, errors, close, call, choosing, create, press, failed, profile, shot: (name) => page.screenshot({ path: join(shots, `designer-review-${name}.png`) }) };
 }

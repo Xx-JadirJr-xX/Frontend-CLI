@@ -5,10 +5,12 @@ import type { Look } from '@tool/shared/look';
 import { isSerious } from '@tool/shared/risk';
 import type { Board, Finding, Locator, Project, Rect, Run, Screen, ScreenResult, Step } from '@tool/shared/model';
 import { describeStep, inSentence } from '@tool/shared/steps';
+import { toBitmap, toPng } from './bitmap';
 import type { Capture } from './browser/page';
 import { compareLooks, type Difference } from './compare/differences';
 import { normal, type Pairs } from './compare/match';
 import { comparePictures, crop, meets, type Bitmap } from './compare/picture';
+import { compareWindow } from './compare/window';
 import { subjectOf } from './compare/words';
 import type { ReferenceView } from './reference/view';
 import type { Target } from './target';
@@ -28,15 +30,7 @@ export interface ReviewTools {
   signal: AbortSignal;
 }
 
-const swapRedAndBlue = (data: Uint8Array): Uint8Array => {
-  for (let at = 0; at < data.length; at += 4) [data[at], data[at + 2]] = [data[at + 2]!, data[at]!];
-  return data;
-};
-function toBitmap(png: Buffer): Bitmap {
-  const image = nativeImage.createFromBuffer(png);
-  return { ...image.getSize(), data: swapRedAndBlue(new Uint8Array(image.toBitmap())) };
-}
-const toPng = ({ width, height, data }: Bitmap) => nativeImage.createFromBitmap(Buffer.from(swapRedAndBlue(new Uint8Array(data))), { width, height }).toPNG();
+const bitmapOf = (png: Buffer) => toBitmap(nativeImage.createFromBuffer(png));
 
 /** Goes through the steps. Returns what is worth telling about how they went. */
 export async function follow(target: Pick<Target, 'act'>, steps: Step[], waitForUser: ReviewTools['waitForUser']): Promise<string[]> {
@@ -63,11 +57,11 @@ const covers = (area: Rect, { x, y, width, height }: Rect) => {
   return shared >= width * height * 0.5;
 };
 
-/** What the two captures say, put together. Exported for the tests. */
-export function compareCaptures(reference: { looks: Look[]; bitmap: Bitmap }, target: { looks: Look[]; bitmap: Bitmap }, ignored: Rect[]) {
+/** What the two captures say, put together. `isWindow` when the application is a program, which is measured in the picture. Exported for the tests. */
+export function compareCaptures(reference: { looks: Look[]; bitmap: Bitmap }, target: { looks: Look[]; bitmap: Bitmap }, ignored: Rect[], isWindow = false) {
   // An image has no elements to measure.
   const hasLooks = reference.looks.length > 0;
-  const { differences, pairs }: { differences: Difference[]; pairs: Pairs } = hasLooks ? compareLooks(reference.looks, target.looks) : { differences: [], pairs: new Map() };
+  const { differences, pairs }: { differences: Difference[]; pairs: Pairs } = hasLooks ? (isWindow ? compareWindow(reference, target) : compareLooks(reference.looks, target.looks)) : { differences: [], pairs: new Map() };
   const picture = comparePictures(reference.bitmap, target.bitmap, ignored);
   const seen = new Map<string, number>();
   const visual = (property: 'image' | 'visual', subject: string, text: string, at: Rect, there: Rect, severity: Finding['severity'], base: string) => {
@@ -89,7 +83,9 @@ export function compareCaptures(reference: { looks: Look[]; bitmap: Bitmap }, ta
   for (const [a, b] of pairs) {
     if (a === 0) continue;
     const [from, to] = [reference.looks[a]!.rect, target.looks[b]!.rect];
-    if ((['x', 'y', 'width', 'height'] as const).some((key) => Math.abs(from[key] - to[key]) > 0.05)) known.push(from, to);
+    // Letters are never drawn the same by two programs, and were already compared by what they have in common.
+    if (isWindow && reference.looks[a]!.font) known.push(from, to);
+    else if ((['x', 'y', 'width', 'height'] as const).some((key) => Math.abs(from[key] - to[key]) > 0.05)) known.push(from, to);
   }
   let count = 0;
   for (const { rect, share } of picture.regions) {
@@ -103,6 +99,17 @@ export function compareCaptures(reference: { looks: Look[]; bitmap: Bitmap }, ta
   }
   const isIgnored = ({ reference: at, target: there }: Difference) => ignored.some((area) => (at ? covers(area, at) : there !== null && covers(area, there)));
   return { differences: differences.filter((difference) => !isIgnored(difference)), picture, pairs };
+}
+
+/** What shows through a window that is this tall, `top` pixels down the page. Measured from there, with the parents renumbered. */
+export function visible(looks: Look[], height: number, top = 0): Look[] {
+  const places = new Map<number, number>([[-1, -1]]);
+  return looks.flatMap((look, at) => {
+    const [from, to] = [Math.max(0, look.rect.y - top), Math.min(height, look.rect.y + look.rect.height - top)];
+    if (to <= from || !places.has(look.parent)) return [];
+    places.set(at, places.size - 1);
+    return [{ ...look, parent: places.get(look.parent)!, rect: { ...look.rect, y: from, height: to - from } }];
+  });
 }
 
 /** Marks what is new since the last time, and finds what is gone. */
@@ -153,7 +160,9 @@ export async function review(project: Project, screens: Screen[], folder: string
     }
   }
 
-  if (links) for (const seen of all) await checkLinks(seen);
+  // Going back in a program to try the next one is not something it always allows.
+  if (links && project.target.kind === 'window') all[0]?.result.notes.push('As ligações entre telas só são testadas em sites.');
+  else if (links) for (const seen of all) await checkLinks(seen);
   const notes = view.notes();
   for (const result of results) {
     result.notes.push(...notes);
@@ -163,14 +172,16 @@ export async function review(project: Project, screens: Screen[], folder: string
   return results;
 
   async function capture(screen: Screen, board: Board, result: ScreenResult): Promise<Seen> {
+    const isWindow = project.target.kind === 'window';
     const hasSecret = screen.steps.some((step) => step.do === 'type' && step.secret);
     const lookAtReference = async () => {
       const page = await view.open(board, screen);
       try {
-        await follow(page, screen.referenceSteps, waitForUser).catch((error: Error) => {
+        const steps = await follow(page, screen.referenceSteps, waitForUser).catch((error: Error) => {
           throw new Error(`No protótipo, ${error.message}`);
         });
-        const shot = await page.capture();
+        const shot = await page.capture(isWindow);
+        shot.notes.unshift(...steps);
         return board.kind === 'image' ? { shot: { ...shot, looks: [], notes: [] }, controls: [] } : { shot, controls: (await page.controls()).map(({ role, name, text, path, x, y }): Locator => ({ role, name, text, path, x, y })) };
       } finally {
         page.close();
@@ -189,8 +200,16 @@ export async function review(project: Project, screens: Screen[], folder: string
     };
     const [first, second] = await Promise.all([settled(lookAtReference()), settled(lookAtTarget())]);
     const [reference, target] = [unwrap(first), unwrap(second)];
-    const sides = { reference: { looks: reference.shot.looks, bitmap: toBitmap(reference.shot.png) }, target: { looks: target.shot.looks, bitmap: toBitmap(target.shot.png) } };
-    const { differences, picture, pairs } = compareCaptures(sides.reference, sides.target, screen.ignored);
+    const sides = { reference: { looks: reference.shot.looks, bitmap: bitmapOf(reference.shot.png) }, target: { looks: target.shot.looks, bitmap: bitmapOf(target.shot.png) } };
+    const seen = sides.target.bitmap.height;
+    if (isWindow && sides.reference.bitmap.height > seen + 1) {
+      // A window only shows what fits in it, and a page is seen whole.
+      const top = Math.round(Math.min(reference.shot.top, sides.reference.bitmap.height - seen));
+      result.notes.push(`Do protótipo, só foram comparados ${top ? `${seen} px a partir de ${top} px` : `os ${seen} px de cima`}, que é o que cabe na janela. Para o resto, crie outra tela com o passo de rolar nos dois lados.`);
+      sides.reference = { looks: visible(sides.reference.looks, seen, top), bitmap: crop(sides.reference.bitmap, { x: 0, y: top, width: sides.reference.bitmap.width, height: seen }) };
+      reference.shot.png = toPng(sides.reference.bitmap);
+    }
+    const { differences, picture, pairs } = compareCaptures(sides.reference, sides.target, screen.ignored, isWindow);
     const images = { reference: `${screen.id}-reference.png`, target: `${screen.id}-target.png`, difference: `${screen.id}-difference.png` };
     await Promise.all([writeFile(join(folder, images.reference), reference.shot.png), writeFile(join(folder, images.target), target.shot.png), writeFile(join(folder, images.difference), toPng(picture.image))]);
     const label = (side: string) => (shot: Capture) => shot.notes.map((note) => `${side}: ${note}`);
@@ -198,10 +217,10 @@ export async function review(project: Project, screens: Screen[], folder: string
       images,
       difference: picture.share,
       findings: differences.map((difference): Finding => ({ ...difference, isNew: false, opinion: null })),
-      notes: [...label('Protótipo')(reference.shot), ...label('Aplicação')(target.shot)],
+      notes: [...result.notes, ...label('Protótipo')(reference.shot), ...label('Aplicação')(target.shot)],
       controls: reference.controls,
     });
-    return { screen, result, reference: reference.shot.looks, target: target.shot.looks, pairs, place: target.place };
+    return { screen, result, reference: sides.reference.looks, target: target.shot.looks, pairs, place: target.place };
   }
 
   /** Clicks in the application on what is a link in the prototype, and sees whether it leads to the same screen. */

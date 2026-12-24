@@ -20,7 +20,7 @@ interface State {
   /** Whether comparing everything also tests the links between the screens. */
   links: boolean;
   /** The steps of the recording that is going on, and of which screen. */
-  recording: { screenId: string; steps: Step[] } | null;
+  recording: { screenId: string; side: 'reference' | 'target'; steps: Step[] } | null;
 }
 
 export const useReview = create<State>()(() => ({ projects: null, creating: false, project: null, runs: [], results: {}, screenId: null, tab: 'result', selected: null, work: null, links: true, recording: null }));
@@ -118,11 +118,11 @@ export async function searchSteps(projectId: string, screenId: string, goal: str
 
 // ---- Recording
 
-export async function startRecording(screenId: string): Promise<void> {
+export async function startRecording(screenId: string, side: 'reference' | 'target'): Promise<void> {
   const { project } = get();
   if (!project) return;
-  await window.app.startRecording(project.id, screenId);
-  set({ recording: { screenId, steps: [] } });
+  await window.app.startRecording(project.id, screenId, side);
+  set({ recording: { screenId, side, steps: [] } });
 }
 
 /** Ends the recording. `keep` puts the steps in the screen, in place of the ones it had. */

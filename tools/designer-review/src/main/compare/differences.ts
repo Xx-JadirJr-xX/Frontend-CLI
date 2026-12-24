@@ -5,7 +5,7 @@ import { contents, match, normal, type Pairs } from './match';
 import { isInside, px, roleName, subjectOf, weight } from './words';
 
 /** Browsers place things at fractions of a pixel. Up to this, nobody sees it. */
-const NEAR = 1.5;
+const USUAL_NEAR = 1.5;
 /** The most that usually separates two things in a list. */
 const MARGIN = 40;
 /** A space wider than this is what was left over, such as between a title and a button on the other side. */
@@ -23,6 +23,13 @@ const AXES = {
 } as const;
 type Axis = keyof typeof AXES;
 
+/** The border of a picture is a whole number of pixels, in a colour that may have been smoothed. */
+function sameBorder(a: string, b: string): boolean {
+  const [size = 0, color = '#00000000'] = a === '0' ? [] : [parseFloat(a), a.split(' ')[1]!];
+  const [other = 0, painted = '#00000000'] = b === '0' ? [] : [parseFloat(b), b.split(' ')[1]!];
+  return Math.abs(size - other) < 0.6 && (size === 0 || sameColor(color, painted, 12));
+}
+
 /** What comes right before something, above it or to its left, among what is in the same box. */
 function before(looks: Look[], at: number, axis: Axis): number | null {
   const { start, end, crossed } = AXES[axis];
@@ -36,8 +43,17 @@ function before(looks: Look[], at: number, axis: Axis): number | null {
   return best;
 }
 
+export interface Precision {
+  /** Up to how many pixels of difference nobody sees. */
+  near: number;
+  /** The application was measured in a picture, which does not tell everything. */
+  fromPicture: boolean;
+  /** Whether something found on only one side is on the other as well, though nobody told. */
+  isThere?: (side: 'reference' | 'target', at: number, pairs: Pairs) => boolean;
+}
+
 /** Everything that differs between the prototype and the application, each cause told once. */
-export function compareLooks(reference: Look[], target: Look[]): { differences: Difference[]; pairs: Pairs } {
+export function compareLooks(reference: Look[], target: Look[], { near: NEAR, fromPicture, isThere }: Precision = { near: USUAL_NEAR, fromPicture: false }): { differences: Difference[]; pairs: Pairs } {
   const pairs = match(reference, target);
   const found = new Set(pairs.values());
   const differences: Difference[] = [];
@@ -68,8 +84,12 @@ export function compareLooks(reference: Look[], target: Look[]): { differences: 
 
   // ---- What is only on one side
 
-  const isMissing = (at: number) => !pairs.has(at);
-  const isExtra = (at: number) => !found.has(at);
+  const excused = {
+    reference: new Set(isThere ? reference.flatMap((_, at) => (!pairs.has(at) && isThere('reference', at, pairs) ? [at] : [])) : []),
+    target: new Set(isThere ? target.flatMap((_, at) => (!found.has(at) && isThere('target', at, pairs) ? [at] : [])) : []),
+  };
+  const isMissing = (at: number) => !pairs.has(at) && !excused.reference.has(at);
+  const isExtra = (at: number) => !found.has(at) && !excused.target.has(at);
   const alone = (looks: Look[], isAlone: (at: number) => boolean, say: (at: number, holds: number) => void) => {
     const inside = contents(looks);
     looks.forEach((look, at) => {
@@ -134,17 +154,18 @@ export function compareLooks(reference: Look[], target: Look[]): { differences: 
     if (look.box && other.box) {
       const [mine, theirs] = [look.box, other.box];
       const fill = ({ background, picture }: typeof mine) => picture || (isClear(background) ? 'nenhum' : background);
-      if (mine.picture || theirs.picture ? !sameStyle(fill(mine), fill(theirs)) : !sameColor(mine.background, theirs.background)) tell(a, b, 'background', look.kind === 'page' ? 'medium' : important(look) === 'high' ? 'high' : 'medium', `O fundo é ${instead(fill(mine), fill(theirs))}`, fill(mine), fill(theirs));
+      const isOther = mine.picture || theirs.picture ? !fromPicture && !sameStyle(fill(mine), fill(theirs)) : !sameColor(mine.background, theirs.background, fromPicture ? 8 : undefined);
+      if (isOther) tell(a, b, 'background', look.kind === 'page' ? 'medium' : important(look) === 'high' ? 'high' : 'medium', `O fundo é ${instead(fill(mine), fill(theirs))}`, fill(mine), fill(theirs));
       const edges = ({ borders }: typeof mine) => (borders.every((side) => side === borders[0]) ? (borders[0] === '0' ? 'nenhuma' : borders[0]!) : ['em cima', 'à direita', 'embaixo', 'à esquerda'].flatMap((side, index) => (borders[index] === '0' ? [] : [`${borders[index]} ${side}`])).join(', '));
-      if (!mine.borders.every((side, index) => sameStyle(side, theirs.borders[index]!))) tell(a, b, 'border', 'medium', `A borda é ${instead(edges(mine), edges(theirs))}`, edges(mine), edges(theirs));
+      if (!mine.borders.every((side, index) => (fromPicture ? sameBorder : sameStyle)(side, theirs.borders[index]!))) tell(a, b, 'border', 'medium', `A borda é ${instead(edges(mine), edges(theirs))}`, edges(mine), edges(theirs));
       const corners = ({ radius }: typeof mine) => (radius.every((corner) => Math.abs(corner - radius[0]!) < 0.5) ? px(radius[0]!) : radius.map(px).join(', '));
       // A pill goes on being a pill when its height changes.
       const isPill = ({ radius }: typeof mine, { width, height }: Rect) => radius.every((corner) => corner > 0 && corner >= Math.min(width, height) / 2 - 0.5);
-      if (mine.radius.some((corner, index) => Math.abs(corner - theirs.radius[index]!) > 0.6) && !(isPill(mine, look.rect) && isPill(theirs, other.rect))) tell(a, b, 'radius', 'low', `O arredondamento é de ${instead(corners(mine), corners(theirs))}`, corners(mine), corners(theirs));
-      if (!sameStyle(mine.shadow, theirs.shadow)) tell(a, b, 'shadow', 'low', mine.shadow && theirs.shadow ? 'A sombra é diferente' : mine.shadow ? 'Falta a sombra' : 'Tem uma sombra que não está no protótipo', mine.shadow || 'nenhuma', theirs.shadow || 'nenhuma');
-      if (!sameStyle(mine.outline, theirs.outline)) tell(a, b, 'outline', 'medium', `O contorno é ${instead(mine.outline || 'nenhum', theirs.outline || 'nenhum')}`, mine.outline || 'nenhum', theirs.outline || 'nenhum');
+      if (mine.radius.some((corner, index) => Math.abs(corner - theirs.radius[index]!) > (fromPicture ? 3 : 0.6)) && !(isPill(mine, look.rect) && isPill(theirs, other.rect))) tell(a, b, 'radius', 'low', `O arredondamento é de ${instead(corners(mine), corners(theirs))}`, corners(mine), corners(theirs));
+      if (!fromPicture && !sameStyle(mine.shadow, theirs.shadow)) tell(a, b, 'shadow', 'low', mine.shadow && theirs.shadow ? 'A sombra é diferente' : mine.shadow ? 'Falta a sombra' : 'Tem uma sombra que não está no protótipo', mine.shadow || 'nenhuma', theirs.shadow || 'nenhuma');
+      if (!fromPicture && !sameStyle(mine.outline, theirs.outline)) tell(a, b, 'outline', 'medium', `O contorno é ${instead(mine.outline || 'nenhum', theirs.outline || 'nenhum')}`, mine.outline || 'nenhum', theirs.outline || 'nenhum');
     }
-    if (Math.abs(look.opacity - other.opacity) > 0.04) {
+    if (!fromPicture && Math.abs(look.opacity - other.opacity) > 0.04) {
       // Of a whole group, only the first one tells.
       const parent = reference[look.parent];
       const partner = pairs.has(look.parent) ? target[pairs.get(look.parent)!] : undefined;
@@ -156,7 +177,8 @@ export function compareLooks(reference: Look[], target: Look[]): { differences: 
     // The mark of the control itself, and not of everything inside of it.
     const [mine, theirs] = [roleName(look.role), roleName(other.role)];
     const isFirst = !(look.kind === 'text' && reference[look.parent]?.role === look.role);
-    if (mine && !theirs && isFirst) tell(a, b, 'role', 'low', `No protótipo é ${mine}, e na aplicação um elemento comum. Quem usa teclado ou leitor de tela não o reconhece`, mine, 'elemento comum');
+    // Windows has no headings, and calls other things by other names.
+    if (mine && !theirs && isFirst && !fromPicture) tell(a, b, 'role', 'low', `No protótipo é ${mine}, e na aplicação um elemento comum. Quem usa teclado ou leitor de tela não o reconhece`, mine, 'elemento comum');
   }
 
   const severityOf = (change: number): Severity => (Math.abs(change) > 16 ? 'high' : Math.abs(change) > 4 ? 'medium' : 'low');

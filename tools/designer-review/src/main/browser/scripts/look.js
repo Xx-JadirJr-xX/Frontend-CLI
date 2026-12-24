@@ -353,6 +353,9 @@
     return { ...place, by: result.by, covered: top !== null && !inTree(top, found) && !inTree(found, top), secret: secret(found), isField: FIELDS.has(found.localName) || found.isContentEditable };
   }
 
+  /** Whether the mouse is over the element that was located last. */
+  const isUnder = () => found?.matches(':hover') === true;
+
   function focus(select) {
     found?.focus({ preventScroll: true });
     if (select && typeof found?.select === 'function') found.select();
@@ -447,6 +450,7 @@
   }
 
   const text = () => tidy(document.body?.innerText, 20_000);
+  const top = () => scrollY;
   const toTop = () => scrollTo({ left: 0, top: 0, behavior: 'instant' });
 
   // ---- Following what the user does
@@ -487,5 +491,5 @@
     }, true);
   }
 
-  globalThis.review = { measure, controls, locate, focus, choose, settle, wake, freeze, text, toTop, pageSize, record, describe };
+  globalThis.review = { measure, controls, locate, isUnder, focus, choose, settle, wake, freeze, text, top, toTop, pageSize, record, describe };
 })();

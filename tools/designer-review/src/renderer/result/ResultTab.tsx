@@ -32,8 +32,15 @@ export function ResultTab({ project, screen }: { project: Project; screen: Scree
         </div>
       ) : (
         <p>
-          Esta é a tela do protótipo. A aplicação é aberta em <span className="mono">{screen.url}</span>
-          {screen.steps.length ? ' e passa pelos passos gravados.' : '. Se for preciso navegar até a tela, grave os passos.'}
+          Esta é a tela do protótipo.{' '}
+          {project.target.kind === 'window' ? (
+            screen.steps.length ? 'O programa passa pelos passos gravados.' : 'Ela é comparada com o que o programa estiver mostrando. Para chegar a outra tela, grave os passos.'
+          ) : (
+            <>
+              A aplicação é aberta em <span className="mono">{screen.url}</span>
+              {screen.steps.length ? ' e passa pelos passos gravados.' : '. Se for preciso navegar até a tela, grave os passos.'}
+            </>
+          )}
         </p>
       )}
       {board && <BoardPicture projectId={project.id} board={board} />}

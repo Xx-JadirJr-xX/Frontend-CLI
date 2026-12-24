@@ -144,7 +144,7 @@ export function match(reference: Look[], target: Look[]): Pairs {
         const role = look.role === other.role ? 0.1 : 0;
         if (kind === 'text') {
           const words = textLikeness(look.text, other.text);
-          const height = look.font && other.font ? Math.min(look.font.fontSize, other.font.fontSize) / Math.max(look.font.fontSize, other.font.fontSize, 1) : 0;
+          const height = look.font && other.font ? Math.min(look.font.fontSize, other.font.fontSize) / Math.max(look.font.fontSize, other.font.fontSize, 1) : Math.min(look.rect.height, other.rect.height) / Math.max(look.rect.height, other.rect.height, 1);
           const place = Math.max(near, begins);
           if (words >= 0.6 || (place > 0.4 && height > 0.6)) options.push({ a, b, score: words * 0.5 + place * 0.4 + around + role });
         } else if (kind === 'image') {
