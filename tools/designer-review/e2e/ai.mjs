@@ -49,6 +49,8 @@ async function withAi(provider) {
     await call('updateProject', project.id, { screens: [{ ...screen, url: `${site.address}/pedidos`, steps: [] }] });
     await page.getByRole('button', { name: 'Todas as revisões' }).click();
     await page.getByRole('button', { name: /^Loja/ }).click();
+    // The key does nothing until the review is open.
+    await page.getByRole('button', { name: 'Comparar', exact: true }).waitFor();
     await page.keyboard.press('F5');
     await page.getByRole('radio', { name: 'Abertos 5' }).waitFor();
     await page.getByRole('button', { name: 'Pedir a opinião da IA' }).click();

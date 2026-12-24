@@ -13,6 +13,7 @@
     "pack": "node scripts/pack.mjs",
     "new-tool": "node scripts/new-tool.mjs",
     "icon": "electron scripts/icon.mjs",
+    "splash": "electron scripts/splash.mjs",
     "dist": "node scripts/build.mjs workstation && electron-builder --win --publish never"
   },
   "devDependencies": {

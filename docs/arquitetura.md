@@ -17,7 +17,7 @@ tools/<ferramenta>/  uma pasta para cada ferramenta, com tudo que é só dela
 
 O pacote não traz um Electron próprio, que tem mais de 100 MB. O executável da workstation serve de motor para todas: `Dev Workstation.exe --tool=ia-desktop`. A partir daí, quem manda é o código da ferramenta. Vantagens: downloads pequenos, um programa só para o TI liberar, e uma ferramenta que trava não derruba as outras nem a workstation.
 
-A versão portátil se extrai em uma pasta temporária, apagada quando ela fecha. Por isso ela guarda uma cópia de si em `runtime`, na primeira ferramenta baixada, e é essa cópia que abre as ferramentas.
+A versão portátil se extrai a cada abertura em uma pasta temporária só dela, apagada quando ela fecha. Ela é um zip, 48 MB maior do que em 7z, porque assim abre em cerca de 5 segundos em vez de 15 a 25. Por isso ela guarda uma cópia de si em `runtime`, na primeira ferramenta baixada, e é essa cópia que abre as ferramentas.
 
 O custo é uma dependência: um pacote feito para o Electron 45 só abre em uma workstation com o Electron 45. Esse número é o `RUNTIME`, em `platform/shared/package.ts`. O catálogo guarda pacotes de todos os motores, e cada workstation só oferece os que consegue abrir.
 

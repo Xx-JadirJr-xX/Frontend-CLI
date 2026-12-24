@@ -13,6 +13,7 @@ import { GlobalShortcut } from './global-shortcut';
 import { choosePlaces, type Places } from './places';
 import { Presence } from './running';
 import { secureInterface } from './secure-interface';
+import { showSoon } from './show-soon';
 import { showTray } from './tray';
 import { followTheme, windowColors } from './window-colors';
 
@@ -134,7 +135,7 @@ function createWindow({ id, name, folder, icon, webview = false, background = fa
   });
   window.webContents.on('will-navigate', (event) => event.preventDefault());
   window.on('focus', () => window?.flashFrame(false));
-  window.once('ready-to-show', () => window?.show());
+  showSoon(window);
   window.on('close', (event) => {
     if (quitting) return;
     if (background && settings.get().keepInTray) {

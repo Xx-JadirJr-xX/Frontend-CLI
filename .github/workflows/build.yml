@@ -87,6 +87,8 @@ jobs:
         run: node workstation/e2e/package.mjs
         env:
           WORKSTATION_EXE: ${{ github.workspace }}\release\win-unpacked\Dev Workstation.exe
+      - name: Testar a versão portátil
+        run: node testing/portable.mjs
       # Anyone can propose a change to a public repository. Their builds are tested but not offered
       # for download, and the ones from this repository's own pull requests say what they are.
       # Two artifacts, so each download brings only one program.
