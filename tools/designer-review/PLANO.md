@@ -72,6 +72,12 @@ Também servem de referência: uma pasta com HTML, imagens PNG, JPEG ou WebP e o
 - **Clicar e digitar pela acessibilidade**, sem o mouse. Em programas antigos, por uma mensagem que não espera a resposta: um botão que abre uma janela prenderia a leitura até ela fechar.
 - **Teclas e mouse só depois de conferir que a janela da frente é a do programa.**
 
+### A revisão conduzida pela IA
+
+- **O veredito é calculado, e não escrito pela IA** (`src/shared/coverage.ts`). Ela pode opinar, marcar o que não existe e explicar o que não conseguiu abrir. Dizer que uma tela está igual, só uma comparação sem diferenças diz.
+- **Nada fica de fora em silêncio:** terminar é recusado enquanto houver tela sem comparação e sem motivo, e o que foi medido antes da revisão não conta.
+- **É o mesmo caminho do agente de fora.** A conversa usa o CLI do usuário com um servidor só, a ligação da workstation, sem arquivos, comandos nem os servidores do usuário. Um bilhete a deixa usar a revisão que o usuário escolheu, sem perguntar de novo.
+
 ### IA
 
 - **Opcional.** As medidas não dependem dela, e ela nunca apaga um achado: só dá gravidade, separa conteúdo de defeito e explica.
@@ -98,6 +104,7 @@ Também servem de referência: uma pasta com HTML, imagens PNG, JPEG ou WebP e o
 | Um site de exemplo com defeitos plantados (cor, espaço, texto, elemento faltando) tem todos apontados, com as medidas certas, e nenhum alarme na versão correta | `e2e/review.mjs` e `tests/compare.test.ts` |
 | Uma sequência com clique, digitação e troca de tela é gravada e repetida | `e2e/steps.mjs` |
 | Um programa do Windows igual ao protótipo não tem alarme, e os defeitos plantados em outro são apontados com as medidas | `e2e/windows.mjs`, `e2e/windows-steps.mjs` e `tests/window.test.ts` |
+| Um agente faz a revisão inteira, e o que ele não pode fazer é recusado | `e2e/agent.mjs`, `e2e/audit.mjs` e `tests/coverage.test.ts` |
 | O ZIP malicioso é recusado, e a página de teste não alcança nada fora dela | `tests/reference.test.ts` e `e2e/references.mjs` |
 
 ## Depois

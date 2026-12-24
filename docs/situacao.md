@@ -33,7 +33,8 @@ As decisões, uma a uma, estão nos comentários de cada PR.
 
 ## O que ainda não foi testado
 
-- **Claude real:** o CLI da máquina de desenvolvimento está sem login. Tudo foi testado com um CLI simulado.
+- **Claude real:** o CLI da máquina de desenvolvimento está sem login. Tudo foi testado com um CLI simulado. A ligação dos agentes foi testada com o Codex real.
+- **Programas do Windows na Designer Review:** só os de exemplo, em WPF e WinForms, e alguns do próprio Windows. Falta um programa grande, um que rode como administrador e a tela em outra escala.
 - **Ferramentas novas com material de verdade:** Imagem e Vídeo só com arquivos gerados pelos testes, os ícones fora do Xcode e do Android Studio, e a Designer Review sem um ZIP exportado pelo Claude Design.
 - **Instalador:** é gerado a cada build, mas ninguém o executou, nem para atualizar a 0.1.0. O programa empacotado, sem instalar, é testado no GitHub.
 - **Git com servidor que pede login:** pull e push só foram testados com um servidor local.

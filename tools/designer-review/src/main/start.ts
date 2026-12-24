@@ -1,16 +1,20 @@
 import { randomUUID } from 'node:crypto';
+import { existsSync } from 'node:fs';
 import { copyFile, mkdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import { basename, join } from 'node:path';
 import { dialog, shell, type MessageBoxOptions, type OpenDialogOptions } from 'electron';
 import { ask } from '@platform/main/ask';
 import type { AppHost, RunningApp } from '@platform/main/app/run';
+import { AGENT_LAUNCHER } from '@platform/shared/agent';
 import type { Attachment } from '@platform/shared/session';
 import { DESIGNER_REVIEW_CHANNELS, type AiChoice, type DesignerReviewApi, type DesignerReviewEvent, type TargetChoice } from '@tool/shared/ipc';
 import { decisionKey, type Board, type Project, type Reference, type Run, type Screen, type ScreenResult, type Step, type Target as Application } from '@tool/shared/model';
+import { coverageOf, type BoardVerdict, type Latest } from '@tool/shared/coverage';
 import { withRisk } from '@tool/shared/risk';
 import { newId, screenFor, sideOf, windowHeight } from '@tool/shared/screens';
 import { addStep, describeStep, inSentence } from '@tool/shared/steps';
 import { fileOf, startOf } from '@tool/shared/target';
+import { promptFor, ReviewChat } from './agent/chat';
 import { AgentService } from './agent/service';
 import { judge } from './ai/judge';
 import { navigate } from './ai/navigate';
@@ -35,7 +39,7 @@ interface Work {
   goOn: (() => void) | null;
 }
 
-export function startDesignerReview({ register, serveAgent, broadcast, showWindow, data, window, providers }: AppHost): RunningApp {
+export function startDesignerReview({ register, serveAgent, broadcast, showWindow, root, data, window, providers }: AppHost): RunningApp {
   const store = new Store(join(data, 'reviews'));
   const chosen = new Map<string, string>();
   /** Programs the user picked. The page only gets a name for each. */
@@ -258,6 +262,40 @@ export function startDesignerReview({ register, serveAgent, broadcast, showWindo
     }, outer);
   }
 
+  /** What a report is about: one run, or the last time that each screen was compared. */
+  async function toReport(project: Project, runId: string | null): Promise<{ run: Run; folders: Map<string, string>; coverage?: BoardVerdict[] }> {
+    const folders = new Map<string, string>();
+    if (runId !== null) {
+      const run = await store.readRun(project.id, runId);
+      for (const { screenId } of run.screens) folders.set(screenId, store.runFolder(project.id, runId));
+      return { run, folders };
+    }
+    const latest: Record<string, Latest> = {};
+    for (const { id } of await store.runs(project.id)) {
+      const run = await store.readRun(project.id, id).catch(() => null);
+      for (const result of run?.screens ?? []) {
+        if (latest[result.screenId]) continue;
+        latest[result.screenId] = { at: run!.at, result };
+        folders.set(result.screenId, store.runFolder(project.id, id));
+      }
+    }
+    // What is from before the review only counts for the coverage, which says so.
+    const since = project.audit?.startedAt ?? 0;
+    const screens = project.screens.flatMap(({ id }) => (latest[id] && latest[id].at >= since ? [latest[id].result] : []));
+    return { run: { id: 'all', at: project.audit?.endedAt ?? Date.now(), screens }, folders, coverage: coverageOf(project, latest) };
+  }
+
+  let service: AgentService;
+  let chat: { talk: ReviewChat; ticket: string } | null = null;
+  const closeChat = async () => {
+    const closing = chat;
+    chat = null;
+    if (!closing) return;
+    service.dismiss(closing.ticket);
+    tell({ type: 'review-chat', chat: null });
+    await closing.talk.close();
+  };
+
   const api: DesignerReviewApi = {
     listProjects: async () => (await store.list()).map(({ id, name, screens, updatedAt }) => ({ id, name, screens: screens.length, updatedAt })),
     async openProject(id) {
@@ -412,6 +450,7 @@ export function startDesignerReview({ register, serveAgent, broadcast, showWindo
     async deleteProject(id) {
       await store.read(id);
       if (work || recording) throw new Error('Espere terminar o que está em andamento.');
+      if (chat?.talk.projectId === id) await closeChat();
       await Promise.all([forgetSite(id, 'target'), forgetSite(id, 'reference')]);
       await shell.trashItem(store.folderOf(id));
     },
@@ -553,19 +592,49 @@ export function startDesignerReview({ register, serveAgent, broadcast, showWindo
       });
     },
 
+    async startAgent(id, rawAi, rawNote) {
+      const [choice, note] = [valid.ai.parse(rawAi), valid.note.parse(rawNote)];
+      const project = await store.read(id);
+      if (!project.reference.boards.length) throw new Error('O protótipo não tem telas.');
+      const launcher = join(root, ...AGENT_LAUNCHER);
+      if (!existsSync(launcher)) throw new Error('A ligação dos agentes ainda não existe neste computador. Abra a Dev Workstation 0.4.0 ou mais nova, e abra a Designer Review por ela.');
+      await closeChat();
+      const talk = new ReviewChat(id, choice, join(data, 'ai', newId()), (state) => chat?.talk === talk && tell({ type: 'review-chat', chat: state }));
+      const mine = (chat = { talk, ticket: service.invite(id) });
+      tell({ type: 'review-chat', chat: talk.state });
+      try {
+        await talk.start(providers[choice.provider], launcher, mine.ticket, promptFor(id, note));
+      } catch (error) {
+        if (chat === mine) await closeChat();
+        throw error;
+      }
+    },
+    agentChat: async () => chat?.talk.state ?? null,
+    async tellAgent(text) {
+      if (!chat) throw new Error('A conversa terminou.');
+      await chat.talk.send(valid.goal.parse(text));
+    },
+    async stopAgent() {
+      work?.controller.abort();
+      // Before it begins there is nothing to go on with later.
+      if (chat && !chat.talk.hasBegun) await closeChat();
+      else await chat?.talk.stop();
+    },
+    closeAgent: closeChat,
+
     goOn: async () => work?.goOn?.(),
     stop: async () => work?.controller.abort(),
 
     async saveReport(id, runId, format) {
-      const [project, run] = [await store.read(id), await store.readRun(id, runId)];
+      const project = await store.read(id);
+      const { run, folders, coverage } = await toReport(project, runId);
       const extension = format === 'markdown' ? 'md' : 'html';
       const name = `Revisão ${project.name} ${new Date(run.at).toISOString().slice(0, 10)}`.replace(/[\\/:*?"<>|\u0000-\u001f]/g, '-');
       const parent = window();
       const options = { title: 'Salvar o relatório', defaultPath: `${name}.${extension}`, filters: [{ name: format === 'markdown' ? 'Markdown' : 'Página', extensions: [extension] }] };
       const { filePath } = await (parent ? dialog.showSaveDialog(parent, options) : dialog.showSaveDialog(options));
       if (!filePath) return null;
-      const folder = store.runFolder(id, runId);
-      await writeFile(filePath, format === 'markdown' ? toMarkdown(project, run) : await toHtml(project, run, (file) => pictureOf(join(folder, valid.pictureName.parse(file)))));
+      await writeFile(filePath, format === 'markdown' ? toMarkdown(project, run, coverage) : await toHtml(project, run, (screenId, file) => pictureOf(join(folders.get(screenId)!, valid.pictureName.parse(file))), coverage));
       return filePath;
     },
   };
@@ -600,36 +669,38 @@ export function startDesignerReview({ register, serveAgent, broadcast, showWindo
     among.set(id, value);
     return id;
   };
-  serveAgent(
-    new AgentService({
-      api,
-      compare,
-      busy,
-      waitForUser,
-      confirm(...asked) {
-        // The user may be looking at the terminal where the agent is.
-        showWindow();
-        return confirm(...asked);
-      },
-      windows: openWindows,
-      chooseWindow: ({ program, title, window: handle, process }) => choose(programs, { program, title, ...(handle !== undefined && process !== undefined && { live: { window: handle, process } }) }),
-      choosePrototype: (path) => choose(chosen, path),
-      openSide,
-      keepSteps,
-      async addScreen(id, boardId, title) {
-        const project = await store.read(id);
-        const board = project.reference.boards.find((candidate) => candidate.id === boardId);
-        if (!board) throw new Error('Essa tela não existe no protótipo. Veja os ids em `review`.');
-        const screen = { ...screenFor(board, startOf(project.target)), title };
-        await store.change(id, (now) => ({ ...now, screens: [...now.screens, screen] }));
-        return screen;
-      },
-      changed: (id) => tell({ type: 'review-changed', id }),
-    }),
-  );
+  service = new AgentService({
+    api,
+    compare,
+    busy,
+    waitForUser,
+    confirm(...asked) {
+      // The user may be looking at the terminal where the agent is.
+      showWindow();
+      return confirm(...asked);
+    },
+    windows: openWindows,
+    chooseWindow: ({ program, title, window: handle, process }) => choose(programs, { program, title, ...(handle !== undefined && process !== undefined && { live: { window: handle, process } }) }),
+    choosePrototype: (path) => choose(chosen, path),
+    openSide,
+    keepSteps,
+    async addScreen(id, boardId, title) {
+      const project = await store.read(id);
+      const board = project.reference.boards.find((candidate) => candidate.id === boardId);
+      if (!board) throw new Error('Essa tela não existe no protótipo. Veja os ids em `review`.');
+      const screen = { ...screenFor(board, startOf(project.target)), title };
+      await store.change(id, (now) => ({ ...now, screens: [...now.screens, screen] }));
+      return screen;
+    },
+    change: (id, change) => store.change(id, change),
+    saveRun: (id, run) => store.saveRun(id, run),
+    changed: (id) => tell({ type: 'review-changed', id }),
+  });
+  serveAgent(service);
 
   return {
     dispose: async () => {
+      await closeChat().catch(() => {});
       work?.controller.abort();
       await endRecording(true).catch(() => {});
     },

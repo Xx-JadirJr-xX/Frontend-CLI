@@ -39,6 +39,17 @@ export interface AiChoice {
   effort: string | null;
 }
 
+/** One line of the conversation with the agent that leads a review. */
+export type ChatLine = { id: string; text: string } & ({ kind: 'user' | 'assistant' | 'error' } | { kind: 'action'; state: 'running' | 'ok' | 'failed' });
+
+export interface AgentChat {
+  projectId: string;
+  running: boolean;
+  /** It cannot go on. */
+  closed: boolean;
+  lines: ChatLine[];
+}
+
 export type ReportFormat = 'html' | 'markdown';
 
 /** What the interface can ask the main process to do, besides what the platform offers. */
@@ -87,8 +98,15 @@ export interface DesignerReviewApi {
   /** What the user had to do in the window of the application is done. */
   goOn(): Promise<void>;
   stop(): Promise<void>;
-  /** null when the user gives up on choosing where. */
-  saveReport(id: string, runId: string, format: ReportFormat): Promise<string | null>;
+  /** An agent reviews the whole prototype by itself. `note` is what the user wants it to know. */
+  startAgent(id: string, ai: AiChoice, note: string): Promise<void>;
+  /** The conversation that is going on, for a page that has just opened. */
+  agentChat(): Promise<AgentChat | null>;
+  tellAgent(text: string): Promise<void>;
+  stopAgent(): Promise<void>;
+  closeAgent(): Promise<void>;
+  /** Of one run or, without one, of the whole prototype. null when the user gives up on choosing where. */
+  saveReport(id: string, runId: string | null, format: ReportFormat): Promise<string | null>;
 }
 
 export const DESIGNER_REVIEW_CHANNELS = {
@@ -116,6 +134,11 @@ export const DESIGNER_REVIEW_CHANNELS = {
   judge: 'designer-review:judge',
   goOn: 'designer-review:go-on',
   stop: 'designer-review:stop',
+  startAgent: 'designer-review:start-agent',
+  agentChat: 'designer-review:agent-chat',
+  tellAgent: 'designer-review:tell-agent',
+  stopAgent: 'designer-review:stop-agent',
+  closeAgent: 'designer-review:close-agent',
   saveReport: 'designer-review:save-report',
 } as const satisfies Record<keyof DesignerReviewApi, string>;
 
@@ -125,6 +148,7 @@ export type DesignerReviewEvent =
   | { type: 'review-recorded'; steps: Step[] }
   /** By an agent of outside, so the page has to read it again. */
   | { type: 'review-changed'; id: string }
+  | { type: 'review-chat'; chat: AgentChat | null }
   /** The user closed the window of the application. What was recorded is already kept, in the project given. */
   | { type: 'review-recording-closed'; project: Project | null };
 

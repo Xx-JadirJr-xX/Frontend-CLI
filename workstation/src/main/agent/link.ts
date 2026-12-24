@@ -38,12 +38,12 @@ class Line {
     });
   }
 
-  static open({ pipe, key }: DoorAddress, agent: string): Promise<Line> {
+  static open({ pipe, key }: DoorAddress, agent: string, ticket: string | undefined): Promise<Line> {
     return new Promise((resolve, reject) => {
       const socket = connect(pipe);
       socket.once('error', reject);
       socket.once('connect', () => {
-        socket.write(`${JSON.stringify({ key, agent })}\n`);
+        socket.write(`${JSON.stringify({ key, agent, ticket })}\n`);
         resolve(new Line(socket));
       });
     });
@@ -76,6 +76,8 @@ export interface Workstation {
   openTool(id: ToolId): void;
   /** Where a tool that is open can be reached. */
   doorOf(id: ToolId): DoorAddress | null;
+  /** Given by the tool that started the agent, which knows it by this. */
+  ticket?: string;
   /** How long to wait before telling the agent to come back later. */
   patience?: number;
 }
@@ -168,7 +170,7 @@ export class Link implements McpHandler {
     const { doorOf, openTool } = this.workstation;
     const enter = async () => {
       const door = doorOf(id);
-      const line = door && (await Line.open(door, this.agent).catch(() => null));
+      const line = door && (await Line.open(door, this.agent, this.workstation.ticket).catch(() => null));
       if (line) this.lines.set(id, line);
       return line;
     };

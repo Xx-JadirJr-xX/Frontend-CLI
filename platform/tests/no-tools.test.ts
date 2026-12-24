@@ -42,6 +42,15 @@ describe('uma conversa sem ferramentas', () => {
     expect(calls.claude[0]).toMatchObject({ tools: [], mcpServers: {}, strictMcpConfig: true });
   });
 
+  it('só tem os servidores do próprio aplicativo, quando ele dá algum', async () => {
+    const servers = { banco: { command: 'cmd', args: ['/c', 'link.cmd'] } };
+    await new CodexProvider('0', () => {}).start({ ...start, tools: false, servers });
+    await new ClaudeProvider(() => {}).start({ ...start, tools: false, servers });
+    const { params } = calls.codex.find(({ method }) => method === 'thread/start')!;
+    expect(params.config).toMatchObject({ 'mcp_servers.banco.enabled': true, 'mcp_servers.banco.command': 'cmd', 'mcp_servers.banco.args': ['/c', 'link.cmd'], 'mcp_servers.node_repl.enabled': false, 'features.shell_tool': false });
+    expect(calls.claude[0]).toMatchObject({ tools: [], mcpServers: servers, strictMcpConfig: true, allowedTools: ['mcp__banco'] });
+  });
+
   it('sem pedir isso, nada muda', async () => {
     await new CodexProvider('0', () => {}).start(start);
     await new ClaudeProvider(() => {}).start(start);

@@ -6,7 +6,7 @@ Compara a aplicação de verdade com o protótipo e aponta o que ficou diferente
 
 1. Crie uma revisão com o **protótipo** e a **aplicação**: o endereço de um site, que pode ser o servidor local do seu projeto, ou a janela de um programa do Windows.
 2. Cada tela do protótipo vira uma tela da revisão. Se for preciso navegar até ela na aplicação, abra **Passos** e grave o caminho.
-3. Compare. Aceite, ignore ou comente cada achado, e salve o relatório.
+3. Compare, ou abra **Cobertura** e clique em **Revisar tudo** para a IA fazer isso sozinha, tela por tela. Aceite, ignore ou comente cada achado, e salve o relatório.
 4. Depois de corrigir, compare de novo: a ferramenta mostra o que foi resolvido, o que continua e o que é novo.
 
 ## Recursos
@@ -14,7 +14,9 @@ Compara a aplicação de verdade com o protótipo e aponta o que ficou diferente
 - **Protótipos do Claude Design**: o canvas (`canvas.json` e arquivos `.dc.html`), páginas em HTML e imagens PNG, JPEG ou WebP, em ZIP, pasta ou arquivo. Um site publicado também serve. A forma é reconhecida pelo conteúdo, e o que não foi entendido aparece na tela
 - **Protótipo no navegador**: um site publicado, também um que peça login. Em **Protótipo e aplicação**, **Entrar na conta do protótipo** abre a janela dele para você entrar. Telas sem endereço próprio são alcançadas com passos gravados no protótipo
 - **Programas do Windows**: a janela recebe o tamanho do protótipo, é medida e volta ao que era. Ela pode ficar atrás das outras, e o seu mouse quase nunca é usado
-- **Agentes**: o Claude Code e o Codex fazem a revisão sozinhos, no terminal ou no IA Desktop: criam a revisão, acham o caminho até cada tela, comparam e leem as diferenças. Conecte-os em **Ambiente**, na Dev Workstation, e peça, por exemplo: "compare o protótipo C:\prototipo.zip com a janela do Loja"
+- **Cobertura**: cada tela do protótipo com um veredito: conforme, com diferenças, não implementada ou não verificada, com o motivo. Quem decide são as medidas, e não a IA: uma tela só fica conforme quando foi comparada e só sobrou o que você ignorou. O relatório completo junta todas as telas
+- **Revisar com a IA**: o Claude Code ou o Codex navega pela aplicação, compara todas as telas, separa defeito de conteúdo de exemplo e escreve o resumo. Ela só termina depois de comparar cada tela ou dizer por que não conseguiu. Você acompanha a conversa e pode intervir
+- **Agentes**: o mesmo no terminal ou no IA Desktop. O Claude Code e o Codex criam a revisão, acham o caminho até cada tela, comparam e leem as diferenças. Conecte-os em **Ambiente**, na Dev Workstation, e peça, por exemplo: "compare o protótipo C:\prototipo.zip com a janela do Loja"
 - **Elementos medidos**: texto, cor, fonte, tamanho, espaço entre vizinhos, borda, cantos, sombra, estado e o que falta ou sobra. A comparação é pelo que se vê, então o HTML dos dois lados pode ser diferente
 - **Imagem**: lado a lado, sobreposta ou só a diferença. O que a imagem mostra e as medidas não explicam vira um achado
 - **Passos**: gravados enquanto você navega, na aplicação ou no protótipo, ou procurados por uma IA a partir de uma descrição. Podem ser editados e se repetem sozinhos
@@ -42,7 +44,7 @@ Compara a aplicação de verdade com o protótipo e aponta o que ficou diferente
 - Um agente só usa uma revisão depois que você permite, em uma janela do sistema, e a permissão vale até a conversa dele terminar. Ele não digita senhas, e o que envia, compra ou apaga pede outra permissão. **Parar** o interrompe.
 - As imagens e os textos do que um agente revisa vão para a IA que você usa nele. Veja se a sua empresa permite.
 - Em um programa do Windows, a ferramenta só lê e usa a janela que você escolheu e as que ela abrir. Ao gravar, o que você digita é lido do campo, e nunca do teclado.
-- As imagens das telas só vão para uma IA quando você pede. Ela não tem ferramentas, então nada escrito em uma página a faz ler seus arquivos.
+- As imagens das telas só vão para uma IA quando você pede. A que opina e procura passos não tem ferramentas, e a que faz a revisão só tem as ações desta. Nada escrito em uma página faz uma IA ler seus arquivos.
 - Antes de a IA enviar um formulário, comprar, apagar ou sair da conta, você é consultado. O mesmo vale ao repetir passos que comprem, apaguem ou saiam. O reconhecimento é por palavras em português e inglês: marque **Perguntar** nos passos que ele não pegar.
 
 ## Limites conhecidos
@@ -64,7 +66,8 @@ Compara a aplicação de verdade com o protótipo e aponta o que ficou diferente
   - Passar o mouse, pôr o foco e apertar teclas trazem a janela para a frente. As ligações entre telas não são testadas.
   - Foram testados WPF, WinForms, Win32 e Electron, com o Windows em 100% de escala.
 - O que muda sozinho, como relógios e anúncios, aparece como diferença. Use **Ignorar uma área**.
-- Ficam guardadas as últimas 20 execuções de cada revisão.
+- Ficam guardadas as últimas 20 execuções de cada revisão, e a última de cada tela.
+- Uma revisão com a IA leva de meio minuto a um minuto por tela, e gasta do seu plano. Se ela parar no meio, as telas que faltam aparecem como não verificadas. Escreva para ela continuar.
 - As opiniões de IA e a navegação foram testadas com o Codex real. O Claude, só com um CLI simulado.
 
 O pacote tem cerca de 0,7 MB. O leitor de janelas, `window-reader.exe`, é feito do código em `reader`, com o compilador que vem no Windows.

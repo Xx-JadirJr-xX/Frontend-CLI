@@ -352,9 +352,12 @@ fieldset > .source-options:has(> label:nth-child(2):last-child) {
   font-size: 12px;
 }
 
+.side-panels {
+  border-top: 1px solid var(--line);
+}
+
 .side-reference {
   padding: 11px 14px;
-  border-top: 1px solid var(--line);
   border-radius: 0;
 }
 
@@ -972,4 +975,128 @@ fieldset > .source-options:has(> label:nth-child(2):last-child) {
   .screen-head > .muted {
     display: none;
   }
+}
+
+/* ---- Coverage */
+
+.coverage {
+  display: grid;
+  gap: 24px;
+  align-content: start;
+  min-width: 0;
+  padding: 24px;
+  overflow: auto;
+}
+
+.coverage > * {
+  width: 100%;
+  max-width: 860px;
+}
+
+.coverage h1 {
+  font-size: 20px;
+}
+
+.coverage h2 {
+  font-size: 16px;
+}
+
+.coverage-start,
+.coverage-chat {
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.coverage-start label {
+  display: grid;
+  gap: 6px;
+}
+
+.coverage-chat header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.coverage-chat header h2 {
+  flex: 1;
+}
+
+.chat-lines {
+  display: grid;
+  gap: 10px;
+  align-content: start;
+  max-height: 44vh;
+  overflow: auto;
+}
+
+.chat-action {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+}
+
+.chat-user {
+  justify-self: end;
+  max-width: 80%;
+  padding: 8px 12px;
+  border-radius: var(--radius);
+  background: var(--accent-soft);
+  white-space: pre-wrap;
+}
+
+.chat-send {
+  display: flex;
+  gap: 8px;
+}
+
+.chat-send input {
+  flex: 1;
+}
+
+.coverage-list {
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  list-style: none;
+}
+
+.coverage-list li {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 12px 16px;
+}
+
+.coverage-list li + li {
+  border-top: 1px solid var(--line);
+}
+
+.coverage-list p {
+  overflow-wrap: anywhere;
+}
+
+.verdict {
+  flex: none;
+  font-weight: 600;
+}
+
+[data-verdict='same'] .verdict {
+  color: var(--ok);
+}
+
+[data-verdict='missing'] .verdict {
+  color: var(--danger);
+}
+
+:is([data-verdict='different'], [data-verdict='unverified']) .verdict {
+  color: var(--warn);
 }

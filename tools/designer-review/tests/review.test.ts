@@ -161,17 +161,18 @@ describe('guardar', () => {
     expect([await inUse(), (await store.read('p1')).name, (await readdir(store.folderOf('p1'))).sort()]).toEqual(['novo', 'Nova', ['project.json', 'reference']]);
   });
 
-  it('só as últimas execuções ficam', async () => {
+  it('só as últimas execuções ficam, e a última de cada tela', async () => {
     const store = new Store(await mkdtemp(join(tmpdir(), 'designer-review-')));
-    await store.create(project());
+    const tela = screenFor({ id: 'a', title: 'A', page: null, kind: 'page', scrolls: false, scale: 1, width: 10, height: 10 }, 'http://localhost/');
+    await store.create(project({ screens: [tela] }));
     for (let at = 1; at <= 23; at += 1) {
-      const run = { id: `${1000 + at}-a`, at: 1000 + at, screens: [] };
+      const run = { id: `${1000 + at}-a`, at: 1000 + at, screens: at === 2 ? [screenResult({ screenId: tela.id })] : [] };
       await mkdir(store.runFolder('p1', run.id), { recursive: true });
       await store.saveRun('p1', run);
     }
     await store.removeOldRuns('p1');
     const runs = await store.runs('p1');
-    expect([runs.length, runs[0]!.at, runs.at(-1)!.at]).toEqual([20, 1023, 1004]);
+    expect([runs.length, runs[0]!.at, runs.at(-1)!.at]).toEqual([21, 1023, 1002]);
   });
 });
 

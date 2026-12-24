@@ -46,6 +46,7 @@ const targetChoice = z.union([address, z.object({ choice: id })]);
 export const changes = z.object({ name: short.optional(), target: targetChoice.optional(), frame: z.boolean().optional(), online: z.boolean().optional(), screens: screens.optional() }).strict();
 export const newProject: z.ZodType<NewProject> = z.object({ name: short, reference: z.union([z.object({ choice: id }), z.object({ url: address })]), target: targetChoice });
 export const ai: z.ZodType<AiChoice> = z.object({ provider: z.enum(['claude', 'codex']), model: z.string().min(1).max(200).nullable(), effort: z.string().min(1).max(200).nullable() });
+export const note = z.string().trim().max(5000);
 export const goal = z.string().trim().min(3).max(2000);
 export const pictureName = z.string().regex(/^[\w-]{1,80}\.png$/);
 
@@ -57,6 +58,7 @@ export const project: z.ZodType<Project> = z.object({
   target: z.discriminatedUnion('kind', [z.object({ kind: z.literal('site'), url: z.string() }), z.object({ kind: z.literal('window'), program: z.string().min(1).max(1000), title: z.string().max(500), frame: z.boolean() })]),
   screens,
   decisions: z.record(z.string(), decision),
+  audit: z.object({ startedAt: z.number(), endedAt: z.number().nullable(), by: z.string().max(200), summary: z.string().max(10_000), notes: z.record(z.string(), z.object({ status: z.enum(['missing', 'unverified']), why: z.string().max(2000), at: z.number() })) }).optional(),
   createdAt: z.number(),
   updatedAt: z.number(),
 });
