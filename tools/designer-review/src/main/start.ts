@@ -468,18 +468,20 @@ export function startDesignerReview({ register, serveAgent, broadcast, showWindo
             onRecorded,
             visible,
           }));
-        try {
-          await target.open(screen.url);
-          await program?.watch();
-        } catch (error) {
-          target.close();
-          throw error;
-        }
         const end = async () => {
           await program?.unwatch().catch(() => {});
           target.close();
         };
-        recording = { projectId: project.id, screenId: screen.id, side, end, steps: [] };
+        try {
+          await target.open(screen.url);
+          // Before it begins, or the first thing done would have nowhere to go.
+          recording = { projectId: project.id, screenId: screen.id, side, end, steps: [] };
+          await program?.watch();
+        } catch (error) {
+          recording = null;
+          target.close();
+          throw error;
+        }
         window()?.once('closed', () => void endRecording(true).catch(() => {}));
       });
     },

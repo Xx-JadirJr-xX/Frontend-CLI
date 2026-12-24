@@ -1,13 +1,10 @@
-// What the user does in a program becomes steps. It needs the real mouse and keyboard, so it only runs where nobody is using them: on GitHub, or with MOUSE=1.
+// What the user does in a program becomes steps, also when the computer is slow to notice it. The second part needs the real mouse and keyboard, so it only runs where nobody is using them: on GitHub, or with MOUSE=1.
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawn } from 'node:child_process';
+import { once } from 'node:events';
 import { copyOf, open } from './helpers.mjs';
 import { endLoja, makeLoja, openLoja } from './loja.mjs';
 
-if (!process.env.CI && !process.env.MOUSE) {
-  console.log('pulado: usa o mouse de verdade');
-  process.exit();
-}
 const exe = makeLoja('LojaGravada');
 const loja = openLoja(exe, 'wpf');
 const { page, errors, close, call, choosing, failed } = await open();
@@ -52,22 +49,48 @@ try {
   let window;
   for (let left = 60; left > 0 && !window; left -= 1) window = (await call('listWindows')).find(({ program }) => program === 'LojaGravada.exe') ?? (await new Promise((done) => setTimeout(done, 250)));
   await call('createProject', { name: 'Loja', reference: { choice }, target: { choice: window.id } });
-  await page.reload();
-  await page.getByRole('button', { name: /^Loja/ }).click();
-  await page.getByRole('tab', { name: 'Passos' }).click();
-  await page.getByRole('button', { name: 'Gravar navegando' }).click();
-  await page.getByRole('heading', { name: 'Gravando' }).waitFor();
-  use(200, 144, 'x');
-  use(600, 28);
-  await page.locator('.steps li').nth(1).waitFor();
-  await page.getByRole('button', { name: 'Concluir' }).click();
-  await page.getByRole('heading', { name: 'Gravando' }).waitFor({ state: 'detached' });
-  const steps = await page.locator('.steps li > span:first-child').allInnerTexts();
-  assert.match(steps[0], /^Digitar “.*x.*” em “/);
-  assert.equal(steps.at(-1), 'Clicar em “Novo pedido”');
-  assert.equal(steps.length, 2, steps.join('\n'));
-  assert.deepEqual(errors, []);
-  console.log('ok o que foi digitado e clicado no programa virou passos');
+
+  // Written at once when the recording begins, before anything had the time to look at the field.
+  const hurried = spawn('powershell', ['-NoProfile', '-Command', `
+    $ErrorActionPreference = 'Stop'
+    Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
+    $all = [Windows.Automation.AutomationElement]
+    $window = $all::FromHandle((Get-Process -Id ${loja.pid}).MainWindowHandle)
+    $field = $window.FindFirst('Descendants', (New-Object Windows.Automation.PropertyCondition($all::AutomationIdProperty, 'Busca')))
+    $value = $field.GetCurrentPattern([Windows.Automation.ValuePattern]::Pattern)
+    'pronto'
+    [void][Console]::ReadLine()
+    $field.SetFocus()
+    $value.SetValue('Ana')`], { stdio: ['pipe', 'pipe', 'inherit'] });
+  await once(hurried.stdout, 'data');
+  const project = (await call('listProjects'))[0];
+  const { screens } = await call('openProject', project.id).then(({ project: opened }) => opened);
+  await call('startRecording', project.id, screens[0].id);
+  hurried.stdin.end('\n');
+  await once(hurried, 'exit');
+  const kept = await call('stopRecording', true);
+  assert.deepEqual(kept?.screens[0].steps.map(({ do: what, text }) => [what, text]), [['type', 'Ana']]);
+  await call('updateProject', project.id, { screens: [{ ...kept.screens[0], steps: [] }] });
+  console.log('ok o que é digitado logo no começo não se perde');
+
+  if (process.env.CI || process.env.MOUSE) {
+    await page.reload();
+    await page.getByRole('button', { name: /^Loja/ }).click();
+    await page.getByRole('tab', { name: 'Passos' }).click();
+    await page.getByRole('button', { name: 'Gravar navegando' }).click();
+    await page.getByRole('heading', { name: 'Gravando' }).waitFor();
+    use(200, 144, 'x');
+    use(600, 28);
+    await page.locator('.steps li').nth(1).waitFor();
+    await page.getByRole('button', { name: 'Concluir' }).click();
+    await page.getByRole('heading', { name: 'Gravando' }).waitFor({ state: 'detached' });
+    const steps = await page.locator('.steps li > span:first-child').allInnerTexts();
+    assert.match(steps[0], /^Digitar “.*x.*” em “/);
+    assert.equal(steps.at(-1), 'Clicar em “Novo pedido”');
+    assert.equal(steps.length, 2, steps.join('\n'));
+    assert.deepEqual(errors, []);
+    console.log('ok o que foi digitado e clicado no programa virou passos');
+  } else console.log('pulado: o que usa o mouse de verdade');
 } catch (error) {
   await failed(error, 'windows-record');
 } finally {
