@@ -4,7 +4,7 @@ Atualizado em 23/12/2026.
 
 ## Resumo
 
-- Versão pública: [0.3.0](https://github.com/Xx-JadirJr-xX/Frontend-CLI/releases/tag/v0.3.0). A workstation baixa as ferramentas, e as sete estão no catálogo
+- Versão pública: [a mais recente](https://github.com/Xx-JadirJr-xX/Frontend-CLI/releases/latest). A workstation baixa as ferramentas, e as sete estão no catálogo
 - As seis ferramentas novas estão na primeira versão, ainda sem uso no dia a dia. A situação de cada uma está em [Ferramentas](ferramentas.md)
 
 ## Entregas e revisões
