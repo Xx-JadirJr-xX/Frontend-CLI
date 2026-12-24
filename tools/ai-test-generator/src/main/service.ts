@@ -1,4 +1,5 @@
 import type { AgentProvider } from '@platform/main/providers/types';
+import { pathKey } from '@platform/main/path-key';
 import type { ProviderId } from '@platform/shared/provider';
 import { codeOf, numbersIn, withoutRepeated } from '@tool/shared/scenario';
 import { takesFiles, type AiChoice, type GenerateOptions, type JobReport, type Project, type ProposedFile, type Suite, type Target, type ToolEvent } from '@tool/shared/suite';
@@ -238,9 +239,9 @@ const leftOut = ({ partial, unread }: Context) => [
   unread.length > 0 && `Não foi possível ler: ${unread.join(', ')}.`,
 ];
 
-/** Windows does not tell `A.test.ts` from `a.test.ts`, and the project may go to one. The last one is what the AI meant. */
+/** The same file twice, by the rules of this system. The last one is what the AI meant. */
 function uniquePaths<T extends { path: string }>(files: T[]): T[] {
-  return [...new Map(files.map((file) => [file.path.trim().replaceAll('\\', '/').toLowerCase(), file])).values()];
+  return [...new Map(files.map((file) => [pathKey(file.path.trim().replaceAll('\\', '/')), file])).values()];
 }
 
 /** What would change on the disk, or why it cannot be written. */

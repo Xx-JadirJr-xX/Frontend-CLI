@@ -60,6 +60,8 @@ O último cria o pacote em `release/tools`, o mesmo arquivo que o usuário vai b
 
 Os pacotes do Windows e do Ubuntu são criados, testados e incluídos no catálogo de cada um. As workstations passam a oferecê-lo sem precisar de atualização.
 
+A workstation é publicada à mão: suba a versão dela, integre na `main` e, na página de versões, anexe os arquivos `Dev-Workstation` que o build da `main` deixou em **Artifacts**, o do Windows e o do Ubuntu. Ela vem depois das ferramentas, para já as encontrar no catálogo.
+
 ## Pronta de verdade
 
 - Testes unitários em `tests` e pelo menos um roteiro em `e2e`

@@ -9,14 +9,18 @@ import { chosenApps, manifestOf, root } from './apps.mjs';
 const CATALOG = 'catalogo';
 /** The end of the names of what is of each system. Windows came first, and older workstations only know its names. */
 const SYSTEMS = ['', '-linux'];
-const gh = (...args) => execFileSync('gh', args, { cwd: root, encoding: 'utf8' });
+const gh = (...args) => execFileSync('gh', args, { cwd: root, encoding: 'utf8', stdio: 'pipe' });
 const filesOf = (tag) => {
   try {
     return JSON.parse(gh('release', 'view', tag, '--json', 'assets')).assets.map(({ name }) => name);
-  } catch {
-    return null;
+  } catch (error) {
+    // Anything else is a failure to ask. Taking it for an empty catalogue would erase the one that is there.
+    if (String(error.stderr).trim() === 'release not found') return null;
+    throw error;
   }
 };
+/** Everything that was ever published. */
+const publishedFiles = () => gh('api', '--paginate', `repos/${process.env.GH_REPO}/releases`, '--jq', '.[].assets[].name').split('\n');
 
 if (process.argv.length !== 3) throw new Error('Diga o nome de uma ferramenta.');
 const [id] = chosenApps();
@@ -31,7 +35,12 @@ const catalogs = SYSTEMS.map((system) => {
   const name = `catalog${system}.json`;
   const file = join(root, 'release', name);
   if (known?.includes(name)) gh('release', 'download', CATALOG, '--pattern', name, '--output', file, '--clobber');
-  else rmSync(file, { force: true });
+  else {
+    // Only the first tool of a system finds no catalogue. Otherwise an earlier attempt stopped between removing the old one and putting the new.
+    const others = publishedFiles().filter((asset) => asset.endsWith('.zip') && asset.endsWith('-linux.zip') === (system === '-linux') && !asset.startsWith(`${id}-${version}`));
+    if (others.length) throw new Error(`Falta ${name} na release "${CATALOG}", e já há ferramentas publicadas para este sistema. Ponha o arquivo de volta antes de publicar.`);
+    rmSync(file, { force: true });
+  }
   const catalog = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : { v: 1, packages: [] };
   const packages = ['zip', 'json'].map((type) => `${id}-${version}${system}.${type}`);
   return { file, catalog, packages, isDone: catalog.packages.some((item) => item.id === id && item.version === version) };

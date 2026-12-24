@@ -135,7 +135,8 @@ describe('prévia', () => {
     const copy = previews.find('previa', added[0]!.id)!;
     const info = await infoOf(copy);
     expect(playsAsItIs(info)).toBe(true);
-    expect(info.duration).toBeCloseTo(2, 1);
+    // The FFmpeg of Ubuntu 22.04 counts the silence that AAC puts at the start.
+    expect(Math.abs(info.duration - 2)).toBeLessThan(0.1);
     expect(progress.length).toBeGreaterThan(0);
     // One that should play and did not.
     expect(await previews.prepare(added[1]!.id, true)).toBe(`midia://previa/${added[1]!.id}`);

@@ -1,6 +1,6 @@
 import { spawn, type ChildProcess } from 'node:child_process';
 import { childEnv } from '../../cli/env';
-import { endWithApp, killTree } from '../../cli/kill';
+import { endWithApp, GROUP, killTree } from '../../cli/kill';
 import type { CliLaunch } from '../../cli/locate';
 
 export type RpcId = string | number;
@@ -34,6 +34,7 @@ export class CodexRpc {
       env: childEnv(),
       stdio: ['pipe', 'pipe', 'pipe'],
       windowsHide: true,
+      ...GROUP,
     });
     endWithApp(this.child);
     this.child.stdout!.setEncoding('utf8').on('data', (chunk: string) => this.read(chunk));

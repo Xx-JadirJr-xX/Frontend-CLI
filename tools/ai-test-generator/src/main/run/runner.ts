@@ -30,12 +30,28 @@ const quoted = (path: string) => {
   return `"${path}"`;
 };
 
+/** Whether a place of the command is inside quotes, where the ones that protect a name would be plain letters. */
+function isInQuotes(command: string, at: number): boolean {
+  let open = '';
+  for (let index = 0; index < at; index += 1) {
+    const char = command[index]!;
+    if (char === '\\' && open !== "'") index += 1;
+    else if (open ? char === open : /["'`]/.test(char)) open = open ? '' : char;
+  }
+  return open !== '';
+}
+
 /** The command that will really run. `folder` is where the reports go. */
 export function fillCommand(command: string, files: string[], folder: string): string {
   const values: Record<string, () => string> = { arquivos: () => files.map(quoted).join(' '), relatorio: () => quoted(join(folder, 'relatorio')), pasta: () => quoted(folder) };
   // Without files, an option that takes them would be left with nothing.
   const ready = files.length ? command : command.replace(/\s*--runTestsByPath\s+\{arquivos\}/, '').replace(/\s*\{arquivos\}/g, '');
-  return ready.replace(PLACES, (_, name: string) => values[name]!()).trim();
+  return ready
+    .replace(PLACES, (place, name: string, at: number) => {
+      if (!isWindows && isInQuotes(ready, at)) throw new Error(`Tire as aspas em volta de ${place}. Elas já são postas em cada caminho.`);
+      return values[name]!();
+    })
+    .trim();
 }
 
 export interface RunOptions {

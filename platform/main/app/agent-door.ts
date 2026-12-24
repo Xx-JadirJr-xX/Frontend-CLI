@@ -1,7 +1,8 @@
 import { randomBytes, randomUUID } from 'node:crypto';
+import { mkdtempSync, rmSync } from 'node:fs';
 import { createServer, type Server, type Socket } from 'node:net';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { z } from 'zod';
 import type { AgentContent } from '@platform/shared/agent';
 
@@ -35,11 +36,9 @@ const request = z.union([z.object({ id: z.number().int(), action: z.string().max
 /** No request is anywhere near this. */
 const LONGEST = 1_000_000;
 
-/** A name in the space of Windows. On Linux a file, in the folder of the session: only of the user, and gone when they leave. */
-function newPipe(): string {
-  const name = `dev-workstation-${randomUUID()}`;
-  return process.platform === 'win32' ? `\\\\.\\pipe\\${name}` : join(process.env.XDG_RUNTIME_DIR || tmpdir(), `${name}.sock`);
-}
+const isWindows = process.platform === 'win32';
+/** A name in the space of Windows. On Linux a file, in a folder that only the user can enter. */
+const newPipe = () => (isWindows ? `\\\\.\\pipe\\dev-workstation-${randomUUID()}` : join(mkdtempSync(join(process.env.XDG_RUNTIME_DIR || tmpdir(), 'dev-workstation-')), 'porta'));
 
 /** Calls back with each line that arrives, and gives up on what is not made of lines. */
 export function onLines(socket: Socket, onLine: (line: string) => void, longest = Infinity): void {
@@ -73,7 +72,9 @@ export class AgentDoor {
   }
 
   close(): void {
-    this.server.close();
+    this.server.close(() => {
+      if (!isWindows) rmSync(dirname(this.address.pipe), { recursive: true, force: true });
+    });
     for (const socket of this.inside) socket.destroy();
   }
 

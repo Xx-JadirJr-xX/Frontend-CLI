@@ -141,7 +141,12 @@ describe('conversão', () => {
 
   it('segue a rotação que o celular gravou', async () => {
     const turned = join(folder, 'deitado.mp4');
-    make(['-display_rotation', '90', '-i', source, '-c', 'copy', turned]);
+    try {
+      make(['-display_rotation', '90', '-i', source, '-c', 'copy', turned]);
+    } catch {
+      // How the FFmpeg of Ubuntu 22.04 says it.
+      make(['-i', source, '-c', 'copy', '-metadata:s:v', 'rotate=90', turned]);
+    }
     expect((await infoOf(turned)).video).toMatchObject({ width: 360, height: 640 });
     expect((await convert(turned, { resolution: 180 })).info.video).toMatchObject({ width: 180, height: 320 });
   });

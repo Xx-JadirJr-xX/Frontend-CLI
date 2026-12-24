@@ -13,10 +13,11 @@ const shell = (body: string) => {
 
 describe.runIf(process.platform === 'linux')('PATH de um programa aberto pelo menu', () => {
   // As the files of the user do: they print, and put folders in the PATH.
-  const noisy = `echo 'Bem-vindo!'; PATH="/casa/.nvm/bin:$PATH"; shift; eval "$1"; echo 'tchau'`;
+  const noisy = `echo 'Bem-vindo!'; PATH="/casa/.nvm/bin:node_modules/.bin:.:$PATH"; shift; eval "$1"; echo 'tchau'`;
 
   it('é o do terminal, sem o que ele escreve em volta', async () => {
-    expect(await pathOfShell(shell(noisy), { PATH: '/usr/bin' })).toBe('/casa/.nvm/bin:/usr/bin');
+    expect(await pathOfShell(shell(noisy), { PATH: '/usr/bin' })).toBe('/casa/.nvm/bin:node_modules/.bin:.:/usr/bin');
+    // Without what depends on where a command runs.
     const env: NodeJS.ProcessEnv = { SHELL: shell(noisy), PATH: '/usr/bin' };
     await useShellPath(env);
     expect(env.PATH).toBe('/casa/.nvm/bin:/usr/bin');
@@ -36,7 +37,7 @@ describe.runIf(process.platform === 'linux')('PATH de um programa aberto pelo me
   });
 
   it('de um terminal, já veio certo', async () => {
-    const env: NodeJS.ProcessEnv = { SHELL: shell(noisy), PATH: '/usr/bin', TERM: 'xterm' };
+    const env: NodeJS.ProcessEnv = { SHELL: shell(noisy), PATH: '.::/usr/bin', TERM: 'xterm' };
     await useShellPath(env);
     expect(env.PATH).toBe('/usr/bin');
   });

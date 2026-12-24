@@ -18,7 +18,7 @@ A estação de trabalho do desenvolvedor, para Windows e Ubuntu. Você instala u
 
 1. Abra a página de [versões](https://github.com/Xx-JadirJr-xX/Frontend-CLI/releases) e baixe o arquivo do seu sistema. Não é preciso ter conta no GitHub.
    - **Windows 10 ou 11**: o `portatil`, que roda sem instalar, ou o `instalador`
-   - **Ubuntu 22.04 ou mais novo**, em computadores de 64 bits: o `ubuntu.deb`
+   - **Ubuntu 22.04 ou mais novo**, em computadores com processador Intel ou AMD de 64 bits: o `ubuntu.deb`, a partir da 0.5.0
 2. Abra o programa.
    - No Windows ele não é assinado, então pode aparecer um aviso: **Mais informações → Executar assim mesmo**.
    - No Ubuntu, instale pelo terminal, na pasta do arquivo: `sudo apt install ./Dev-Workstation-*-ubuntu.deb`. O `apt` traz junto o FFmpeg e o Git, se faltarem. Depois, o programa aparece no menu de aplicativos.

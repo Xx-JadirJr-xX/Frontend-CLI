@@ -61,9 +61,11 @@ try {
   const images = newFolder();
   const exported = await app.evaluate(async ({ BrowserWindow }, url) => {
     const window = new BrowserWindow({ show: false, width: 1280, height: 800, webPreferences: { offscreen: true } });
-    await window.loadURL(url);
+    await window.loadURL('about:blank');
     window.webContents.debugger.attach('1.3');
+    // Before the page, because on Linux letters keep the place they got at the first size.
     await window.webContents.debugger.sendCommand('Emulation.setDeviceMetricsOverride', { width: 1280, height: 800, deviceScaleFactor: 2, mobile: false });
+    await window.loadURL(url);
     const { data } = await window.webContents.debugger.sendCommand('Page.captureScreenshot', { format: 'png' });
     window.destroy();
     return data;

@@ -40,8 +40,10 @@ export const launcherText = (bridge: Bridge, env: NodeJS.ProcessEnv = process.en
 export async function writeLauncher(root: string, bridge: Bridge): Promise<void> {
   const file = launcherOf(root);
   const text = launcherText(bridge);
-  if ((await readFile(file, 'utf8').catch(() => null)) === text) return;
-  await mkdir(dirname(file), { recursive: true });
-  await writeFile(file, text);
+  if ((await readFile(file, 'utf8').catch(() => null)) !== text) {
+    await mkdir(dirname(file), { recursive: true });
+    await writeFile(file, text);
+  }
+  // Also in one that is right, because the program may have closed before getting here.
   await chmod(file, 0o755);
 }
