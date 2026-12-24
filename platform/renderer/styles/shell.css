@@ -10,7 +10,7 @@
 .titlebar {
   display: grid;
   grid-column: 1 / -1;
-  grid-template-columns: minmax(max-content, 1fr) auto minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   align-items: center;
   gap: 16px;
   /* The rest of the bar belongs to the window buttons that the system draws. */
@@ -36,9 +36,22 @@
   display: flex;
   align-items: center;
   gap: 8px;
+  min-width: 0;
   padding-inline: 6px;
+  white-space: nowrap;
   font-size: 13px;
   font-weight: 600;
+}
+
+.titlebar-name > * {
+  flex: none;
+}
+
+.titlebar-name > span {
+  flex: 0 1 auto;
+  overflow: hidden;
+  min-width: 0;
+  text-overflow: ellipsis;
 }
 
 .rail {
@@ -251,7 +264,7 @@
 }
 
 .shell > main,
-.shell[data-sidebar] > main {
+.shell[data-sidebar] > main:last-child {
   min-height: 0;
   overflow: auto;
 }

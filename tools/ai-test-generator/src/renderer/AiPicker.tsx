@@ -23,7 +23,7 @@ export function AiPicker({ environment: { statuses, checking } }: { environment:
   });
 
   return (
-    <div className="settings ai-picker">
+    <div className="settings">
       <label>
         <span className="visually-hidden">IA</span>
         <select value={ai.provider} onChange={(event) => choose(event.target.value as ProviderId)}>

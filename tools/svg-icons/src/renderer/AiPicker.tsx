@@ -50,7 +50,7 @@ export function AiPicker({ disabled }: { disabled?: boolean }) {
     );
   }
   return (
-    <div className="settings ai-picker">
+    <div className="settings">
       <label>
         <span className="visually-hidden">IA</span>
         <select value={ai.provider} disabled={disabled} onChange={(event) => useDraft.setState({ provider: event.target.value as ProviderId })}>

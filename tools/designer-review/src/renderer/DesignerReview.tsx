@@ -38,13 +38,15 @@ export function DesignerReview() {
       : []),
   ];
   const isReviewing = project !== null && chat?.projectId === project.id && chat.running && !chat.closed;
+  // Without screens, the prototype is what there is to see.
+  const shown = project && !project.screens.length && panel === null ? 'reference' : panel;
   const places: Place[] = [
     { id: 'home', label: 'Todas as revisões', icon: House, isCurrent: !project, shortcut: 'Alt+Home', run: goHome },
     ...(project
       ? [
-          { id: 'screens', label: 'Telas', icon: Monitor, isCurrent: panel === null, run: () => openPanel(null) },
-          { id: 'coverage', label: 'Cobertura', icon: ListChecks, isCurrent: panel === 'coverage', working: isReviewing ? 'A IA está revisando' : null, run: () => openPanel('coverage') },
-          { id: 'reference', label: 'Protótipo e aplicação', icon: Link2, isCurrent: panel === 'reference', run: () => openPanel('reference') },
+          { id: 'screens', label: 'Telas', icon: Monitor, isCurrent: shown === null, run: () => openPanel(null) },
+          { id: 'coverage', label: 'Cobertura', icon: ListChecks, isCurrent: shown === 'coverage', working: isReviewing ? 'A IA está revisando' : null, run: () => openPanel('coverage') },
+          { id: 'reference', label: 'Protótipo e aplicação', icon: Link2, isCurrent: shown === 'reference', run: () => openPanel('reference') },
         ]
       : []),
   ];

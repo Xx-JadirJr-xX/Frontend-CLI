@@ -10,6 +10,8 @@
   --line: light-dark(#e6e5e1, #31312f);
   /* The edge of what can be used, which has to be seen. */
   --edge: light-dark(#d3d2cc, #454542);
+  /* The edge of a field, which is all there is to see of an empty one: 3 to 1 over any of the colours above. */
+  --field: light-dark(#8c8a83, #7a7974);
   --text: light-dark(#1f1e1c, #ecebe8);
   --muted: light-dark(#65635e, #a5a39d);
   /* Over whatever is behind, so they work on any of the colours above. */
@@ -113,7 +115,7 @@ pre {
 :where(input:not([type]), input:is([type='text'], [type='search'], [type='number'], [type='url'], [type='password'], [type='time']), textarea, select) {
   min-height: 32px;
   padding: 5px 10px;
-  border: 1px solid var(--edge);
+  border: 1px solid var(--field);
   border-radius: var(--radius-small);
   background: var(--raised);
 }
@@ -267,7 +269,7 @@ select option::checkmark {
   width: 36px;
   height: 20px;
   margin: 0;
-  border: 1px solid var(--edge);
+  border: 1px solid var(--field);
   border-radius: 10px;
   appearance: none;
   background: var(--sunken);

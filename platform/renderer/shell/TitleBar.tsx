@@ -16,7 +16,9 @@ export function TitleBar({ name, searchLabel, actions, plain, home }: { name: Re
           </button>
         )}
         {actions}
-        <span className="titlebar-name">{name}</span>
+        <span className="titlebar-name" title={typeof name === 'string' ? name : undefined}>
+          {typeof name === 'string' ? <span>{name}</span> : name}
+        </span>
       </div>
       {!plain && (
         <button className="titlebar-search" onClick={() => openPalette('commands')}>

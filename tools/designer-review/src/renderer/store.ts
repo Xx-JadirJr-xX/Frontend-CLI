@@ -1,15 +1,28 @@
 import { create } from 'zustand';
 import { attempt, tell } from '@platform/renderer/notices';
-import type { AgentChat, AiChoice, DesignerReviewEvent, ProjectSummary } from '@tool/shared/ipc';
+import type { AgentChat, AiChoice, Choice, DesignerReviewEvent, ProjectSummary } from '@tool/shared/ipc';
 import { measured, type DecisionStatus, type Finding, type Project, type Run, type RunSummary, type Screen, type ScreenResult, type Step } from '@tool/shared/model';
 
 export type Tab = 'result' | 'steps' | 'setup';
+/** What was filled in for a new review. A `Choice` is of the main process, which knows the path. */
+export interface NewReviewDraft {
+  source: 'file' | 'folder' | 'url';
+  choice: Choice | null;
+  referenceUrl: string;
+  name: string;
+  kind: 'site' | 'window';
+  target: string;
+  program: Choice | null;
+}
+const EMPTY_DRAFT: NewReviewDraft = { source: 'file', choice: null, referenceUrl: '', name: '', kind: 'site', target: '', program: null };
 /** What is shown in place of a screen. */
 export type Panel = 'coverage' | 'reference';
 
 interface State {
   projects: ProjectSummary[] | null;
   creating: boolean;
+  /** Stays while the user goes somewhere else, until the review is made or given up. */
+  draft: NewReviewDraft;
   project: Project | null;
   runs: RunSummary[];
   /** The latest result of each screen, wherever it came from. */
@@ -30,7 +43,7 @@ interface State {
   recording: { screenId: string; side: 'reference' | 'target'; steps: Step[] } | null;
 }
 
-export const useReview = create<State>()(() => ({ projects: null, creating: false, project: null, runs: [], results: {}, screenId: null, panel: null, tab: 'result', selected: null, work: null, links: true, recording: null, chat: null, drafts: {} }));
+export const useReview = create<State>()(() => ({ projects: null, creating: false, draft: EMPTY_DRAFT, project: null, runs: [], results: {}, screenId: null, panel: null, tab: 'result', selected: null, work: null, links: true, recording: null, chat: null, drafts: {} }));
 const { getState: get, setState: set } = useReview;
 
 export async function loadProjects(): Promise<void> {
@@ -55,7 +68,7 @@ export async function openProject(id: string, stay = false): Promise<void> {
 }
 
 /** A field is saved when it loses the focus, and one that disappears from the page never tells that it did. */
-const leaveField = () => document.activeElement instanceof HTMLElement && document.activeElement.blur();
+const leaveField = () => document.activeElement instanceof HTMLElement && document.activeElement.matches('input, textarea, select') && document.activeElement.blur();
 
 export function goHome(): void {
   leaveField();
@@ -79,6 +92,9 @@ export function startCreating(): void {
   leaveField();
   set({ creating: true, project: null });
 }
+
+/** `null` gives up on it. */
+export const changeDraft = (change: Partial<NewReviewDraft> | null) => set(({ draft }) => ({ draft: change ? { ...draft, ...change } : EMPTY_DRAFT }));
 
 /** Shows a project that came back changed, unless the user already went to another one. */
 export function showProject(project: Project): void {

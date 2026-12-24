@@ -11,7 +11,7 @@ export function HomeScreen() {
   const projects = useReview((state) => state.projects);
   const [deleting, setDeleting] = useState<ProjectSummary | null>(null);
   return (
-    <main className="page review-home">
+    <main className="page">
       <header className="page-head">
         <div>
           <h1>Designer Review</h1>
