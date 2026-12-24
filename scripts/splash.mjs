@@ -1,6 +1,6 @@
 // Draws build/splash.bmp, which the portable version shows while it unpacks itself. Run it with Electron: npm run splash
 import { app, BrowserWindow } from 'electron';
-import { writeFileSync } from 'node:fs';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 const [width, height] = [440, 150];
@@ -29,6 +29,9 @@ void app.whenReady().then(async () => {
   await new Promise((resolve) => setTimeout(resolve, 500));
   const image = (await window.webContents.capturePage()).resize({ width, height, quality: 'best' });
   writeFileSync('build/splash.bmp', toBmp(image.toBitmap()));
-  if (process.argv.includes('--png')) writeFileSync('test-results/splash.png', image.toPNG());
+  if (process.argv.includes('--png')) {
+    mkdirSync('test-results', { recursive: true });
+    writeFileSync('test-results/splash.png', image.toPNG());
+  }
   app.quit();
 });

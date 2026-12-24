@@ -8,14 +8,17 @@ const LIMIT = 1500;
  * the graphics card, which another program can keep busy for a minute, so there is a limit to that.
  */
 export function showSoon(window: Pick<BrowserWindow, 'once' | 'show' | 'isDestroyed'>, limit = LIMIT): void {
-  let shown = false;
+  let done = false;
   const show = () => {
-    clearTimeout(late);
-    if (shown || window.isDestroyed()) return;
-    shown = true;
-    window.show();
+    if (!done && !window.isDestroyed()) window.show();
   };
   const late = setTimeout(show, limit);
+  // Whoever showed it. The user may have put it aside since, and it must not come back by itself.
+  const finish = () => {
+    done = true;
+    clearTimeout(late);
+  };
+  window.once('show', finish);
+  window.once('closed', finish);
   window.once('ready-to-show', show);
-  window.once('closed', () => clearTimeout(late));
 }

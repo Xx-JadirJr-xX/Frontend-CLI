@@ -85,17 +85,31 @@ it('percebe o que outra ferramenta mudou enquanto esta abria', async () => {
   stop();
 });
 
-it('mostra a janela mesmo quando o primeiro desenho demora', async () => {
-  const create = () => Object.assign(new EventEmitter(), { show: vi.fn(), isDestroyed: () => false });
-  const [drawn, late, closed] = [create(), create(), create()];
-  for (const window of [drawn, late, closed]) showSoon(window as never, 30);
-  drawn.emit('ready-to-show');
-  closed.emit('closed');
-  expect([drawn, late, closed].map(({ show }) => show.mock.calls.length)).toEqual([1, 0, 0]);
-  await new Promise((done) => setTimeout(done, 80));
-  // Only once: the user may have put it aside since.
-  late.emit('ready-to-show');
-  expect([drawn, late, closed].map(({ show }) => show.mock.calls.length)).toEqual([1, 1, 0]);
+it('mostra a janela mesmo quando o primeiro desenho demora', () => {
+  vi.useFakeTimers();
+  try {
+    const create = () => {
+      const window = Object.assign(new EventEmitter(), { show: vi.fn(() => window.emit('show')), isDestroyed: () => false });
+      showSoon(window as never, 1000);
+      return window;
+    };
+    const [drawn, late, opened, closed] = [create(), create(), create(), create()];
+    const times = () => [drawn, late, opened, closed].map(({ show }) => show.mock.calls.length);
+    drawn.emit('ready-to-show');
+    // By the shortcut, or by opening the program again.
+    opened.emit('show');
+    closed.emit('closed');
+    vi.advanceTimersByTime(999);
+    expect(times()).toEqual([1, 0, 0, 0]);
+    vi.advanceTimersByTime(1);
+    expect(times()).toEqual([1, 1, 0, 0]);
+    // The user may have put it aside since, and it stays that way.
+    for (const window of [late, opened]) window.emit('ready-to-show');
+    vi.advanceTimersByTime(5000);
+    expect(times()).toEqual([1, 1, 0, 0]);
+  } finally {
+    vi.useRealTimers();
+  }
 });
 
 it('insiste quando o Windows segura o arquivo por um instante', () => {
