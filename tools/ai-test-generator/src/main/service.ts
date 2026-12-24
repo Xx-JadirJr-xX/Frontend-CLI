@@ -238,7 +238,7 @@ const leftOut = ({ partial, unread }: Context) => [
   unread.length > 0 && `Não foi possível ler: ${unread.join(', ')}.`,
 ];
 
-/** Windows does not tell `A.test.ts` from `a.test.ts`. The last one is what the AI meant. */
+/** Windows does not tell `A.test.ts` from `a.test.ts`, and the project may go to one. The last one is what the AI meant. */
 function uniquePaths<T extends { path: string }>(files: T[]): T[] {
   return [...new Map(files.map((file) => [file.path.trim().replaceAll('\\', '/').toLowerCase(), file])).values()];
 }

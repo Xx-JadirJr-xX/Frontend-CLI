@@ -6,6 +6,12 @@ import { encodeArgs, type Encoder } from '../ffmpeg/encoders';
 import { number, tempo, TO_SDR } from '../ffmpeg/filters';
 
 const RATE = 48_000;
+/**
+ * Keeps loud sound from breaking. It looks 5 ms ahead, so the sound comes out that late, less one
+ * sample. Newer versions can put it back by themselves, but the one of Ubuntu 22.04 cannot. The
+ * silence before it is what pushes out the last 5 ms. Whoever uses it says where the sound ends.
+ */
+const LIMITER = [`aresample=${RATE}`, 'apad', 'alimiter=level=0:attack=5', `atrim=start_sample=${(RATE * 5) / 1000 - 1}`, 'asetpts=PTS-STARTPTS'];
 
 /** A clip as it is made: a whole number of frames, and the texts that show up during it. */
 export interface Piece {
@@ -59,8 +65,8 @@ export function pieceArgs(project: Project, settings: ExportSettings, encoder: E
     ...(info.video!.hdr ? [TO_SDR] : []),
     'format=yuv420p',
   ];
-  // Over a black frame that never ends: it fills what is around the video, and what is after it when the file is shorter than it says.
-  const layers = [`color=black:size=${frame.width}x${frame.height}:rate=${fps},setsar=1,scale=out_color_matrix=bt709:out_range=tv,format=yuv420p[fundo]`, `[0:V:0]${picture.join(',')}[v]`, `[fundo][v]overlay=${target.x}:${target.y}:eof_action=repeat[c0]`];
+  // Over a black frame that goes on for longer than needed, but not forever, which some versions wait for. It fills what is around the video, and what is after it when the file is shorter than it says.
+  const layers = [`color=black:size=${frame.width}x${frame.height}:rate=${fps}:duration=${number(frames / fps + 1)},setsar=1,scale=out_color_matrix=bt709:out_range=tv,format=yuv420p[fundo]`, `[0:V:0]${picture.join(',')}[v]`, `[fundo][v]overlay=${target.x}:${target.y}:eof_action=repeat[c0]`];
   texts.forEach(({ from, to }, index) => {
     layers.push(`[${index + 1}:v]scale=${frame.width}:${frame.height}:out_color_matrix=bt709,format=yuva420p[t${index}]`, `[c${index}][t${index}]overlay=0:0:enable='gte(t,${number(from)})*lt(t,${number(to)})'[c${index + 1}]`);
   });
@@ -68,7 +74,7 @@ export function pieceArgs(project: Project, settings: ExportSettings, encoder: E
   const silent = clip.muted || clip.volume === 0 || soundtrack?.replace || !info.audio;
   const heard = silent
     ? [`anullsrc=r=${RATE}:cl=stereo`]
-    : ['[0:a:0]aresample=async=1:first_pts=0', ...tempo(clip.speed), ...(clip.volume !== 1 ? [`volume=${number(clip.volume)}`] : []), ...(clip.volume > 1 ? ['alimiter=level=0:latency=1'] : []), `aresample=${RATE}`, 'aformat=sample_fmts=s16:channel_layouts=stereo', 'apad'];
+    : ['[0:a:0]aresample=async=1:first_pts=0', ...tempo(clip.speed), ...(clip.volume !== 1 ? [`volume=${number(clip.volume)}`] : []), ...(clip.volume > 1 ? LIMITER : []), `aresample=${RATE}`, 'aformat=sample_fmts=s16:channel_layouts=stereo', 'apad'];
   layers.push(`${heard.join(',')},atrim=end_sample=${samples}[a]`);
   return [
     ...['-ss', number(clip.start), '-t', number(clip.end - clip.start), '-i', input],
@@ -100,7 +106,7 @@ export function joinArgs(settings: ExportSettings, encoder: Encoder, { list, sou
       ...(soundtrack.fade ? [`afade=t=out:st=${number(duration - fade)}:d=${number(fade)}`] : []),
       `apad,atrim=end=${number(duration)}[m]`,
     ];
-    filters.push(track.join(','), '[1:a][m]amix=inputs=2:duration=first:normalize=0,alimiter=level=0:latency=1[a]');
+    filters.push(track.join(','), `[1:a][m]amix=inputs=2:duration=first:normalize=0,${LIMITER.join(',')},atrim=end=${number(duration)}[a]`);
   }
   return [
     ...['-f', 'concat', '-i', list, '-f', 's16le', '-ar', String(RATE), '-ac', '2', '-i', sound],

@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { readdir, stat } from 'node:fs/promises';
 import { basename, dirname, extname, isAbsolute, join, relative } from 'node:path';
+import { pathKey } from '@platform/main/path-key';
 import type { Added, Picture } from '@tool/shared/ipc';
 
 export const EXTENSIONS = ['png', 'jpg', 'jpeg', 'jfif', 'webp', 'gif', 'avif', 'bmp', 'dib', 'tif', 'tiff', 'svg', 'ico'];
@@ -30,7 +31,7 @@ export class Pictures {
     let full = false;
     const missing: string[] = [];
     const take = async (path: string, folder: string) => {
-      const key = path.toLowerCase();
+      const key = pathKey(path);
       if (seen.has(key)) return;
       seen.add(key);
       const before = this.files.get(this.byPath.get(key) ?? '');
@@ -74,7 +75,7 @@ export class Pictures {
       const file = this.files.get(id);
       if (!file) continue;
       this.files.delete(id);
-      this.byPath.delete(file.path.toLowerCase());
+      this.byPath.delete(pathKey(file.path));
     }
   }
 }

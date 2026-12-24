@@ -1,15 +1,12 @@
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { dialog, type BrowserWindow } from 'electron';
+import { pathKey } from './path-key';
 
 /** Each entry upgrades the schema by one version. Never edit one that has shipped. */
 const MIGRATIONS = [`CREATE TABLE folders (key TEXT PRIMARY KEY, path TEXT NOT NULL, trusted_at INTEGER NOT NULL, used_at INTEGER NOT NULL);`];
 
-/** Windows paths are case-insensitive. */
-export function folderKey(path: string): string {
-  const trimmed = path.replace(/[\\/]+$/, '') || path;
-  return process.platform === 'win32' ? trimmed.replaceAll('/', '\\').toLowerCase() : trimmed;
-}
+export const folderKey = (path: string): string => pathKey(path.replace(/[\\/]+$/, '') || path);
 
 /** The project folders the user trusts. Trusting one in a tool counts for all of them. */
 export class Folders {

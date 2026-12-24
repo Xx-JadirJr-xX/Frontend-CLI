@@ -1,4 +1,4 @@
 import { normalize } from 'node:path';
+import { pathKey } from '@platform/main/path-key';
 
-/** Windows does not tell capital letters apart in names. */
-export const samePath = (a: string, b: string): boolean => normalize(a).toLowerCase() === normalize(b).toLowerCase();
+export const samePath = (a: string, b: string): boolean => pathKey(normalize(a)) === pathKey(normalize(b));

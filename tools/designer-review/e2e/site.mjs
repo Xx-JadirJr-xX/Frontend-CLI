@@ -7,14 +7,14 @@ const css = ({ broken, hover }) => `
   h1, p, ul, dl { margin: 0; } ul { padding: 0; list-style: none; }
   .topo { display: flex; align-items: center; height: 65px; padding: 0 32px; background: #fff; border-bottom: 1px solid #d9dce4; }
   .topo .marca { display: flex; align-items: center; gap: 12px; margin-right: auto; font-size: 18px; font-weight: 600; }
-  .conta { padding: 8px 14px; border: 1px solid #d9dce4; border-radius: 6px; background: #fff; font: 14px 'Segoe UI'; color: inherit; }
+  .conta { padding: 8px 14px; border: 1px solid #d9dce4; border-radius: 6px; background: #fff; font: 14px 'Segoe UI', sans-serif; color: inherit; }
   .menu { position: absolute; top: 56px; right: 32px; width: 180px; padding: 12px; border: 1px solid #d9dce4; border-radius: 8px; background: #fff; box-shadow: 0 8px 24px rgb(0 0 0 / 0.2); }
   .miolo { width: min(1024px, 100%); margin: 0 auto; padding: 40px 32px; }
   .cabeca { display: grid; grid-template-columns: 1fr auto; align-items: center; margin-bottom: ${broken ? 32 : 24}px; } h1 { font-size: 28px; }
-  .novo { padding: 10px 18px; border: 0; border-radius: 8px; background: ${broken ? '#4353C4' : 'hsl(243.4 75.4% 58.6%)'}; color: #fff; font: 600 ${broken ? 14 : 16}px 'Segoe UI'; }
+  .novo { padding: 10px 18px; border: 0; border-radius: 8px; background: ${broken ? '#4353C4' : 'hsl(243.4 75.4% 58.6%)'}; color: #fff; font: 600 ${broken ? 14 : 16}px 'Segoe UI', sans-serif; }
   .lista { background: #fff; } .lista li { display: grid; grid-template-columns: 1fr 172px 112px; align-items: center; border-bottom: 1px solid #d9dce4; } .lista li > * { padding: 16px; }
   .total { text-align: right; font-weight: 600; } a { color: #4f46e5; } .resumo { margin-top: 24px; color: #596073; font-size: 14px; }
-  .pedido { padding: 48px; } .pedido h1 { margin-bottom: 16px; } .selo { display: inline-block; padding: 6px 14px; border-radius: 20px; background: #dff3e5; color: #23713f; font: 600 14px 'Segoe UI'; }
+  .pedido { padding: 48px; } .pedido h1 { margin-bottom: 16px; } .selo { display: inline-block; padding: 6px 14px; border-radius: 20px; background: #dff3e5; color: #23713f; font: 600 14px 'Segoe UI', sans-serif; }
   .pedido label { display: block; margin-top: 24px; font-size: 14px; } .pedido input { display: block; width: 320px; height: 40px; margin-top: 8px; padding: 0 12px; border: 1px solid #d9dce4; border-radius: 6px; font: inherit; } .pedido .tamanho { margin-top: 16px; font-size: 14px; }
   ${hover ? '.lista a:hover { color: #312e81; }' : ''}
   .entrada { padding: 48px; } .entrada input { display: block; margin: 8px 0 16px; }

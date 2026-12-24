@@ -2,6 +2,7 @@ import { createHash, randomBytes } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import { mkdir, readdir, rename, rm, stat, utimes } from 'node:fs/promises';
 import { join } from 'node:path';
+import { pathKey } from '@platform/main/path-key';
 import { fitWithin } from '@tool/shared/convert';
 import { mediaUrl, playsAsItIs, type Strip } from '@tool/shared/media';
 import { encodeArgs, processor, type Encoder, type Encoders } from '../ffmpeg/encoders';
@@ -77,7 +78,7 @@ export class Previews {
 
   /** A file that changes gets another name here, so an old copy is never shown for it. */
   private pathOf({ path, info }: Known, extension: string): string {
-    return join(this.folder, `${createHash('sha256').update(`${path.toLowerCase()}|${info.size}|${info.duration}`).digest('hex').slice(0, 32)}.${extension}`);
+    return join(this.folder, `${createHash('sha256').update(`${pathKey(path)}|${info.size}|${info.duration}`).digest('hex').slice(0, 32)}.${extension}`);
   }
 
   private inLine(lane: string, work: () => Promise<void>): Promise<void> {
