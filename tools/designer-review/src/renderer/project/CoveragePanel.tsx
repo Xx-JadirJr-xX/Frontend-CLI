@@ -5,17 +5,18 @@ import { useEffect, useRef, useState } from 'react';
 import { coverageOf, countOf, VERDICTS, type Latest, type Verdict } from '@tool/shared/coverage';
 import type { AgentChat, ReportFormat } from '@tool/shared/ipc';
 import type { Project } from '@tool/shared/model';
-import { openScreen, startAgent, useReview } from '../store';
+import { openScreen, setDraft, startAgent, useReview } from '../store';
 import { AiPicker, useAi, useAiReady } from './AiPicker';
 
 const date = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
 
 /** Whether the application follows the whole prototype, and the agent that finds it out. */
 export function CoveragePanel({ project, onOpenScreen }: { project: Project; onOpenScreen: () => void }) {
-  const { results, runs, chat, work, recording } = useReview();
+  const { results, runs, chat, work, recording, drafts } = useReview();
   const { choice } = useAi();
   const ready = useAiReady();
-  const [note, setNote] = useState('');
+  const note = drafts[project.id]?.note ?? '';
+  const setNote = (next: string) => setDraft(project.id, { note: next });
   const [starting, setStarting] = useState(false);
   const [filter, setFilter] = useState<Verdict | null>(null);
   const times = new Map(runs.map(({ id, at }) => [id, at]));
@@ -117,7 +118,8 @@ export function CoveragePanel({ project, onOpenScreen }: { project: Project; onO
 }
 
 function Conversation({ chat }: { chat: AgentChat }) {
-  const [text, setText] = useState('');
+  const text = useReview(({ drafts }) => drafts[chat.projectId]?.message ?? '');
+  const setText = (message: string) => setDraft(chat.projectId, { message });
   const list = useRef<HTMLDivElement>(null);
   const { lines, running, closed } = chat;
   const last = lines.at(-1);

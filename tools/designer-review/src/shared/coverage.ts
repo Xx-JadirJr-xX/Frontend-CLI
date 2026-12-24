@@ -10,6 +10,8 @@ export interface BoardVerdict {
   verdict: Verdict;
   /** Why, in words for the user. */
   why: string;
+  /** Something of it was not measured, and nobody said why. Also when the rest of it already shows differences. */
+  pending: boolean;
   /** The screens that compare it, by id. */
   screens: string[];
 }
@@ -30,9 +32,10 @@ export function coverageOf(project: Project, latest: Record<string, Latest>): Bo
   const { audit, decisions } = project;
   return project.reference.boards.map((board): BoardVerdict => {
     const screens = project.screens.filter(({ boardId }) => boardId === board.id);
-    const told = (verdict: Verdict, why: string): BoardVerdict => ({ board, verdict, why, screens: screens.map(({ id }) => id) });
     const note = audit?.notes[board.id];
     const problems: string[] = [];
+    const told = (verdict: Verdict, why: string): BoardVerdict => ({ board, verdict, why, screens: screens.map(({ id }) => id), pending: verdict !== 'missing' && !note && (problems.length > 0 || !screens.length) });
+    const excuse = note?.status === 'unverified' ? note.why : '';
     const measured: { at: number; result: ScreenResult }[] = [];
     for (const screen of screens) {
       const last = latest[screen.id];
@@ -49,9 +52,9 @@ export function coverageOf(project: Project, latest: Record<string, Latest>): Bo
       const judged = open.filter(({ opinion }) => opinion);
       const defects = judged.filter(({ opinion }) => opinion!.verdict === 'defect').length;
       const opinion = judged.length ? ` Para a IA, ${plural(defects, 'é defeito', 'são defeitos')} e ${judged.length - defects} não.` : '';
-      return told('different', `${plural(open.length, 'diferença', 'diferenças')}.${opinion}${problems.length ? ` Falta verificar: ${problems.join(' ')}` : ''}`);
+      return told('different', `${plural(open.length, 'diferença', 'diferenças')}.${opinion}${problems.length ? ` Falta verificar: ${[excuse, ...problems].filter(Boolean).join(' ')}` : ''}`);
     }
-    if (!screens.length || problems.length) return told('unverified', [note?.status === 'unverified' ? note.why : '', screens.length ? problems.join(' ') : 'Não está entre as telas comparadas.'].filter(Boolean).join(' '));
+    if (!screens.length || problems.length) return told('unverified', [excuse, screens.length ? problems.join(' ') : 'Não está entre as telas comparadas.'].filter(Boolean).join(' '));
     const decided = measured.reduce((count, { result }) => count + result.findings.length, 0);
     return told('same', decided ? `Só ${plural(decided, 'diferença que você ignorou', 'diferenças que você ignorou')}.` : 'Nenhuma diferença medida.');
   });

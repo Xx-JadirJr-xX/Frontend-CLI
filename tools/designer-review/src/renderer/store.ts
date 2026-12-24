@@ -21,11 +21,13 @@ interface State {
   links: boolean;
   /** The conversation with the agent that leads a review. */
   chat: AgentChat | null;
+  /** What was typed for the agent and not sent yet, by the id of the project. */
+  drafts: Record<string, { note?: string; message?: string }>;
   /** The steps of the recording that is going on, and of which screen. */
   recording: { screenId: string; side: 'reference' | 'target'; steps: Step[] } | null;
 }
 
-export const useReview = create<State>()(() => ({ projects: null, creating: false, project: null, runs: [], results: {}, screenId: null, tab: 'result', selected: null, work: null, links: true, recording: null, chat: null }));
+export const useReview = create<State>()(() => ({ projects: null, creating: false, project: null, runs: [], results: {}, screenId: null, tab: 'result', selected: null, work: null, links: true, recording: null, chat: null, drafts: {} }));
 const { getState: get, setState: set } = useReview;
 
 export async function loadProjects(): Promise<void> {
@@ -139,6 +141,7 @@ export async function finishRecording(keep: boolean): Promise<void> {
   if (project) showProject(project);
 }
 
+export const setDraft = (projectId: string, change: { note?: string; message?: string }) => set(({ drafts }) => ({ drafts: { ...drafts, [projectId]: { ...drafts[projectId], ...change } } }));
 export const startAgent = (projectId: string, ai: AiChoice, note: string) => window.app.startAgent(projectId, ai, note);
 
 export function followReview(): void {

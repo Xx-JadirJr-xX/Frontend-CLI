@@ -27,7 +27,10 @@ describe('o veredito de cada tela', () => {
     const states = [...screens, { ...screens[0]!, id: 'a2', title: 'A com o menu' }];
     expect(verdicts(project({ screens: states }), last('a', 1))[0]).toBe('unverified');
     expect(verdicts(project({ screens: states }), { ...last('a', 1), ...last('a2', 1) })[0]).toBe('same');
-    expect(verdicts(project({ screens: states }), last('a', 1, [finding('x')]))[0]).toBe('different');
+    const half = last('a', 101, [finding('x')]);
+    expect(coverageOf(project({ screens: states }), half)[0]).toMatchObject({ verdict: 'different', pending: true });
+    const told = project({ screens: states, audit: audit({ notes: { a: { status: 'unverified', why: 'O menu não abre.', at: 150 } } }) });
+    expect(coverageOf(told, half)[0]).toMatchObject({ verdict: 'different', pending: false, why: expect.stringContaining('O menu não abre.') as string });
   });
   it('a opinião da IA e o que foi aceito não tornam nada conforme. O que o usuário ignorou, sim', () => {
     const wrong = finding('x', { opinion: { verdict: 'noise', why: '' } });

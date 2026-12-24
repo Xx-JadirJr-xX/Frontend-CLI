@@ -59,7 +59,7 @@ export const ACTIONS = {
   opine: define({
     title: 'Opinar sobre as diferenças',
     description: 'Diz o que você acha de diferenças de uma tela, pelos números de `result`: `defect` é algo a corrigir; `content` é só outro conteúdo, como nomes, datas e números de exemplo; `noise` é algo que ninguém percebe. A diferença continua na lista, com a sua opinião.',
-    input: z.strictObject({ review, screen, opinions: z.array(z.strictObject({ number: z.number().int().min(0), verdict: z.enum(['defect', 'content', 'noise']), why: z.string().max(1000).describe('Uma frase.') })).min(1).max(200), summary: z.string().max(3000).optional().describe('Duas ou três frases sobre o estado da tela.') }),
+    input: z.strictObject({ review, screen, run: z.string().max(60).describe('A execução que `result` mostrou.'), opinions: z.array(z.strictObject({ number: z.number().int().min(0), verdict: z.enum(['defect', 'content', 'noise']), why: z.string().max(1000).describe('Uma frase.') })).min(1).max(200), summary: z.string().max(3000).optional().describe('Duas ou três frases sobre o estado da tela.') }),
   }),
   start_audit: define({ title: 'Começar uma revisão completa', description: 'Começa uma revisão de todas as telas do protótipo. As comparações feitas antes deixam de contar. Use só para revisar tudo.', input: z.strictObject({ review }) }),
   mark: define({

@@ -43,6 +43,10 @@ export class ReviewChat {
     return { projectId: this.projectId, running, closed: closed || this.isClosed, lines: items.map(lineOf).filter((line) => line !== null).slice(-300) };
   }
 
+  get hasBegun(): boolean {
+    return this.session !== null;
+  }
+
   /** `launcher` is what the CLI runs to reach the tools, and `ticket` what this tool lets it in with. */
   async start(provider: AgentProvider, launcher: string, ticket: string, prompt: string): Promise<void> {
     await mkdir(this.folder, { recursive: true });

@@ -393,24 +393,27 @@ export class AgentService implements AgentHandler {
   }
 
   async result({ review, screen, skip = 0 }: InputOf<'result'>, by: AgentCall): Promise<AgentContent[]> {
-    const { project, result } = await this.lastOf(review, screen, by);
+    const { project, run, result } = await this.lastOf(review, screen, by);
     if (result.error) return [words(`“${result.title}” NÃO FOI VERIFICADA. ${result.error}`)];
     const open = this.openOf(project, result);
     const { rule, wrap } = fence();
-    const lines = open.slice(skip, skip + PER_PAGE).map(({ severity, property, subject, text, reference, target, opinion }, index) => {
+    const lines = open.slice(skip, skip + PER_PAGE).map((finding) => {
+      const { severity, property, subject, text, reference, target, opinion } = finding;
       const at = target ?? reference;
-      return `[${skip + index}] ${SEVERITIES[severity]}, ${PROPERTIES[property].toLowerCase()}. ${subject}: ${text}${at ? ` (em ${Math.round(at.x)}, ${Math.round(at.y)})` : ''}${opinion ? `. Opinião: ${opinion.verdict}` : ''}`;
+      return `[${result.findings.indexOf(finding)}] ${SEVERITIES[severity]}, ${PROPERTIES[property].toLowerCase()}. ${subject}: ${text}${at ? ` (em ${Math.round(at.x)}, ${Math.round(at.y)})` : ''}${opinion ? `. Opinião: ${opinion.verdict}` : ''}`;
     });
     const left = open.length - skip - lines.length;
-    return [words([`“${result.title}”: ${open.length ? `${open.length} diferenças, medidas nos dois lados.` : result.findings.length ? `nenhuma diferença além das ${result.findings.length} que o usuário escolheu ignorar.` : 'nenhuma diferença. A tela está igual ao protótipo.'}`, rule, wrap([...lines, ...result.notes.map((note) => `Aviso: ${note}`)].join('\n') || '(nada)'), ...(left > 0 ? [`Faltam ${left}. Continue com skip ${skip + lines.length}.`] : [])].join('\n\n'))];
+    return [words([`Execução ${run.id}. “${result.title}”: ${open.length ? `${open.length} diferenças, medidas nos dois lados.` : result.findings.length ? `nenhuma diferença além das ${result.findings.length} que o usuário escolheu ignorar.` : 'nenhuma diferença. A tela está igual ao protótipo.'}`, rule, wrap([...lines, ...result.notes.map((note) => `Aviso: ${note}`)].join('\n') || '(nada)'), ...(left > 0 ? [`Faltam ${left}. Continue com skip ${skip + lines.length}.`] : [])].join('\n\n'))];
   }
 
-  async opine({ review, screen, opinions, summary }: InputOf<'opine'>, by: AgentCall): Promise<AgentContent[]> {
+  async opine({ review, screen, run: runId, opinions, summary }: InputOf<'opine'>, by: AgentCall): Promise<AgentContent[]> {
     const { project, run, result } = await this.lastOf(review, screen, by);
-    const open = this.openOf(project, result);
-    const wrong = opinions.filter(({ number }) => !open[number]).map(({ number }) => number);
+    // The numbers are only of that run, where they never change.
+    if (run.id !== runId) throw new Error('A tela foi comparada de novo depois. Leia `result` outra vez.');
+    const open = new Set(this.openOf(project, result));
+    const wrong = opinions.filter(({ number }) => !open.has(result.findings[number]!)).map(({ number }) => number);
     if (wrong.length) throw new Error(`Estes números não estão em \`result\`: ${wrong.join(', ')}.`);
-    const known = new Map(opinions.map(({ number, verdict, why }) => [open[number]!.key, { verdict, why }]));
+    const known = new Map(opinions.map(({ number, verdict, why }) => [result.findings[number]!.key, { verdict, why }]));
     // Only the opinion changes: neither what was measured nor how serious it is.
     const findings = result.findings.map((finding) => ({ ...finding, opinion: known.get(finding.key) ?? finding.opinion }));
     await this.tools.saveRun(review, { ...run, screens: run.screens.map((other) => (other.screenId === screen ? { ...other, findings, summary: summary?.trim() || other.summary } : other)) });
@@ -439,7 +442,7 @@ export class AgentService implements AgentHandler {
     if (!project.audit || project.audit.endedAt) throw new Error('Comece uma revisão completa com `start_audit`.');
     const now = coverage.find((item) => item.board.id === board);
     if (!now) throw new Error('Essa tela não existe no protótipo. Veja os ids em `review`.');
-    if (now.verdict === 'same' || now.verdict === 'different') throw new Error(`Esta tela já foi medida nesta revisão: ${VERDICTS[now.verdict].toLowerCase()}. ${now.why}`);
+    if (now.verdict === 'same' || (now.verdict === 'different' && (status === 'not_implemented' || !now.pending))) throw new Error(`Esta tela já foi medida nesta revisão: ${VERDICTS[now.verdict].toLowerCase()}. ${now.why}`);
     await this.tools.change(review, (next) => ({ ...next, audit: next.audit && { ...next.audit, notes: { ...next.audit.notes, [board]: { status: status === 'not_implemented' ? 'missing' : 'unverified', why, at: Date.now() } } } }));
     this.tools.changed(review);
     return [words(`“${now.board.title}” marcada.`)];
@@ -455,8 +458,8 @@ export class AgentService implements AgentHandler {
     const { project, coverage } = await this.covered(review, by);
     const { audit } = project;
     if (!audit || audit.endedAt) throw new Error('Comece uma revisão completa com `start_audit`.');
-    const left = coverage.filter(({ board, verdict }) => verdict === 'unverified' && !audit.notes[board.id]);
-    if (left.length) throw new Error(`Faltam ${left.length} telas. Compare cada uma, ou diga com \`mark\` por que não foi possível: ${left.slice(0, 30).map(({ board }) => board.id).join(', ')}`);
+    const left = coverage.filter(({ pending }) => pending);
+    if (left.length) throw new Error(`Faltam ${left.length} telas, ou algum estado delas. Compare cada uma, ou diga com \`mark\` por que não foi possível: ${left.slice(0, 30).map(({ board }) => board.id).join(', ')}`);
     await this.leave(by);
     await this.tools.change(review, (next) => ({ ...next, audit: next.audit && { ...next.audit, endedAt: Date.now(), summary } }));
     this.tools.changed(review);

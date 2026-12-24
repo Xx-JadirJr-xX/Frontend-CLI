@@ -52,8 +52,12 @@ try {
   await ask('mark', { board: phone.boardId, status: 'not_verified', why: 'A janela não fica tão estreita.' });
   site.broken = true;
   await ask('compare', { screens: [list.id] });
-  assert.match(await ask('opine', { screen: list.id, opinions: [{ number: 999, verdict: 'noise', why: 'x' }] }), /ERRO Estes números/);
-  await ask('opine', { screen: list.id, opinions: [{ number: 0, verdict: 'defect', why: 'A marca sumiu.' }], summary: 'Faltou a marca.' });
+  const told = await ask('result', { screen: list.id });
+  const [, run] = /^Execução (\S+)\. /.exec(told);
+  const number = Number(/^\[(\d+)\]/m.exec(told)[1]);
+  assert.match(await ask('opine', { screen: list.id, run: 'outra', opinions: [{ number, verdict: 'noise', why: 'x' }] }), /ERRO A tela foi comparada de novo/);
+  assert.match(await ask('opine', { screen: list.id, run, opinions: [{ number: 999, verdict: 'noise', why: 'x' }] }), /ERRO Estes números/);
+  await ask('opine', { screen: list.id, run, opinions: [{ number, verdict: 'defect', why: 'A marca sumiu.' }], summary: 'Faltou a marca.' });
   assert.match(await ask('finish', { summary: 'A lista perdeu a marca.\nO resto está <b>bem</b>.' }), /Revisão terminada/);
   socket.end();
   await page.getByText('A lista perdeu a marca.').waitFor();
@@ -82,7 +86,11 @@ try {
   writeFileSync(join(profile.root, 'agent', 'link.cmd'), '');
   await page.getByRole('button', { name: 'Revisar tudo' }).click();
   await page.locator('.chat-lines strong', { hasText: 'lista' }).waitFor();
+  // What was being written is still there after looking at a screen.
   await page.getByLabel('Mensagem para a IA').fill('Veja também o rodapé');
+  await page.getByRole('button', { name: /^Selo/ }).first().click();
+  await page.getByRole('button', { name: 'Cobertura' }).click();
+  await page.getByLabel('Mensagem para a IA').focus();
   await page.keyboard.press('Enter');
   await page.getByText('Entendi: Veja também o rodapé').waitFor();
   await shot('coverage-chat');

@@ -279,7 +279,9 @@ export function startDesignerReview({ register, serveAgent, broadcast, showWindo
         folders.set(result.screenId, store.runFolder(project.id, id));
       }
     }
-    const screens = project.screens.flatMap(({ id }) => (latest[id] ? [latest[id].result] : []));
+    // What is from before the review only counts for the coverage, which says so.
+    const since = project.audit?.startedAt ?? 0;
+    const screens = project.screens.flatMap(({ id }) => (latest[id] && latest[id].at >= since ? [latest[id].result] : []));
     return { run: { id: 'all', at: project.audit?.endedAt ?? Date.now(), screens }, folders, coverage: coverageOf(project, latest) };
   }
 
@@ -612,7 +614,9 @@ export function startDesignerReview({ register, serveAgent, broadcast, showWindo
     },
     async stopAgent() {
       work?.controller.abort();
-      await chat?.talk.stop();
+      // Before it begins there is nothing to go on with later.
+      if (chat && !chat.talk.hasBegun) await closeChat();
+      else await chat?.talk.stop();
     },
     closeAgent: closeChat,
 
