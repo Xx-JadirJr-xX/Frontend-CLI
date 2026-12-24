@@ -12,22 +12,26 @@ const compare = async () => {
   await page.locator('.work-bar').waitFor({ state: 'detached' });
 };
 const findings = () => page.locator('.finding').evaluateAll((cards) => cards.map((card) => `${card.querySelector('strong').innerText}: ${card.querySelector('.finding-text').innerText}`).sort());
-const reopen = async (...args) => {
-  const gone = new Promise((done) => loja.once('exit', done));
-  loja.kill();
-  await gone;
-  loja = openLoja(exe, ...args);
+const isOpen = async () => {
   for (let left = 60; left > 0; left -= 1) {
     if ((await call('listWindows')).some(({ program }) => program === 'Loja.exe')) return;
     await new Promise((done) => setTimeout(done, 250));
   }
   throw new Error('A Loja não abriu.');
 };
+const reopen = async (...args) => {
+  const gone = new Promise((done) => loja.once('exit', done));
+  loja.kill();
+  await gone;
+  loja = openLoja(exe, ...args);
+  await isOpen();
+};
 try {
   await choosing(`${copyOf('windows/prototype')}`);
   await page.getByRole('button', { name: 'Nova revisão' }).click();
   await page.getByRole('radio', { name: /Pasta/ }).check({ force: true });
   await page.getByRole('button', { name: 'Escolher pasta' }).click();
+  await isOpen();
   await page.getByRole('radio', { name: /Programa/ }).check({ force: true });
   await page.getByRole('button', { name: 'Atualizar a lista' }).click();
   await page.getByRole('radio', { name: /Loja de exemplo Loja\.exe/ }).click();

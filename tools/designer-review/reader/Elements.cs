@@ -139,10 +139,35 @@ class Elements {
     var rect = element.CachedBoundingRectangle;
     var secret = Is(element, 30019);
     return new Dictionary<string, object> {
-      { "process", element.CurrentProcessId }, { "kind", KindOf(element) }, { "name", Text(element, 30005, 1000) }, { "role", Text(element, 30101, 60) }, { "path", PathOf(element, walker, request) }, { "secret", secret }, { "value", ValueOf(element) },
+      { "key", KeyOf(element) }, { "process", element.CurrentProcessId }, { "kind", KindOf(element) }, { "name", Text(element, 30005, 1000) }, { "role", Text(element, 30101, 60) }, { "path", PathOf(element, walker, request) }, { "secret", secret }, { "value", ValueOf(element) },
       { "writable", Is(element, 30043) && !Is(element, 30046) }, { "x", ((rect.left + rect.right) / 2.0 - frame.Left) / scale }, { "y", ((rect.top + rect.bottom) / 2.0 - frame.Top) / scale },
     };
   }
+  /// <summary>Tells a control from the others for as long as it exists.</summary>
+  static string KeyOf(IUIAutomationElement element) {
+    var parts = new List<string>();
+    foreach (var part in element.GetRuntimeId()) parts.Add(part.ToString());
+    return string.Join(".", parts);
+  }
+
+  /// <summary>The key of what has the focus.</summary>
+  public string Focus() { return KeyOf(automation.GetFocusedElement()); }
+
+  /// <summary>What is written in each field of these windows, but for passwords, which are not even asked for.</summary>
+  public Dictionary<string, string> Fields(List<IntPtr> windows) {
+    var wanted = automation.CreateAndCondition(automation.CreatePropertyCondition(30043, true), automation.CreateAndCondition(automation.CreatePropertyCondition(30046, false), automation.CreatePropertyCondition(30019, false)));
+    var found = new Dictionary<string, string>();
+    foreach (var window in windows) {
+      try {
+        var all = automation.ElementFromHandle(window).FindAllBuildCache(TreeScope.TreeScope_Subtree, wanted, Request(TreeScope.TreeScope_Element));
+        for (var at = 0; at < all.Length && found.Count < 500; at++) found[KeyOf(all.GetElement(at))] = ValueOf(all.GetElement(at));
+      } catch {
+        // The window has closed.
+      }
+    }
+    return found;
+  }
+
   static bool IsControl(IUIAutomationElement element) { return Is(element, 30031) || Is(element, 30041) || Is(element, 30036) || Is(element, 30028) || (Is(element, 30043) && !Is(element, 30046)); }
 
   string PathOf(IUIAutomationElement element, IUIAutomationTreeWalker walker, IUIAutomationCacheRequest request) {
