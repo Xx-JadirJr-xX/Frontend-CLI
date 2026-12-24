@@ -25,5 +25,9 @@ nsis:
   artifactName: Dev-Workstation-${version}-instalador.${ext}
 portable:
   # A folder of its own each time it opens. A shared one would be emptied under a workstation that is already open.
-  unpackDirName: false
+  # Here `true` is what means that: any other value is the name of one folder for all.
+  unpackDirName: true
+  # It unpacks itself each time it opens. This way takes 5 seconds instead of 15 to 25, for a download 48 MB bigger.
+  useZip: true
+  splashImage: build/splash.bmp
   artifactName: Dev-Workstation-${version}-portatil.${ext}

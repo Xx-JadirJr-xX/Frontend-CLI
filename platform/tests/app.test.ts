@@ -1,9 +1,11 @@
+import { EventEmitter } from 'node:events';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { placesOf } from '@platform/main/app/places';
 import { Presence, readRunning } from '@platform/main/app/running';
+import { showSoon } from '@platform/main/app/show-soon';
 import { Folders } from '@platform/main/folders';
 import { replaceFile } from '@platform/main/replace-file';
 import { SettingsFile } from '@platform/main/settings';
@@ -81,6 +83,19 @@ it('percebe o que outra ferramenta mudou enquanto esta abria', async () => {
   const stop = other.follow(20);
   await vi.waitFor(() => expect(other.get().theme).toBe('dark'), 3000);
   stop();
+});
+
+it('mostra a janela mesmo quando o primeiro desenho demora', async () => {
+  const create = () => Object.assign(new EventEmitter(), { show: vi.fn(), isDestroyed: () => false });
+  const [drawn, late, closed] = [create(), create(), create()];
+  for (const window of [drawn, late, closed]) showSoon(window as never, 30);
+  drawn.emit('ready-to-show');
+  closed.emit('closed');
+  expect([drawn, late, closed].map(({ show }) => show.mock.calls.length)).toEqual([1, 0, 0]);
+  await new Promise((done) => setTimeout(done, 80));
+  // Only once: the user may have put it aside since.
+  late.emit('ready-to-show');
+  expect([drawn, late, closed].map(({ show }) => show.mock.calls.length)).toEqual([1, 1, 0]);
 });
 
 it('insiste quando o Windows segura o arquivo por um instante', () => {
