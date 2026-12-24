@@ -1,4 +1,4 @@
-import { useEffect, useId, useState, type KeyboardEvent, type RefObject } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type RefObject } from 'react';
 import { fuzzyFilter } from '@platform/shared/fuzzy';
 import type { ProviderId } from '@platform/shared/provider';
 import { complete, findTrigger, mention, type Trigger } from './completion';
@@ -43,6 +43,8 @@ export function useCompletion(field: RefObject<HTMLTextAreaElement | null>, text
   const [active, setActive] = useState(0);
   /** Escape hides the list until something else is typed. */
   const [dismissed, setDismissed] = useState<string | null>(null);
+  /** What was completed and is not in the field yet. */
+  const chosen = useRef<{ text: string; caret: number } | null>(null);
   const trigger: Trigger | null = findTrigger(text, caret);
   const key = trigger && cwd ? JSON.stringify([provider, cwd, committedOnly, trigger.kind, trigger.start, trigger.query]) : null;
   /** Only while they answer what is in the field now: Enter must never insert an earlier result. */
@@ -72,12 +74,16 @@ export function useCompletion(field: RefObject<HTMLTextAreaElement | null>, text
     const next = complete(text, caret, trigger, suggestion.insert);
     onChange(next.text);
     setCaret(next.caret);
-    // After React has put the new text in the field.
-    requestAnimationFrame(() => {
-      field.current?.focus();
-      field.current?.setSelectionRange(next.caret, next.caret);
-    });
+    chosen.current = next;
   };
+  // As soon as the new text is in the field. Any later, and it would move the caret back from what was typed since.
+  useLayoutEffect(() => {
+    if (chosen.current?.text !== text) return;
+    const { caret: at } = chosen.current;
+    chosen.current = null;
+    field.current?.focus();
+    field.current?.setSelectionRange(at, at);
+  });
   /** Returns whether the key was for the list. */
   const onKeyDown = (event: KeyboardEvent): boolean => {
     if (!open || event.nativeEvent.isComposing) return false;
