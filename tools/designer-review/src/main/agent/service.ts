@@ -1,0 +1,359 @@
+import { stat } from 'node:fs/promises';
+import { isAbsolute } from 'node:path';
+import type { AgentCall, AgentHandler } from '@platform/main/app/agent-door';
+import type { AgentContent } from '@platform/shared/agent';
+import type { DesignerReviewApi } from '@tool/shared/ipc';
+import { PROPERTIES, REFERENCE_KINDS, SEVERITIES, statusOf, type Finding, type Project, type Run, type Screen, type ScreenResult, type Step, type StepAction } from '@tool/shared/model';
+import { withRisk } from '@tool/shared/risk';
+import { newId } from '@tool/shared/screens';
+import { describeStep, inSentence } from '@tool/shared/steps';
+import { fileOf, nameOfTarget } from '@tool/shared/target';
+import { listControls, toStep } from '../ai/navigate';
+import { fence } from '../ai/reply';
+import { needsConsent } from '../ai/risk';
+import type { Control } from '../browser/schema';
+import { isSite } from '../browser/sessions';
+import { follow } from '../review';
+import type { Target } from '../target';
+import type { OpenWindow } from '../windows/schema';
+import { ACTIONS, type ActionName, type InputOf } from './actions';
+
+/** Someone who left the agent with a window open gets it back after this. */
+const IDLE = 10 * 60_000;
+const PER_PAGE = 60;
+
+export interface AgentTools {
+  /** The same that the page uses, so both follow the same rules. */
+  api: DesignerReviewApi;
+  /** Runs something that takes long, telling the user, who can stop it. */
+  busy<T>(text: string, start: (signal: AbortSignal, say: (text: string) => void) => Promise<T>): Promise<T>;
+  /** Asks the user, in a window of the system. */
+  confirm(message: string, detail: string, yes: string, signal?: AbortSignal): Promise<boolean>;
+  waitForUser(signal: AbortSignal, say: (text: string) => void): (text: string) => Promise<void>;
+  /** The windows that are open now, and a way to choose one as if the user had picked it. */
+  windows(): Promise<OpenWindow[]>;
+  chooseWindow(window: Pick<OpenWindow, 'program' | 'title'> & Partial<OpenWindow>): string;
+  choosePrototype(path: string): string;
+  openSide(project: Project, screen: Screen, side: 'reference' | 'target', signal: AbortSignal, visible: boolean): Promise<{ target: Target; close: () => void }>;
+  keepSteps(projectId: string, screenId: string, steps: Step[], side: 'reference' | 'target'): Promise<Project>;
+  addScreen(projectId: string, boardId: string, title: string): Promise<Screen>;
+  /** Shows the page what changed. */
+  changed(projectId: string): void;
+}
+
+/** One side of a screen, open for the agent. */
+interface Session {
+  project: Project;
+  screen: Screen;
+  side: 'reference' | 'target';
+  target: Target;
+  steps: Step[];
+  controls: Control[];
+  signal: AbortSignal;
+  /** Whether the user can use it too. A program of Windows always is. */
+  visible: boolean;
+  say: (text: string) => void;
+  end: () => Promise<void>;
+}
+
+const words = (text: string): AgentContent => ({ type: 'text', text });
+const picture = (png: Buffer): AgentContent => ({ type: 'image', data: png.toString('base64'), mimeType: 'image/png' });
+const isPrototypeReal = (project: Project) => project.reference.kind === 'site';
+const NAMES = { target: 'a aplicação', reference: 'o protótipo' };
+const listed = (steps: Step[]) => (steps.length ? steps.map(inSentence).join('; ') : 'nenhum');
+
+/** What an agent of outside can do with the reviews. One thing at a time, and always in sight of the user. */
+export class AgentService implements AgentHandler {
+  private session: Session | null = null;
+  /** The reviews that the user let agents use, until the tool closes. */
+  private readonly allowed = new Set<string>();
+  private queue: Promise<unknown> = Promise.resolve();
+  private idle: NodeJS.Timeout | undefined;
+  private agent = 'Um agente';
+
+  constructor(private readonly tools: AgentTools) {}
+
+  call = ({ action, input, agent, signal }: AgentCall): Promise<AgentContent[]> => {
+    const next = this.queue.then(async () => {
+      signal.throwIfAborted();
+      this.agent = agent;
+      clearTimeout(this.idle);
+      try {
+        return await this.answer(action, input, signal);
+      } finally {
+        this.idle = setTimeout(() => void this.session?.end(), IDLE);
+      }
+    });
+    this.queue = next.catch(() => {});
+    return next;
+  };
+
+  onLeave = (): void => void this.session?.end();
+
+  private answer(action: string, raw: unknown, signal: AbortSignal): Promise<AgentContent[]> {
+    if (!Object.hasOwn(ACTIONS, action)) throw new Error(`Não existe a ação ${action}.`);
+    const name = action as ActionName;
+    const { success, data, error } = ACTIONS[name].input.safeParse(raw);
+    if (!success) throw new Error(`O pedido está errado. ${error.issues.map(({ path, message }) => `${path.join('.')}: ${message}`).join('; ')}`);
+    // Each one takes what its own schema says.
+    return (this[name] as (input: unknown, signal: AbortSignal) => Promise<AgentContent[]>)(data, signal);
+  }
+
+  private async read(id: string, signal: AbortSignal): Promise<Project> {
+    const { project } = await this.tools.api.openProject(id);
+    if (!this.allowed.has(id)) {
+      const yes = await this.tools.confirm(`${this.agent} quer usar a revisão “${project.name}”`, `Aplicação: ${nameOfTarget(project.target)}\n\nEle vai ver, clicar e digitar na aplicação e no protótipo. As imagens e os textos dos dois vão para a IA que você usa nele.\n\nEle não digita senhas, e pede a sua permissão antes de enviar, comprar ou apagar.`, 'Permitir', signal);
+      signal.throwIfAborted();
+      if (!yes) throw new Error('O usuário não permitiu usar esta revisão. Pergunte a ele antes de tentar de novo.');
+      this.allowed.add(id);
+    }
+    return project;
+  }
+  private screenOf(project: Project, id: string): Screen {
+    const screen = project.screens.find((candidate) => candidate.id === id);
+    if (!screen) throw new Error('Essa tela não está na revisão. Veja os ids em `review`.');
+    return screen;
+  }
+
+  /** The last time each screen was compared, whatever the run. */
+  private async results(project: Project): Promise<Map<string, { run: Run; result: ScreenResult }>> {
+    const found = new Map<string, { run: Run; result: ScreenResult }>();
+    const { runs } = await this.tools.api.openProject(project.id);
+    for (const { id } of runs) {
+      if (project.screens.every((screen) => found.has(screen.id))) break;
+      const run = await this.tools.api.getRun(project.id, id).catch(() => null);
+      for (const result of run?.screens ?? []) if (!found.has(result.screenId)) found.set(result.screenId, { run: run!, result });
+    }
+    return found;
+  }
+
+  // ---- The reviews
+
+  async reviews(): Promise<AgentContent[]> {
+    const all = await this.tools.api.listProjects();
+    return [words(all.length ? all.map(({ id, name, screens }) => `- ${id}: “${name}”, ${screens} ${screens === 1 ? 'tela' : 'telas'}`).join('\n') : 'Nenhuma revisão ainda. Crie uma com `create_review`.')];
+  }
+
+  async create_review({ name, prototype, application, title_bar: frame = false }: InputOf<'create_review'>, signal: AbortSignal): Promise<AgentContent[]> {
+    await this.session?.end();
+    const { api, windows, chooseWindow, choosePrototype, confirm } = this.tools;
+    if (!isSite(prototype) && !(isAbsolute(prototype) && (await stat(prototype).catch(() => null)))) throw new Error(`Não há nada em ${prototype}. Dê o caminho completo do protótipo, ou o endereço dele.`);
+    let target: Parameters<typeof api.createProject>[0]['target'];
+    let shown = application;
+    if (isSite(application)) target = application;
+    else {
+      const wanted = application.toLowerCase();
+      const isFile = isAbsolute(application) && wanted.endsWith('.exe');
+      const found = (await windows()).filter(({ title, program }) => (isFile ? program.toLowerCase() === wanted : title.toLowerCase().includes(wanted)));
+      // Which ones they are is not told: the titles of what the user has open are theirs.
+      if (found.length > 1) throw new Error(`${found.length} janelas combinam com isso. Dê um trecho maior do título, ou peça ao usuário para fechar as outras.`);
+      const [window] = found;
+      if (!window && !isFile) throw new Error('Nenhuma janela aberta tem isso no título. Peça ao usuário para abrir o programa, ou dê o caminho completo do .exe.');
+      if (!window && !(await stat(application).catch(() => null))) throw new Error(`Não existe ${application}.`);
+      target = { choice: chooseWindow(window ?? { program: application, title: '' }) };
+      shown = window ? `janela “${window.title}”, de ${fileOf(window.program)}` : application;
+    }
+    const yes = await confirm(`${this.agent} quer criar a revisão “${name}”`, `Protótipo: ${prototype}\nAplicação: ${shown}\n\nEle vai ver, clicar e digitar nos dois. As imagens e os textos vão para a IA que você usa nele.\n\nEle não digita senhas, e pede a sua permissão antes de enviar, comprar ou apagar.`, 'Permitir', signal);
+    signal.throwIfAborted();
+    if (!yes) throw new Error('O usuário não permitiu. Pergunte a ele o que comparar.');
+    const project = await api.createProject({ name, reference: isSite(prototype) ? { url: prototype } : { choice: choosePrototype(prototype) }, target });
+    this.allowed.add(project.id);
+    if (frame && project.target.kind === 'window') await api.updateProject(project.id, { frame });
+    this.tools.changed(project.id);
+    return this.review({ review: project.id }, signal);
+  }
+
+  async review({ review }: InputOf<'review'>, signal: AbortSignal): Promise<AgentContent[]> {
+    const project = await this.read(review, signal);
+    const results = await this.results(project);
+    const { reference, target } = project;
+    const { rule, wrap } = fence();
+    const screens = project.screens.map((screen) => {
+      const known = results.get(screen.id)?.result;
+      const last = !known ? 'nunca comparada' : known.error ? `não foi possível comparar: ${known.error}` : `${this.openOf(project, known).length} diferenças em aberto`;
+      return `- ${screen.id}: “${screen.title}”, da tela do protótipo ${screen.boardId}, ${screen.width} × ${screen.height}. Última comparação: ${last}.\n  Passos na aplicação: ${listed(screen.steps)}. No protótipo: ${listed(screen.referenceSteps)}.`;
+    });
+    return [
+      words(
+        [
+          `Revisão ${project.id}: “${project.name}”`,
+          rule,
+          `Protótipo: ${REFERENCE_KINDS[reference.kind]}. Aplicação: ${target.kind === 'window' ? `programa do Windows, ${nameOfTarget(target)}` : target.url}.`,
+          `Telas do protótipo:\n${wrap(reference.boards.map((board) => `- ${board.id}: “${board.title}”, ${board.width} × ${board.height}${board.scrolls ? ', página que rola' : ''}${board.kind === 'image' ? ', imagem' : ''}`).join('\n'))}`,
+          `Telas comparadas:\n${wrap(screens.join('\n'))}`,
+          ...(reference.notes.length ? [`Avisos ao ler o protótipo:\n${wrap(reference.notes.join('\n'))}`] : []),
+        ].join('\n\n'),
+      ),
+    ];
+  }
+
+  async add_screen({ review, board, title }: InputOf<'add_screen'>, signal: AbortSignal): Promise<AgentContent[]> {
+    await this.read(review, signal);
+    const screen = await this.tools.addScreen(review, board, title);
+    this.tools.changed(review);
+    return [words(`Tela ${screen.id} criada: “${screen.title}”. Abra cada lado, chegue ao estado que ela representa e guarde os passos.`)];
+  }
+
+  // ---- What is open
+
+  async open({ review, screen: id, side: chosen, from_start: fromStart = false }: InputOf<'open'>, signal: AbortSignal): Promise<AgentContent[]> {
+    const project = await this.read(review, signal);
+    const screen = this.screenOf(project, id);
+    const side = chosen === 'prototype' ? 'reference' : 'target';
+    const steps = fromStart ? [] : side === 'target' ? screen.steps : screen.referenceSteps;
+    const risky = side === 'target' || isPrototypeReal(project) ? steps.filter((step) => step.risky) : [];
+    if (risky.length && !(await this.tools.confirm('Estes passos podem comprar, apagar ou sair da conta. Repetir?', risky.map(describeStep).join('\n'), 'Repetir os passos', signal))) throw new Error('O usuário não permitiu repetir os passos guardados.');
+    signal.throwIfAborted();
+    const notes = await this.start(project, screen, side, steps, steps.some((step) => step.do === 'type' && step.secret), signal);
+    return this.seen([`Aberto: ${NAMES[side]}, na tela “${screen.title}”.`, ...notes]);
+  }
+
+  /** Opens one side and does the steps. Returns what is worth telling about them. */
+  private async start(project: Project, screen: Screen, side: Session['side'], steps: Step[], visible: boolean, signal: AbortSignal): Promise<string[]> {
+    await this.session?.end();
+    const opened = Promise.withResolvers<string[]>();
+    const what = NAMES[side];
+    const ended = Promise.withResolvers<void>();
+    // Lasts for as long as it is open, so the user sees it, can stop it, and starts nothing over it.
+    const work = this.tools.busy(`${this.agent} está abrindo ${what}`, async (stopped, say) => {
+      const { target, close } = await this.tools.openSide(project, screen, side, stopped, visible);
+      try {
+        if (side === 'target') await target.open(screen.url);
+        const notes = await follow(target, steps, this.tools.waitForUser(stopped, say));
+        const end = async () => {
+          ended.resolve();
+          await work.catch(() => {});
+        };
+        this.session = { project, screen, side, target, steps: [...steps], controls: [], signal: stopped, visible: visible || project.target.kind === 'window' && side === 'target', say, end };
+        say(`${this.agent} está usando ${what}`);
+        opened.resolve(notes);
+        await Promise.race([ended.promise, new Promise((resolve) => stopped.addEventListener('abort', resolve, { once: true }))]);
+      } finally {
+        this.session = null;
+        close();
+      }
+    });
+    work.catch(opened.reject);
+    signal.addEventListener('abort', () => ended.resolve(), { once: true });
+    return opened.promise;
+  }
+
+  /** The picture and the list, after whatever was done. */
+  private async seen(told: string[] = []): Promise<AgentContent[]> {
+    const { target } = this.here();
+    const shot = await target.glance();
+    const controls = await target.controls();
+    // It may have been closed meanwhile.
+    this.here().controls = controls;
+    const { rule, wrap } = fence();
+    return [words([...told, rule, wrap(`${target.place()}\n${listControls(controls) || '(nada que possa ser usado)'}`)].join('\n\n')), picture(shot)];
+  }
+  private here(): Session {
+    if (!this.session) throw new Error('Não há nada aberto. O usuário pode ter interrompido, ou passou muito tempo. Use `open`.');
+    return this.session;
+  }
+
+  look = (): Promise<AgentContent[]> => this.seen();
+
+  async act({ action, element, text, key }: InputOf<'act'>, signal: AbortSignal): Promise<AgentContent[]> {
+    const { target, controls, side, project } = this.here();
+    let step: StepAction;
+    let control: Control | null = null;
+    if (action === 'go') {
+      if (side === 'target' ? project.target.kind !== 'site' : !isPrototypeReal(project)) throw new Error('Só em sites. Use o que há na tela.');
+      const url = URL.parse(text ?? '', target.place());
+      if (!url || url.origin !== new URL(target.place()).origin) throw new Error('Só para outro endereço do mesmo site.');
+      step = { do: 'open', url: url.href };
+    } else if (action === 'ask_user') {
+      const field = controls[element ?? -1];
+      if (!field || field.kind === 'press') throw new Error('Diga o número do campo que o usuário deve preencher.');
+      const { role, name, text: written, path, x, y } = field;
+      step = { do: 'type', on: { role, name, text: written, path, x, y }, text: '', secret: true };
+    } else {
+      const chosen = toStep({ action, element, text, key }, controls);
+      if (typeof chosen === 'string') throw new Error(chosen);
+      ({ step, control } = chosen);
+    }
+    const next = withRisk(step, newId());
+    const isReal = side === 'target' || isPrototypeReal(project);
+    const why = isReal ? needsConsent(step, control, target.place()) : null;
+    if (why && !(await this.tools.confirm(`${this.agent} quer: ${inSentence(next)}`, `${why}\n\nPermita só se isso não causar nada que você não queira.`, 'Permitir', signal))) throw new Error(`O usuário não permitiu ${inSentence(next)}. Procure outro caminho.`);
+    signal.throwIfAborted();
+    // The user needs to see the page to type in it.
+    if (action === 'ask_user' && !this.here().visible) await this.start(project, this.here().screen, side, this.here().steps, true, signal);
+    const now = this.here();
+    now.say(`${this.agent}: ${inSentence(next)}`);
+    if (action === 'ask_user') await follow(now.target, [next], this.tools.waitForUser(now.signal, now.say));
+    else await now.target.act(step);
+    now.steps.push(next);
+    return this.seen([`Feito: ${inSentence(next)}.`]);
+  }
+
+  async keep_steps(): Promise<AgentContent[]> {
+    const { project, screen, steps, side } = this.here();
+    await this.tools.keepSteps(project.id, screen.id, steps, side);
+    this.tools.changed(project.id);
+    return [words(`Guardado como o caminho até “${screen.title}” ${side === 'target' ? 'na aplicação' : 'no protótipo'}: ${listed(steps)}.`)];
+  }
+
+  async close(): Promise<AgentContent[]> {
+    await this.session?.end();
+    return [words('Fechado.')];
+  }
+
+  // ---- The comparison
+
+  /** What the user has not decided to leave as it is. The worst first. */
+  private openOf(project: Project, result: ScreenResult): Finding[] {
+    const order = Object.keys(SEVERITIES);
+    return result.findings.filter((finding) => statusOf(result.screenId, finding, project.decisions) === 'open').sort((a, b) => order.indexOf(a.severity) - order.indexOf(b.severity));
+  }
+
+  async compare({ review, screens, links = false }: InputOf<'compare'>, signal: AbortSignal): Promise<AgentContent[]> {
+    const project = await this.read(review, signal);
+    await this.session?.end();
+    const chosen = screens?.length ? screens.map((id) => this.screenOf(project, id)) : project.screens;
+    const onAbort = () => void this.tools.api.stop();
+    signal.addEventListener('abort', onAbort, { once: true });
+    const run = await this.tools.api.run(review, chosen.map(({ id }) => id), { links }).finally(() => signal.removeEventListener('abort', onAbort));
+    if (!run) throw new Error('O usuário interrompeu a comparação. Nada foi verificado.');
+    this.tools.changed(review);
+    const lines = run.screens.map((result) => {
+      if (result.error) return `- ${result.screenId}, “${result.title}”: NÃO VERIFICADA. ${result.error}`;
+      const open = this.openOf(project, result);
+      const decided = result.findings.length - open.length;
+      return `- ${result.screenId}, “${result.title}”: ${open.length ? `${open.length} diferenças em aberto` : 'nenhuma diferença em aberto'}${decided ? `, e ${decided} que o usuário já decidiu` : ''}.${result.notes.map((note) => `\n  Aviso: ${note}`).join('')}`;
+    });
+    const { rule, wrap } = fence();
+    return [words(`Comparadas ${run.screens.length} telas. Leia cada uma com \`result\`.\n\n${rule}\n\n${wrap(lines.join('\n'))}`)];
+  }
+
+  private async lastOf(review: string, screen: string, signal: AbortSignal) {
+    const project = await this.read(review, signal);
+    const { title } = this.screenOf(project, screen);
+    const known = (await this.results(project)).get(screen);
+    if (!known) throw new Error(`“${title}” ainda não foi comparada. Use \`compare\`.`);
+    return { project, ...known };
+  }
+
+  async result({ review, screen, skip = 0 }: InputOf<'result'>, signal: AbortSignal): Promise<AgentContent[]> {
+    const { project, result } = await this.lastOf(review, screen, signal);
+    if (result.error) return [words(`“${result.title}” NÃO FOI VERIFICADA. ${result.error}`)];
+    const open = this.openOf(project, result);
+    const { rule, wrap } = fence();
+    const lines = open.slice(skip, skip + PER_PAGE).map(({ severity, property, subject, text, reference, target }) => {
+      const at = target ?? reference;
+      return `- ${SEVERITIES[severity]}, ${PROPERTIES[property].toLowerCase()}. ${subject}: ${text}${at ? ` (em ${Math.round(at.x)}, ${Math.round(at.y)})` : ''}`;
+    });
+    const left = open.length - skip - lines.length;
+    return [words([`“${result.title}”: ${open.length ? `${open.length} diferenças em aberto, medidas nos dois lados.` : 'nenhuma diferença em aberto. A tela está igual ao protótipo.'}`, rule, wrap([...lines, ...result.notes.map((note) => `Aviso: ${note}`)].join('\n') || '(nada)'), ...(left > 0 ? [`Faltam ${left}. Continue com skip ${skip + lines.length}.`] : [])].join('\n\n'))];
+  }
+
+  async picture({ review, screen, image }: InputOf<'picture'>, signal: AbortSignal): Promise<AgentContent[]> {
+    const { run, result } = await this.lastOf(review, screen, signal);
+    if (!result.images) throw new Error('Esta tela não foi comparada, então não há imagem.');
+    const file = { prototype: result.images.reference, application: result.images.target, difference: result.images.difference }[image];
+    const [, data = ''] = (await this.tools.api.runPicture(review, run.id, file)).split(',');
+    return [picture(Buffer.from(data, 'base64'))];
+  }
+}

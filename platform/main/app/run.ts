@@ -8,6 +8,7 @@ import { registerApi } from '../ipc';
 import type { AgentProvider } from '../providers/types';
 import { SettingsFile } from '../settings';
 import { isWebUrl } from '../validation';
+import { AgentDoor, type AgentHandler } from './agent-door';
 import { platformApi } from './api';
 import { GlobalShortcut } from './global-shortcut';
 import { choosePlaces, type Places } from './places';
@@ -30,6 +31,8 @@ export interface AppHost extends Places {
   broadcast<E extends { type: string }>(event: E): void;
   /** Answers what the interface asks. Only the app's own page gets an answer. */
   register<Api extends object>(channels: Record<keyof Api & string, string>, api: Api): void;
+  /** Lets agents of outside use the app, with the actions that its package offers. */
+  serveAgent(handler: AgentHandler): void;
 }
 
 export interface RunningApp {
@@ -186,6 +189,7 @@ export function runApp(options: AppOptions): void {
     const agents: Agents | null = options.agents?.(options.version, broadcast) ?? null;
     const getWindow = () => window;
     registerApi(getWindow, PLATFORM_CHANNELS, platformApi({ window: getWindow, settings, folders, presence, agents, shortcut, onUnsavedFiles: (count) => (unsavedFiles = count) }));
+    let door: AgentDoor | null = null;
     const running = options.start?.({
       ...places,
       window: getWindow,
@@ -198,6 +202,11 @@ export function runApp(options: AppOptions): void {
       },
       broadcast,
       register: (channels, api) => registerApi(getWindow, channels, api),
+      serveAgent(handler) {
+        const opening = (door = new AgentDoor(handler));
+        // Without it the app still works, only not for the agents.
+        opening.open().then(() => presence.setDoor(opening.address), (error: unknown) => console.error(error));
+      },
     });
     const tray = { name: options.name, icon: options.icon, open: showWindow, items: running?.tray ?? [], quit: () => app.quit() };
     setMenu();
@@ -208,6 +217,7 @@ export function runApp(options: AppOptions): void {
 
     const stop = async () => {
       unfollow();
+      door?.close();
       await running?.dispose();
       agents?.dispose();
       folders.close();

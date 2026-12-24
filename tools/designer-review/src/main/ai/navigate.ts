@@ -9,7 +9,8 @@ import { needsConsent } from './risk';
 
 const MAX_STEPS = 20;
 
-const action = z.object({
+/** What an AI answers when it chooses the next step. */
+export const action = z.object({
   action: z.enum(['click', 'type', 'select', 'hover', 'press', 'scroll', 'wait', 'done', 'give_up']),
   element: z.number().int().nullish(),
   text: z.string().max(1000).nullish(),
@@ -28,7 +29,7 @@ export interface Navigation {
   onStep: (step: Step) => void;
 }
 
-function listControls(controls: Control[]): string {
+export function listControls(controls: Control[]): string {
   return controls
     .map(({ role, name, text, kind, value, options, link, near }, index) => {
       const parts = [`[${index}] ${role} "${name || text}"`];
@@ -43,7 +44,7 @@ function listControls(controls: Control[]): string {
 }
 
 /** The action the AI chose, as a step, or what is wrong with it. */
-function toStep({ action: chosen, element, text, key }: z.infer<typeof action>, controls: Control[]): { step: StepAction; control: Control | null } | string {
+export function toStep({ action: chosen, element, text, key }: z.infer<typeof action>, controls: Control[]): { step: StepAction; control: Control | null } | string {
   if (chosen === 'press') return key ? { step: { do: 'press', key }, control: null } : 'Faltou dizer a tecla.';
   if (chosen === 'scroll') return { step: { do: 'scroll', y: Math.max(0, Math.min(100_000, Math.round(Number(text) || 0))) }, control: null };
   if (chosen === 'wait') return { step: { do: 'wait', text: text ?? '', seconds: text ? 10 : 2 }, control: null };

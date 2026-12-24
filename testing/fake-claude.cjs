@@ -5,6 +5,16 @@ if (args[0] === 'auth') return console.log(JSON.stringify({ loggedIn: true, auth
 
 const fs = require('node:fs');
 const path = require('node:path');
+if (args[0] === 'mcp') {
+  const file = path.join(process.env.USERPROFILE, 'claude-mcp.json');
+  const servers = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : {};
+  const name = args[1] === 'add' ? args[args.indexOf('--') - 1] : args[2];
+  if (args[1] === 'add') servers[name] = args.slice(args.indexOf('--') + 1);
+  else if (!servers[name]) return (process.exitCode = 1);
+  if (args[1] === 'get') return console.log(`${name}:\n  Command: ${servers[name][0]}\n  Args: ${servers[name].slice(1).join(' ')}`);
+  if (args[1] === 'remove') delete servers[name];
+  return fs.writeFileSync(file, JSON.stringify(servers));
+}
 const session_id = require('node:crypto').randomUUID();
 const send = (message) => process.stdout.write(`${JSON.stringify(message)}\n`);
 const waiting = new Map();

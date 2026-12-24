@@ -11,6 +11,7 @@ import { withRisk } from '@tool/shared/risk';
 import { newId, screenFor, sideOf, windowHeight } from '@tool/shared/screens';
 import { addStep, describeStep, inSentence } from '@tool/shared/steps';
 import { fileOf, startOf } from '@tool/shared/target';
+import { AgentService } from './agent/service';
 import { judge } from './ai/judge';
 import { navigate } from './ai/navigate';
 import type { Recorded } from './browser/schema';
@@ -22,7 +23,7 @@ import { fixedSize, ReferenceView } from './reference/view';
 import { toHtml, toMarkdown } from './report';
 import { review } from './review';
 import { Store } from './store';
-import { openSite, type Target } from './target';
+import { openSite, targetOf, type Target } from './target';
 import { openWindows, WindowTarget, type LiveWindow } from './windows/target';
 import * as valid from './validation';
 
@@ -34,7 +35,7 @@ interface Work {
   goOn: (() => void) | null;
 }
 
-export function startDesignerReview({ register, broadcast, data, window, providers }: AppHost): RunningApp {
+export function startDesignerReview({ register, serveAgent, broadcast, showWindow, data, window, providers }: AppHost): RunningApp {
   const store = new Store(join(data, 'reviews'));
   const chosen = new Map<string, string>();
   /** Programs the user picked. The page only gets a name for each. */
@@ -81,8 +82,8 @@ export function startDesignerReview({ register, broadcast, data, window, provide
   };
 
   /** Asked in a window of the system, which no page can answer by itself. */
-  async function confirm(message: string, detail: string, yes: string): Promise<boolean> {
-    const options: MessageBoxOptions = { type: 'warning', title: 'Designer Review', message, detail, buttons: [yes, 'Cancelar'], defaultId: 1, cancelId: 1, noLink: true };
+  async function confirm(message: string, detail: string, yes: string, signal?: AbortSignal): Promise<boolean> {
+    const options: MessageBoxOptions = { type: 'warning', title: 'Designer Review', message, detail, buttons: [yes, 'Cancelar'], defaultId: 1, cancelId: 1, noLink: true, ...(signal && { signal }) };
     const parent = window();
     const { response } = await (parent ? dialog.showMessageBox(parent, options) : dialog.showMessageBox(options));
     return response === 0;
@@ -216,7 +217,7 @@ export function startDesignerReview({ register, broadcast, data, window, provide
     window()?.once('closed', () => void endRecording(true).catch(() => {}));
   }
 
-  register<DesignerReviewApi>(DESIGNER_REVIEW_CHANNELS, {
+  const api: DesignerReviewApi = {
     listProjects: async () => (await store.list()).map(({ id, name, screens, updatedAt }) => ({ id, name, screens: screens.length, updatedAt })),
     async openProject(id) {
       return { project: await store.read(id), runs: await store.runs(id) };
@@ -559,7 +560,64 @@ export function startDesignerReview({ register, broadcast, data, window, provide
       await writeFile(filePath, format === 'markdown' ? toMarkdown(project, run) : await toHtml(project, run, (file) => pictureOf(join(folder, valid.pictureName.parse(file)))));
       return filePath;
     },
-  });
+  };
+  register<DesignerReviewApi>(DESIGNER_REVIEW_CHANNELS, api);
+
+  /** One side of a screen, for an agent to drive. */
+  async function openSide(project: Project, screen: Screen, side: 'reference' | 'target', signal: AbortSignal, visible: boolean): Promise<{ target: Target; close: () => void }> {
+    if (side === 'target') {
+      const target = await openTarget(project, screen, signal, visible);
+      return { target, close: target.close };
+    }
+    const board = project.reference.boards.find(({ id }) => id === screen.boardId);
+    if (!board) throw new Error('Esta tela não existe mais no protótipo.');
+    const view = new ReferenceView(project.reference, store.referenceOf(project.id), signal, project.id);
+    try {
+      const page = await view.open(board, screen, visible ? { visible: { title: `${project.name}: protótipo`, onClosed: () => work?.controller.abort(new Error('A janela do protótipo foi fechada.')) } } : {});
+      return {
+        target: targetOf(page),
+        close: () => {
+          page.close();
+          view.close();
+        },
+      };
+    } catch (error) {
+      view.close();
+      throw error;
+    }
+  }
+
+  const choose = <T>(among: Map<string, T>, value: T) => {
+    const id = newId();
+    among.set(id, value);
+    return id;
+  };
+  serveAgent(
+    new AgentService({
+      api,
+      busy,
+      waitForUser,
+      confirm(...asked) {
+        // The user may be looking at the terminal where the agent is.
+        showWindow();
+        return confirm(...asked);
+      },
+      windows: openWindows,
+      chooseWindow: ({ program, title, window: handle, process }) => choose(programs, { program, title, ...(handle !== undefined && process !== undefined && { live: { window: handle, process } }) }),
+      choosePrototype: (path) => choose(chosen, path),
+      openSide,
+      keepSteps,
+      async addScreen(id, boardId, title) {
+        const project = await store.read(id);
+        const board = project.reference.boards.find((candidate) => candidate.id === boardId);
+        if (!board) throw new Error('Essa tela não existe no protótipo. Veja os ids em `review`.');
+        const screen = { ...screenFor(board, startOf(project.target)), title };
+        await store.change(id, (now) => ({ ...now, screens: [...now.screens, screen] }));
+        return screen;
+      },
+      changed: (id) => tell({ type: 'review-changed', id }),
+    }),
+  );
 
   return {
     dispose: async () => {

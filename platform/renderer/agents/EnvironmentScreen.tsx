@@ -1,10 +1,12 @@
+import type { ReactNode } from 'react';
 import { Check, CircleAlert, LoaderCircle, RefreshCw, TriangleAlert } from 'lucide-react';
 import { PRODUCT_NAME } from '@platform/shared/product';
 import { PROVIDER_IDS, PROVIDERS, isReady, type EnvStatus, type ProviderId } from '@platform/shared/provider';
 import { CopyButton } from '../ui/CopyButton';
 import type { EnvironmentState } from './useEnvironment';
 
-export function EnvironmentScreen({ statuses, checking, refresh }: EnvironmentState) {
+/** `children` goes after the CLIs. */
+export function EnvironmentScreen({ statuses, checking, refresh, children }: EnvironmentState & { children?: ReactNode }) {
   const ready = PROVIDER_IDS.filter((id) => isReady(statuses[id])).length;
   const summary = checking
     ? 'Consultando os CLIs instalados…'
@@ -31,6 +33,7 @@ export function EnvironmentScreen({ statuses, checking, refresh }: EnvironmentSt
           <ProviderRow key={id} id={id} status={statuses[id]} />
         ))}
       </div>
+      {children}
       <p className="environment-note">
         O {PRODUCT_NAME} usa a conta em que você já entrou pelo terminal. Ele não faz login e não lê suas credenciais.
       </p>

@@ -7,6 +7,11 @@ if (args[0] === 'mcp') {
   const file = require('node:path').join(process.env.USERPROFILE, 'mcp.json');
   const servers = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : [];
   if (args[1] === 'list') return console.log(JSON.stringify(servers));
+  if (args[1] === 'get') {
+    const found = servers.find(({ name }) => name === args[2]);
+    process.exitCode = found ? 0 : 1;
+    return found ? console.log(JSON.stringify(found)) : console.error('No MCP server');
+  }
   const rest = args.slice(args.indexOf('--') + 1);
   if (args[1] === 'add') servers.push({ name: args[2], enabled: true, transport: { type: 'stdio', command: rest[0], args: rest.slice(1) }, auth_status: 'unsupported' });
   fs.writeFileSync(file, JSON.stringify(args[1] === 'remove' ? servers.filter(({ name }) => name !== args[2]) : servers));

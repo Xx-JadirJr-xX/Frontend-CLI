@@ -10,6 +10,7 @@ import type { Command } from '@platform/renderer/palette/commands';
 import { SettingsScreen } from '@platform/renderer/settings/SettingsScreen';
 import { ToolFrame } from '@platform/renderer/shell/ToolFrame';
 import { Mark } from '../Mark';
+import { AgentLinks } from './AgentLink';
 import { ToolList } from './ToolList';
 import { useTools } from './useTools';
 
@@ -54,7 +55,7 @@ export function Home() {
             <Settings size={15} aria-hidden /> Configurações
           </button>
         </nav>
-        {page === 'environment' ? <EnvironmentScreen {...environment} /> : page === 'settings' ? <SettingsScreen statuses={environment.statuses} /> : <ToolList />}
+        {page === 'environment' ? <EnvironmentScreen {...environment}><AgentLinks statuses={environment.statuses} /></EnvironmentScreen> : page === 'settings' ? <SettingsScreen statuses={environment.statuses} /> : <ToolList />}
       </div>
     </ToolFrame>
   );

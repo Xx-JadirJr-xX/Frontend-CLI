@@ -44,6 +44,7 @@ O custo é uma dependência: um pacote feito para o Electron 45 só abre em uma 
 | `platform/main/app` | `runApp`: janela, uma instância só, configurações, atalho, bandeja e saída sem deixar processos |
 | `platform/main/providers`, `agents.ts` | O Claude Code e o Codex pela mesma interface |
 | `platform/main/ask.ts` | Uma pergunta e a resposta, para ferramentas que não precisam de uma conversa |
+| `platform/main/app/agent-door.ts` | A porta por onde um agente usa uma ferramenta aberta |
 | `platform/main/folders.ts` | As pastas em que o usuário confia. Confiar em uma ferramenta vale para todas |
 | `platform/main/settings.ts` | As configurações, em um arquivo que todas leem e acompanham |
 | `platform/shared` | Os modelos: conversas, provedores, configurações |
@@ -62,7 +63,8 @@ Tudo fica em `%APPDATA%\Dev Workstation`:
 | `tools\<ferramenta>\<versão>` | Os programas instalados |
 | `data\<ferramenta>` | Os dados de cada uma. Desinstalar não os apaga |
 | `runtime\<versão>` | Só na versão portátil: o motor das ferramentas |
-| `running` | Quais estão abertas e o que estão fazendo |
+| `running` | Quais estão abertas, o que estão fazendo e por onde um agente as alcança |
+| `agent\link.cmd` | O que os CLIs executam para usar as ferramentas |
 
 O IA Desktop de quem já o usava continua com os dados onde estavam. Eles não são movidos, porque o Git guarda o caminho completo de cada cópia de projeto.
 
@@ -72,6 +74,19 @@ O IA Desktop de quem já o usava continua com os dados onde estavam. Eles não s
 2. O `preload` leva o pedido pelo canal daquele método. Só existem os canais listados em `shared/ipc.ts`.
 3. O processo principal confere a origem, valida os dados com zod e executa.
 4. O que acontece depois volta como evento.
+
+## A ligação dos agentes
+
+O Claude Code e o Codex usam as ferramentas por MCP, o protocolo que os dois aceitam. A ligação fica na workstation, e não em uma ferramenta, e por isso vale no terminal, no IA Desktop e onde mais o CLI rodar.
+
+1. Em **Ambiente**, o usuário conecta o CLI. A workstation usa o próprio comando dele (`claude mcp add`, `codex mcp add`) para registrar `agent\link.cmd`. O caminho desse arquivo nunca muda, e a workstation o reescreve quando uma atualização muda o programa de lugar.
+2. O CLI executa a **ponte** (`workstation/src/main/agent`), que é o executável da workstation rodando como Node. Ela lê o `agent.json` de cada ferramenta instalada, sem abri-las, e oferece as ações.
+3. Quando o agente usa uma ação, a ponte abre a ferramenta, se preciso, e entrega o pedido pela **porta** dela: um pipe deste computador, com nome e chave sorteados a cada abertura e guardados em `running`, na pasta do usuário.
+4. A ferramenta confere o pedido com zod, pede a permissão do usuário quando for o caso e responde com textos e imagens.
+
+Os CLIs desistem do que passa de cerca de um minuto. O que demora mais de 45 s devolve um número de espera, e o agente chama `wait` com ele.
+
+Quem decide o que precisa de permissão é a ferramenta, em uma janela do sistema, porque o CLI pode estar configurado para não perguntar nada. Outro programa que rode com o usuário pode ler a chave e se passar por um agente, mas ele também já alcançaria tudo o que é do usuário.
 
 ## Segurança
 

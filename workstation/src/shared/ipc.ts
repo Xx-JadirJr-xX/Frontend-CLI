@@ -1,4 +1,5 @@
 import type { Activity } from '@platform/shared/ipc';
+import type { ProviderId } from '@platform/shared/provider';
 import type { ToolId } from '@platform/shared/tools';
 
 export interface ToolState {
@@ -19,6 +20,9 @@ export interface ToolList {
   problem: string | null;
 }
 
+/** `other` is a server with the same name that is not this one. */
+export type AgentLinkState = 'on' | 'off' | 'other';
+
 export interface WorkstationApi {
   listTools(): Promise<ToolList>;
   /** Asks again what there is to download. */
@@ -29,6 +33,10 @@ export interface WorkstationApi {
   /** What the user did in the tool stays on the computer. */
   uninstallTool(id: ToolId): Promise<void>;
   openTool(id: ToolId): Promise<void>;
+  /** Whether a CLI is connected to the tools. */
+  agentLink(provider: ProviderId): Promise<AgentLinkState>;
+  /** Adds the connection to the settings of the CLI, or takes it out. */
+  setAgentLink(provider: ProviderId, on: boolean): Promise<AgentLinkState>;
 }
 
 export const WORKSTATION_CHANNELS = {
@@ -38,6 +46,8 @@ export const WORKSTATION_CHANNELS = {
   cancelInstall: 'workstation:cancel-install',
   uninstallTool: 'workstation:uninstall-tool',
   openTool: 'workstation:open-tool',
+  agentLink: 'workstation:agent-link',
+  setAgentLink: 'workstation:set-agent-link',
 } as const satisfies Record<keyof WorkstationApi, string>;
 
 export type WorkstationEvent = { type: 'tools'; list: ToolList };

@@ -123,6 +123,8 @@ export type DesignerReviewEvent =
   /** What is being done. null when nothing is. `waits` when only the user can go on. */
   | { type: 'review-work'; work: { text: string; waits: boolean } | null }
   | { type: 'review-recorded'; steps: Step[] }
+  /** By an agent of outside, so the page has to read it again. */
+  | { type: 'review-changed'; id: string }
   /** The user closed the window of the application. What was recorded is already kept, in the project given. */
   | { type: 'review-recording-closed'; project: Project | null };
 

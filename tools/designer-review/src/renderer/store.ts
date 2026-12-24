@@ -30,7 +30,8 @@ export async function loadProjects(): Promise<void> {
   set({ projects: await window.app.listProjects() });
 }
 
-export async function openProject(id: string): Promise<void> {
+/** `stay` keeps the screen that was open. */
+export async function openProject(id: string, stay = false): Promise<void> {
   const { project, runs } = await window.app.openProject(id);
   const results: State['results'] = {};
   // A run may be of only some of the screens, so each one shows the last time it was compared.
@@ -38,6 +39,10 @@ export async function openProject(id: string): Promise<void> {
     if (project.screens.every((screen) => results[screen.id])) break;
     const run = await window.app.getRun(id, runId).catch(() => null);
     for (const result of run?.screens ?? []) results[result.screenId] ??= { runId, result };
+  }
+  if (stay) {
+    if (get().project?.id === id) set({ project, runs, results });
+    return;
   }
   set({ project, runs, results, screenId: project.screens[0]?.id ?? null, tab: 'result', selected: null, creating: false });
 }
@@ -136,7 +141,11 @@ export function followReview(): void {
   window.app.onEvent<DesignerReviewEvent>((event) => {
     if (event.type === 'review-work') set({ work: event.work });
     else if (event.type === 'review-recorded') set(({ recording }) => ({ recording: recording && { ...recording, steps: event.steps } }));
-    else if (event.type === 'review-recording-closed') {
+    else if (event.type === 'review-changed') {
+      const { project } = get();
+      if (project?.id === event.id) attempt(openProject(event.id, true));
+      else if (!project) attempt(loadProjects());
+    } else if (event.type === 'review-recording-closed') {
       set({ recording: null });
       if (!event.project) return;
       showProject(event.project);
