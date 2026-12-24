@@ -65,6 +65,8 @@ export class WebPage {
   private closed = false;
   /** The state depends on where the page is scrolled to, such as what is under the mouse. */
   private staysInPlace = false;
+  /** What the steps left the mouse over. */
+  private under: Locator | null = null;
   /** How much smaller than its real size the page is being shown. */
   private shrink = 1;
 
@@ -288,7 +290,10 @@ export class WebPage {
   /** Does what a person would do, with real events of mouse and keyboard. Returns how the element was found. */
   async act(step: StepAction | Step): Promise<'name' | 'text' | 'path' | 'place' | null> {
     let by: 'name' | 'text' | 'path' | 'place' | null = null;
-    if (step.do !== 'wait') this.staysInPlace = step.do === 'hover' || step.do === 'scroll';
+    if (step.do !== 'wait') {
+      this.staysInPlace = step.do === 'hover' || step.do === 'scroll';
+      this.under = step.do === 'hover' ? step.on : null;
+    }
     switch (step.do) {
       case 'open':
         await this.goTo(step.url);
@@ -348,12 +353,23 @@ export class WebPage {
   /** The whole page as it is: the picture and everything on it. `inPlace` leaves it scrolled to where the steps left it. */
   async capture(inPlace = false): Promise<Capture> {
     const { webContents } = this.window;
-    if (this.options.visible) await this.exactSize();
-    const quiet = await this.settle();
-    await this.call(z.unknown(), 'wake');
-    await this.settle(4000);
-    const css = [await this.style(STILL)];
+    const css: string[] = [];
     try {
+      if (this.options.visible) {
+        // The mouse of the user, which may be passing over the window, would undo what the steps did.
+        this.window.setIgnoreMouseEvents(true);
+        await this.exactSize();
+      }
+      const quiet = await this.settle();
+      await this.call(z.unknown(), 'wake');
+      await this.settle(4000);
+      if (this.options.visible && this.under) {
+        // It may have passed already. What is no longer there is left as it is.
+        const place = await this.call(located.nullable(), 'locate', this.under);
+        if (place) await this.mouse('mouseMoved', place, 'none');
+        await this.settle(4000);
+      }
+      css.push(await this.style(STILL));
       await this.call(z.unknown(), 'freeze');
       if (!this.staysInPlace && !inPlace) await this.call(z.unknown(), 'toTop');
       const top = await this.call(z.number(), 'top');
@@ -372,7 +388,10 @@ export class WebPage {
       // Who stopped is about to close this window, and a page that is stuck would keep them waiting.
       if (!this.options.signal?.aborted) {
         for (const key of css) await this.waitFor(webContents.removeInsertedCSS(key), ANSWER_LIMIT, () => {}).catch(() => {});
-        if (this.options.visible) await this.fitWindow().catch(() => {});
+        if (this.options.visible && !this.closed) {
+          this.window.setIgnoreMouseEvents(false);
+          await this.fitWindow().catch(() => {});
+        }
       }
     }
   }
