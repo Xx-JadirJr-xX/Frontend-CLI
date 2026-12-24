@@ -52,6 +52,13 @@ describe('camadas juntas', () => {
     const one = await drawn('one-build');
     expect(compare(words, await drawn('other-build'))).toEqual([]);
     for (const line of [14, 17, 20]) expect(compare(words, await drawn('other-build', line))).toEqual([['visual', 'Texto “Café do Largo, retirada às 10:00”']]);
+    // Neither the picture nor the share tell about what is not a difference.
+    const { image: seen, share } = compareCaptures({ looks: words, bitmap: one }, { looks: words, bitmap: await drawn('other-build') }, []).picture;
+    expect([share < 0.0005, seen.data.filter((value, at) => at % 4 === 0 && value === 255 && seen.data[at + 1] === 40).length < 5]).toEqual([true, true]);
+    // A line that is hardly darker than the paper is still something new.
+    const ruled = { width: one.width, height: one.height, data: Uint8Array.from(one.data) };
+    for (let y = 6; y < 26; y += 1) ruled.data.set([213, 215, 214], (y * one.width + 244) * 4);
+    expect(compare(words, ruled)).toEqual([['visual', 'Texto “Café do Largo, retirada às 10:00”']]);
     // Only letters may drift: in a drawing it is a change.
     expect(compare(words.slice(0, 1), await drawn('other-build'))).toHaveLength(1);
   });
