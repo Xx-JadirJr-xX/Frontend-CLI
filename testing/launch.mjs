@@ -27,7 +27,8 @@ export async function launchApp(name, { root: data, env = {} }, args = [], { exe
   const app = await _electron.launch({
     executablePath,
     // Without the GPU, other programs using it cannot slow the tests down.
-    args: [...(executablePath === electronPath ? [name === 'workstation' ? resolve(root, name) : resolve(root, 'tools', name)] : []), '--disable-gpu', `--workstation-root=${data}`, ...args],
+    // And a window behind another one is still drawn: Chromium stops, and a picture of it never comes.
+    args: [...(executablePath === electronPath ? [name === 'workstation' ? resolve(root, name) : resolve(root, 'tools', name)] : []), '--disable-gpu', '--disable-features=CalculateNativeWinOcclusion', `--workstation-root=${data}`, ...args],
     env: cleanEnv(env),
     // Playwright would otherwise force the light theme.
     colorScheme: null,
