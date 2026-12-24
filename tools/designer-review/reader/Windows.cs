@@ -155,7 +155,8 @@ class Subject {
             var handle = canvas.GetHdc();
             var done = Native.PrintWindow(layer, handle, 2);
             canvas.ReleaseHdc(handle);
-            if (!done) canvas.CopyFromScreen(rect.Left, rect.Top, 0, 0, part.Size);
+            // Never from the screen: what is there may be of another program.
+            if (!done) throw new Failure("O Windows não deixou ver a janela da aplicação.");
           }
           // Only what is seen of it: the margin around would come out black.
           var piece = new Rectangle(seen.Left - rect.Left, seen.Top - rect.Top, seen.Width, seen.Height);

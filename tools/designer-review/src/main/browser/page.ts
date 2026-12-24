@@ -19,6 +19,8 @@ export interface Capture {
   size: Size;
   looks: Look[];
   notes: string[];
+  /** How far down the page was scrolled. The picture and the measures are always from the top of the page. */
+  top: number;
 }
 
 export interface PageOptions {
@@ -343,8 +345,8 @@ export class WebPage {
     return by;
   }
 
-  /** The whole page as it is: the picture and everything on it. */
-  async capture(): Promise<Capture> {
+  /** The whole page as it is: the picture and everything on it. `inPlace` leaves it scrolled to where the steps left it. */
+  async capture(inPlace = false): Promise<Capture> {
     const { webContents } = this.window;
     if (this.options.visible) await this.exactSize();
     const quiet = await this.settle();
@@ -353,7 +355,8 @@ export class WebPage {
     const css = [await this.style(STILL)];
     try {
       await this.call(z.unknown(), 'freeze');
-      if (!this.staysInPlace) await this.call(z.unknown(), 'toTop');
+      if (!this.staysInPlace && !inPlace) await this.call(z.unknown(), 'toTop');
+      const top = await this.call(z.number(), 'top');
       const { size, looks, full } = await this.call(measurement, 'measure');
       const height = Math.min(MAX_HEIGHT, Math.ceil(size.height));
       if (size.height > MAX_HEIGHT) css.push(await this.style(CUT));
@@ -364,7 +367,7 @@ export class WebPage {
       if (size.height > MAX_HEIGHT) notes.push(`A página é mais alta que ${MAX_HEIGHT} px, e a imagem só tem o começo.`);
       const drawn = { width: this.options.size.width, height };
       const png = Buffer.from(data, 'base64');
-      return { png: (this.options.scale ?? 1) === 1 ? png : nativeImage.createFromBuffer(png).resize({ ...drawn, quality: 'best' }).toPNG(), size: drawn, looks, notes };
+      return { png: (this.options.scale ?? 1) === 1 ? png : nativeImage.createFromBuffer(png).resize({ ...drawn, quality: 'best' }).toPNG(), size: drawn, looks, notes, top };
     } finally {
       // Who stopped is about to close this window, and a page that is stuck would keep them waiting.
       if (!this.options.signal?.aborted) {

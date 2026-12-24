@@ -13,7 +13,7 @@ import { findElement, findWindow, locatorOf, own, textOf, tidy } from './find';
 import { windowLooks } from './looks';
 import { WindowReader } from './reader';
 import { isControl, roleOf } from './roles';
-import type { Element, View, Watched } from './schema';
+import type { Element, OpenWindow, View, Watched } from './schema';
 
 const OPEN_LIMIT = 45_000;
 const CLOSE_LIMIT = 10_000;
@@ -26,11 +26,17 @@ const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 const isChromium = (program: string) => ['resources.pak', 'chrome_100_percent.pak', 'icudtl.dat'].some((file) => existsSync(join(dirname(program), file)));
 const CHROMIUM_ARGS = ['--force-renderer-accessibility', '--disable-features=CalculateNativeWinOcclusion'];
 
+/** Tells a window from all others, while it is open. */
+export type LiveWindow = Pick<OpenWindow, 'window' | 'process'>;
+
 export interface WindowOptions {
   program: Program;
   /** null leaves the window as it is. */
   size: Size | null;
   signal?: AbortSignal;
+  /** The very window the user picked, or that was opened for them. Others may have the same title. */
+  live?: LiveWindow;
+  onLive?: (window: LiveWindow) => void;
   /** Follows what the user does. */
   onRecorded?: (step: Recorded) => void;
 }
@@ -41,6 +47,8 @@ function toRecorded(told: Watched): Recorded {
   const on = { role: roleOf({ kind, role }), name: tidy(name), text: told.do === 'click' ? tidy(name, 100) : '', path, x, y };
   return told.do === 'click' ? { do: 'click', on, submits: false } : { do: 'type', on, text: secret ? '' : value.slice(0, 5000), secret };
 }
+
+const isSame = (a: LiveWindow, b: LiveWindow) => a.window === b.window && a.process === b.process;
 
 /** A program of Windows, driven the way a screen reader would: without taking the mouse from the user when it can be avoided. */
 export class WindowTarget implements Target {
@@ -59,11 +67,17 @@ export class WindowTarget implements Target {
     this.options.signal?.throwIfAborted();
   };
 
-  private find = async () => findWindow(await this.reader.windows(), this.options.program.program, this.options.program.title);
+  /** Among those of the program, without the ones in `except`. */
+  private async find(except: OpenWindow[] = []): Promise<OpenWindow | null> {
+    const { program, live } = this.options;
+    const windows = (await this.reader.windows()).filter((window) => !except.some((other) => isSame(window, other)));
+    return windows.find((window) => live && isSame(window, live) && window.program.toLowerCase() === program.program.toLowerCase()) ?? findWindow(windows, program.program, program.title);
+  }
 
-  private async launch(): Promise<void> {
+  private async launch(): Promise<OpenWindow> {
     const { program } = this.options.program;
     if (!existsSync(program) || !/\.exe$/i.test(program)) throw new Error(`Não encontrei ${fileOf(program)} em ${dirname(program)}. Abra o programa e tente de novo.`);
+    const before = await this.reader.windows();
     const child = spawn(program, isChromium(program) ? CHROMIUM_ARGS : [], { cwd: dirname(program), detached: true, stdio: 'ignore' });
     const failed = new Promise<never>((_resolve, reject) => child.once('error', (error) => reject(new Error(`Não foi possível abrir ${fileOf(program)}. (${error.message})`))));
     failed.catch(() => {});
@@ -71,11 +85,12 @@ export class WindowTarget implements Target {
     const wait = async () => {
       for (const end = Date.now() + OPEN_LIMIT; Date.now() < end; ) {
         await this.pause(300);
-        if (await this.find()) return;
+        const window = await this.find(before);
+        if (window) return window;
       }
       throw new Error(`${fileOf(program)} não mostrou nenhuma janela.`);
     };
-    await Promise.race([wait(), failed]);
+    return Promise.race([wait(), failed]);
   }
 
   async open(start: string): Promise<void> {
@@ -83,13 +98,13 @@ export class WindowTarget implements Target {
     let window = await this.find();
     if (window && start === AGAIN) {
       await this.reader.attach(window.window, program.frame);
+      const closing = window;
       await this.reader.closeWindow();
-      for (const end = Date.now() + CLOSE_LIMIT; await this.find(); await this.pause(200)) if (Date.now() > end) throw new Error('O programa não fechou. Veja se ele está perguntando algo, feche-o e tente de novo.');
+      for (const end = Date.now() + CLOSE_LIMIT; (await this.reader.windows()).some((other) => isSame(other, closing)); await this.pause(200)) if (Date.now() > end) throw new Error('O programa não fechou. Veja se ele está perguntando algo, feche-o e tente de novo.');
       window = null;
     }
-    if (!window) await this.launch();
-    window ??= await this.find();
-    if (!window) throw new Error('A janela da aplicação foi fechada.');
+    window ??= await this.launch();
+    this.options.onLive?.(window);
     await this.reader.attach(window.window, program.frame);
     if (size) await this.reader.fit(size.width, size.height);
     await this.look(false);
@@ -120,17 +135,16 @@ export class WindowTarget implements Target {
       by = found.by;
       return found.element;
     };
-    const middle = ({ x, y, width, height }: Element) => [x + width / 2, y + height / 2] as const;
     switch (step.do) {
       case 'open':
         throw new Error('Um programa não abre endereços.');
       case 'click': {
         const element = await located(step.on);
-        await this.reader.click(element.id, ...middle(element));
+        await this.reader.click(element.id);
         break;
       }
       case 'hover':
-        await this.reader.hover(...middle(await located(step.on)));
+        await this.reader.hover((await located(step.on)).id);
         break;
       case 'focus':
         await this.reader.focus((await located(step.on)).id);
@@ -165,7 +179,7 @@ export class WindowTarget implements Target {
     if (size && (Math.abs(size.width - width) > 1 || Math.abs(size.height - height) > 1)) notes.push(`A janela não aceitou ${size.width} × ${size.height}, e foi comparada com ${width} × ${height}.`);
     if (!quiet) notes.push('A janela não parou de mudar. O que se mexe pode aparecer como diferença.');
     if (full) notes.push('A janela tem elementos demais, e só os primeiros foram medidos.');
-    return { png, size: { width, height }, looks: windowLooks(own(this.seen), toBitmap(nativeImage.createFromBuffer(png))), notes };
+    return { png, size: { width, height }, looks: windowLooks(own(this.seen), toBitmap(nativeImage.createFromBuffer(png))), notes, top: 0 };
   }
 
   glance = async () => Buffer.from(await this.reader.glance(), 'base64');

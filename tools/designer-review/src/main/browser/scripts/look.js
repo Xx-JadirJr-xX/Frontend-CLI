@@ -447,6 +447,7 @@
   }
 
   const text = () => tidy(document.body?.innerText, 20_000);
+  const top = () => scrollY;
   const toTop = () => scrollTo({ left: 0, top: 0, behavior: 'instant' });
 
   // ---- Following what the user does
@@ -487,5 +488,5 @@
     }, true);
   }
 
-  globalThis.review = { measure, controls, locate, focus, choose, settle, wake, freeze, text, toTop, pageSize, record, describe };
+  globalThis.review = { measure, controls, locate, focus, choose, settle, wake, freeze, text, top, toTop, pageSize, record, describe };
 })();

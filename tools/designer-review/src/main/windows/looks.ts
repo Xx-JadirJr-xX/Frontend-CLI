@@ -80,7 +80,7 @@ export function windowLooks(elements: Element[], bitmap: Bitmap): Look[] {
       const box = boxes.reduce<Drawn | null>((best, candidate) => (likeness(candidate.rect, place) > Math.max(0.8, best ? likeness(best.rect, place) : 0) ? candidate : best), null);
       if (box) drawn.set(box, { role: '', name: '', state: '' });
       const ink = isMark ? null : inkOf(bitmap, shrink(place, 3));
-      add({ kind: 'field', role, name, text: isMark || element.kind === 'slider' || element.kind === 'progress' ? '' : element.secret ? (element.filled ? '••••' : '') : chosen || (ink ? name : ''), rect: place, state, box: box && !isMark ? boxOf(box) : null, ...told(element) });
+      add({ kind: 'field', role, name, text: isMark || element.kind === 'slider' || element.kind === 'progress' ? '' : element.secret ? (ink ? '••••' : '') : chosen || (ink ? name : ''), rect: place, state, box: box && !isMark ? boxOf(box) : null, ...told(element) });
       if (isMark && name) {
         const label = { x: right(place) + 1, y: rect.y, width: right(rect) - right(place) - 1, height: rect.height };
         const words = label.width > 4 ? inkOf(bitmap, label) : null;

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { copyOf, open } from './helpers.mjs';
 import { endLoja, makeLoja, openLoja } from './loja.mjs';
 
-const exe = makeLoja();
+const exe = makeLoja('Loja');
 let loja = openLoja(exe, 'wpf');
 const { page, errors, close, call, choosing, failed, shot } = await open();
 const compare = async () => {
@@ -18,7 +18,7 @@ const reopen = async (...args) => {
   await gone;
   loja = openLoja(exe, ...args);
   for (let left = 60; left > 0; left -= 1) {
-    if ((await call('listWindows')).some(({ name }) => name === 'Loja de exemplo')) return;
+    if ((await call('listWindows')).some(({ program }) => program === 'Loja.exe')) return;
     await new Promise((done) => setTimeout(done, 250));
   }
   throw new Error('A Loja não abriu.');
@@ -30,7 +30,7 @@ try {
   await page.getByRole('button', { name: 'Escolher pasta' }).click();
   await page.getByRole('radio', { name: /Programa/ }).check({ force: true });
   await page.getByRole('button', { name: 'Atualizar a lista' }).click();
-  await page.getByRole('radio', { name: /Loja de exemplo/ }).click();
+  await page.getByRole('radio', { name: /Loja de exemplo Loja\.exe/ }).click();
   await shot('windows-new');
   await page.getByRole('button', { name: 'Criar revisão' }).click();
   await page.getByRole('heading', { name: 'Pedidos' }).waitFor();
@@ -63,7 +63,7 @@ try {
   console.log('ok um programa em WinForms');
 
   // The window goes back to the size the user had.
-  const { width, height } = (await call('listWindows')).find(({ name }) => name === 'Loja de exemplo');
+  const { width, height } = (await call('listWindows')).find(({ program }) => program === 'Loja.exe');
   assert.deepEqual([width, height], [720, 480]);
   assert.deepEqual(errors, []);
 } catch (error) {

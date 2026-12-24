@@ -66,5 +66,7 @@ export function findElement(all: Element[], { role, name, text, path, x, y }: Lo
 export function findWindow(windows: OpenWindow[], program: string, title: string): OpenWindow | null {
   const mine = windows.filter((window) => window.program.toLowerCase() === program.toLowerCase());
   const likeness = (window: OpenWindow) => (window.title === title ? 2 : textLikeness(window.title, title));
-  return mine.reduce<OpenWindow | null>((best, window) => (!best || likeness(window) > likeness(best) ? window : best), null);
+  const best = mine.reduce<OpenWindow | null>((found, window) => (!found || likeness(window) > likeness(found) ? window : found), null);
+  if (best && mine.some((window) => window !== best && window.title === best.title)) throw new Error(`Há mais de uma janela “${best.title}” aberta. Escolha a aplicação de novo em Protótipo e aplicação, ou feche as outras.`);
+  return best;
 }

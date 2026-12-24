@@ -23,7 +23,7 @@ import { toHtml, toMarkdown } from './report';
 import { review } from './review';
 import { Store } from './store';
 import { openSite, type Target } from './target';
-import { openWindows, WindowTarget } from './windows/target';
+import { openWindows, WindowTarget, type LiveWindow } from './windows/target';
 import * as valid from './validation';
 
 const siteBoard = (url: string): Board => ({ id: url, title: new URL(url).pathname === '/' ? new URL(url).host : decodeURIComponent(new URL(url).pathname), page: null, kind: 'page', scrolls: true, scale: 1, ...PAGE_SIZE });
@@ -38,7 +38,9 @@ export function startDesignerReview({ register, broadcast, data, window, provide
   const store = new Store(join(data, 'reviews'));
   const chosen = new Map<string, string>();
   /** Programs the user picked. The page only gets a name for each. */
-  const programs = new Map<string, { program: string; title: string }>();
+  const programs = new Map<string, { program: string; title: string; live?: LiveWindow }>();
+  /** The window that each review is about, by the id of the review. It only means something while the window is open. */
+  const live = new Map<string, LiveWindow>();
   const tell = (event: DesignerReviewEvent) => broadcast(event);
   let work: Work | null = null;
   let recording: { projectId: string; screenId: string; side: 'reference' | 'target'; end: () => Promise<void>; steps: Step[] } | null = null;
@@ -123,11 +125,18 @@ export function startDesignerReview({ register, broadcast, data, window, provide
     if (typeof choice === 'string') return { kind: 'site', url: choice };
     const program = programs.get(choice.choice);
     if (!program) throw new Error('Escolha o programa de novo.');
-    return { kind: 'window', ...program, frame };
+    return { kind: 'window', program: program.program, title: program.title, frame };
   }
+  /** Remembers which window was picked for a review, or forgets the one it had. */
+  function setLive(projectId: string, choice: TargetChoice): void {
+    const picked = typeof choice === 'string' ? undefined : programs.get(choice.choice)?.live;
+    if (picked) live.set(projectId, picked);
+    else live.delete(projectId);
+  }
+  const windowOf = (projectId: string) => ({ live: live.get(projectId), onLive: (window: LiveWindow) => void live.set(projectId, window) });
 
   async function openTarget(project: Project, screen: Screen, signal: AbortSignal, visible = false): Promise<Target> {
-    if (project.target.kind === 'window') return new WindowTarget({ program: project.target, size: screen, signal });
+    if (project.target.kind === 'window') return new WindowTarget({ program: project.target, size: screen, signal, ...windowOf(project.id) });
     const board = project.reference.boards.find(({ id }) => id === screen.boardId);
     return openSite(siteSession(project.id), screen, {
       signal,
@@ -228,9 +237,9 @@ export function startDesignerReview({ register, broadcast, data, window, provide
     },
 
     async listWindows() {
-      return (await openWindows()).map(({ title, program, width, height }) => {
+      return (await openWindows()).map(({ title, program, width, height, window: handle, process }) => {
         const id = newId();
-        programs.set(id, { program, title });
+        programs.set(id, { program, title, live: { window: handle, process } });
         return { id, name: title, program: fileOf(program), width, height };
       });
     },
@@ -266,6 +275,7 @@ export function startDesignerReview({ register, broadcast, data, window, provide
             updatedAt: now,
           };
           await store.create(project);
+          setLive(id, choice);
           return project;
         } catch (error) {
           await rm(store.folderOf(id), { recursive: true, force: true }).catch(() => {});
@@ -312,7 +322,7 @@ export function startDesignerReview({ register, broadcast, data, window, provide
     async updateProject(id, value) {
       const { name, target: choice, frame, online, screens } = valid.changes.parse(value);
       if (online !== undefined) await rm(join(store.folderOf(id), 'previews'), { recursive: true, force: true });
-      return store.change(id, (project) => {
+      const changed = await store.change(id, (project) => {
         const before = project.target;
         const target = { ...(choice === undefined ? before : applicationOf(choice, before.kind === 'window' && before.frame)) };
         if (target.kind === 'window') target.frame = frame ?? target.frame;
@@ -326,6 +336,8 @@ export function startDesignerReview({ register, broadcast, data, window, provide
           reference: { ...project.reference, online: online ?? project.reference.online },
         };
       });
+      if (choice !== undefined) setLive(id, choice);
+      return changed;
     },
 
     async addAddress(id, value) {
@@ -406,7 +418,7 @@ export function startDesignerReview({ register, broadcast, data, window, provide
           onClosed: () => void endRecording(true).then((kept) => tell({ type: 'review-recording-closed', project: kept }), () => {}),
         };
         if (side === 'reference') return recordPrototype(project, screen, signal, visible);
-        const program = project.target.kind === 'window' ? new WindowTarget({ program: project.target, size: null, onRecorded }) : null;
+        const program = project.target.kind === 'window' ? new WindowTarget({ program: project.target, size: null, onRecorded, ...windowOf(project.id) }) : null;
         const target =
           program ??
           (await openSite(siteSession(project.id), screen, {

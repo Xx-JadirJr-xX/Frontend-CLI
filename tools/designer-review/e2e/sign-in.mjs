@@ -5,7 +5,7 @@ import { open } from './helpers.mjs';
 
 const server = createServer((request, response) => {
   const isIn = /entrou=sim/.test(request.headers.cookie ?? '');
-  const page = isIn || request.url === '/app' ? '<h1>Pedidos</h1><button onclick="titulo.textContent = \'Aberto\'">Abrir</button><p id="titulo">Fechado</p>' : '<h1>Entrar</h1><a href="#" onclick="document.cookie = \'entrou=sim; path=/; max-age=3600\'; location.reload()">Sou eu</a>';
+  const page = isIn || request.url === '/app' ? '<h1>Pedidos</h1><button onclick="titulo.textContent = \'Aberto\'">Abrir</button><p id="titulo">Fechado</p>' : '<h1>Entrar</h1><a href="#" onclick="document.cookie = \'entrou=sim; path=/; max-age=3600\'; location.reload(); return false">Sou eu</a>';
   response.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
   response.end(`<!doctype html><title>Protótipo</title><body style="font: 16px 'Segoe UI'">${page}</body>`);
 });

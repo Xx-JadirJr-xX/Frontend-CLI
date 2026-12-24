@@ -8,7 +8,7 @@ class Elements {
   const int Most = 5000;
   /// <summary>Asking for the font of a text is another trip to the program.</summary>
   const int MostFonts = 400;
-  static readonly int[] Properties = { 30001, 30003, 30005, 30008, 30009, 30010, 30011, 30012, 30019, 30022, 30024, 30101, 30028, 30031, 30035, 30036, 30037, 30040, 30041, 30043, 30045, 30046, 30070, 30079, 30086, 30173 };
+  static readonly int[] Properties = { 30001, 30003, 30005, 30008, 30009, 30010, 30011, 30012, 30019, 30022, 30024, 30101, 30028, 30031, 30035, 30036, 30037, 30040, 30041, 30043, 30046, 30070, 30079, 30086, 30173 };
   static readonly string[] Kinds = { "button", "calendar", "checkbox", "combobox", "edit", "link", "image", "listitem", "list", "menu", "menubar", "menuitem", "progress", "radio", "scrollbar", "slider", "spinner", "statusbar", "tabs", "tab", "text", "toolbar", "tooltip", "tree", "treeitem", "custom", "group", "thumb", "grid", "dataitem", "document", "splitbutton", "window", "pane", "header", "headeritem", "table", "titlebar", "separator", "semanticzoom", "appbar" };
 
   readonly CUIAutomation8 automation = new CUIAutomation8();
@@ -38,6 +38,14 @@ class Elements {
     return text.Length > size ? text.Substring(0, size) : text;
   }
   static int Number(IUIAutomationElement element, int property) { var value = Of(element, property); return value is int ? (int)value : -1; }
+  /// <summary>Asked for one by one, so that nobody ever asks for the content of a password.</summary>
+  static string ValueOf(IUIAutomationElement element) {
+    if (Is(element, 30019) || !Is(element, 30043)) return "";
+    try {
+      var text = element.GetCurrentPropertyValue(30045) as string ?? "";
+      return text.Length > 1000 ? text.Substring(0, 1000) : text;
+    } catch { return ""; }
+  }
   /// <summary>Older programs give the number of the window of each control, which is another every time they open.</summary>
   static string IdOf(IUIAutomationElement element) {
     var id = Text(element, 30011, 100);
@@ -76,8 +84,7 @@ class Elements {
       { "x", (rect.left - frame.Left) / scale }, { "y", (rect.top - frame.Top) / scale }, { "width", (rect.right - rect.left) / scale }, { "height", (rect.bottom - rect.top) / scale },
       { "enabled", Is(element, 30010) }, { "focusable", Is(element, 30009) }, { "focused", Is(element, 30008) }, { "hidden", Is(element, 30022) }, { "secret", secret },
       { "className", Text(element, 30012, 100) }, { "framework", Text(element, 30024, 40) }, { "role", Text(element, 30101, 60) },
-      // The content of a password never leaves the program.
-      { "value", secret ? "" : Text(element, 30045, 1000) }, { "writable", Is(element, 30043) && !Is(element, 30046) }, { "filled", secret && Text(element, 30045, 1) != "" },
+      { "value", ValueOf(element) }, { "writable", Is(element, 30043) && !Is(element, 30046) },
       { "invoke", Is(element, 30031) }, { "expand", Is(element, 30028) ? Number(element, 30070) : -1 }, { "toggle", Is(element, 30041) ? Number(element, 30086) : -1 },
       { "selectable", Is(element, 30036) }, { "selected", Is(element, 30036) && Is(element, 30079) }, { "level", Math.Max(0, Number(element, 30173) - 80050) },
     };
@@ -132,7 +139,7 @@ class Elements {
     var rect = element.CachedBoundingRectangle;
     var secret = Is(element, 30019);
     return new Dictionary<string, object> {
-      { "process", element.CurrentProcessId }, { "kind", KindOf(element) }, { "name", Text(element, 30005, 1000) }, { "role", Text(element, 30101, 60) }, { "path", PathOf(element, walker, request) }, { "secret", secret }, { "value", secret ? "" : Text(element, 30045, 1000) },
+      { "process", element.CurrentProcessId }, { "kind", KindOf(element) }, { "name", Text(element, 30005, 1000) }, { "role", Text(element, 30101, 60) }, { "path", PathOf(element, walker, request) }, { "secret", secret }, { "value", ValueOf(element) },
       { "writable", Is(element, 30043) && !Is(element, 30046) }, { "x", ((rect.left + rect.right) / 2.0 - frame.Left) / scale }, { "y", ((rect.top + rect.bottom) / 2.0 - frame.Top) / scale },
     };
   }
@@ -224,6 +231,24 @@ class Elements {
     return element.CurrentHasKeyboardFocus != 0;
   }
   public bool IsSecret(int id) { return Known(id).CurrentIsPassword != 0; }
+
+  public Native.Point MiddleOf(int id) {
+    var rect = Known(id).CurrentBoundingRectangle;
+    return new Native.Point { X = (rect.left + rect.right) / 2, Y = (rect.top + rect.bottom) / 2 };
+  }
+  /// <summary>Whether what is at a point is this element, part of it or what it is part of.</summary>
+  public bool IsAt(int id, Native.Point at) {
+    var wanted = Known(id);
+    var there = automation.ElementFromPoint(new tagPOINT { x = at.X, y = at.Y });
+    return Holds(wanted, there) || Holds(there, wanted);
+  }
+  bool Holds(IUIAutomationElement outer, IUIAutomationElement inner) {
+    for (var step = 0; inner != null && step < 30; step++) {
+      if (automation.CompareElements(outer, inner) != 0) return true;
+      inner = automation.RawViewWalker.GetParentElement(inner);
+    }
+    return false;
+  }
 
   public void Show(int id) {
     var scroll = Pattern<IUIAutomationScrollItemPattern>(Known(id), 10017);

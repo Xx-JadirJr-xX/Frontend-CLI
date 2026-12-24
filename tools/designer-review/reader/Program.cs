@@ -70,8 +70,8 @@ static class Program {
       case "settle": return Now.Settle(Number(request, "limit"), whole);
       case "look": return Look(request);
       case "glance": using (var picture = Now.Picture(whole)) return Encode(picture);
-      case "click": return Act(delegate { if (elements.Click(Number(request, "element"))) return; Now.Front(); Mouse.Click(ScreenX(request), ScreenY(request)); });
-      case "hover": return Act(delegate { Now.Front(); Mouse.Move(ScreenX(request), ScreenY(request)); });
+      case "click": return Act(delegate { if (elements.Click(Number(request, "element"))) return; var at = Reach(Number(request, "element")); Mouse.Click(at.X, at.Y); });
+      case "hover": return Act(delegate { var at = Reach(Number(request, "element")); Mouse.Move(at.X, at.Y); });
       case "focus": return Act(delegate { Now.Front(); if (!elements.Focus(Number(request, "element"))) throw new Failure("Não recebe o foco."); });
       case "type": return Act(delegate { Type(Number(request, "element"), Text(request, "text")); });
       case "choose": return Act(delegate { if (!elements.Choose(Number(request, "element"), Text(request, "option"))) throw new Failure("Não tem essa opção."); });
@@ -94,8 +94,17 @@ static class Program {
     }
   }
 
-  static int ScreenX(Dictionary<string, object> request) { return (int)Math.Round(Now.Frame(whole).Left + Convert.ToDouble(request["x"]) * Now.Scale); }
-  static int ScreenY(Dictionary<string, object> request) { return (int)Math.Round(Now.Frame(whole).Top + Convert.ToDouble(request["y"]) * Now.Scale); }
+  /// <summary>
+  /// Where to put the mouse to use an element. Something may still be over it, as a window that always
+  /// stays on top, and what is there would get the click.
+  /// </summary>
+  static Native.Point Reach(int element) {
+    elements.Show(element);
+    Now.Front();
+    var at = elements.MiddleOf(element);
+    if (!Now.Layers().Contains(Native.GetAncestor(Native.WindowFromPoint(at), 2)) || !elements.IsAt(element, at)) throw new Failure("Há algo na frente do que seria usado. Deixe a janela da aplicação livre e tente de novo.");
+    return at;
+  }
 
   /// <summary>Does something, waits for the program to finish and goes along to a window it may have opened.</summary>
   static object Act(Action action) {

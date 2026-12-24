@@ -8,7 +8,7 @@ if (!process.env.CI && !process.env.MOUSE) {
   console.log('pulado: usa o mouse de verdade');
   process.exit();
 }
-const exe = makeLoja();
+const exe = makeLoja('LojaGravada');
 const loja = openLoja(exe, 'wpf');
 const { page, errors, close, call, choosing, failed } = await open();
 /** Clicks inside of the window, and types. Does nothing unless the sample program is what is there. */
@@ -50,7 +50,7 @@ try {
   await choosing(copyOf('windows/prototype'));
   const { id: choice } = await call('chooseReference', 'folder');
   let window;
-  for (let left = 60; left > 0 && !window; left -= 1) window = (await call('listWindows')).find(({ name }) => name === 'Loja de exemplo') ?? (await new Promise((done) => setTimeout(done, 250)));
+  for (let left = 60; left > 0 && !window; left -= 1) window = (await call('listWindows')).find(({ program }) => program === 'LojaGravada.exe') ?? (await new Promise((done) => setTimeout(done, 250)));
   await call('createProject', { name: 'Loja', reference: { choice }, target: { choice: window.id } });
   await page.reload();
   await page.getByRole('button', { name: /^Loja/ }).click();

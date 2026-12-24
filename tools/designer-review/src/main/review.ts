@@ -101,13 +101,14 @@ export function compareCaptures(reference: { looks: Look[]; bitmap: Bitmap }, ta
   return { differences: differences.filter((difference) => !isIgnored(difference)), picture, pairs };
 }
 
-/** What begins above a height, with the parents renumbered. */
-export function visible(looks: Look[], height: number): Look[] {
+/** What shows through a window that is this tall, `top` pixels down the page. Measured from there, with the parents renumbered. */
+export function visible(looks: Look[], height: number, top = 0): Look[] {
   const places = new Map<number, number>([[-1, -1]]);
   return looks.flatMap((look, at) => {
-    if (look.rect.y >= height || !places.has(look.parent)) return [];
+    const [from, to] = [Math.max(0, look.rect.y - top), Math.min(height, look.rect.y + look.rect.height - top)];
+    if (to <= from || !places.has(look.parent)) return [];
     places.set(at, places.size - 1);
-    return [{ ...look, parent: places.get(look.parent)!, rect: { ...look.rect, height: Math.min(look.rect.height, height - look.rect.y) } }];
+    return [{ ...look, parent: places.get(look.parent)!, rect: { ...look.rect, y: from, height: to - from } }];
   });
 }
 
@@ -171,6 +172,7 @@ export async function review(project: Project, screens: Screen[], folder: string
   return results;
 
   async function capture(screen: Screen, board: Board, result: ScreenResult): Promise<Seen> {
+    const isWindow = project.target.kind === 'window';
     const hasSecret = screen.steps.some((step) => step.do === 'type' && step.secret);
     const lookAtReference = async () => {
       const page = await view.open(board, screen);
@@ -178,7 +180,7 @@ export async function review(project: Project, screens: Screen[], folder: string
         const steps = await follow(page, screen.referenceSteps, waitForUser).catch((error: Error) => {
           throw new Error(`No protótipo, ${error.message}`);
         });
-        const shot = await page.capture();
+        const shot = await page.capture(isWindow);
         shot.notes.unshift(...steps);
         return board.kind === 'image' ? { shot: { ...shot, looks: [], notes: [] }, controls: [] } : { shot, controls: (await page.controls()).map(({ role, name, text, path, x, y }): Locator => ({ role, name, text, path, x, y })) };
       } finally {
@@ -198,13 +200,13 @@ export async function review(project: Project, screens: Screen[], folder: string
     };
     const [first, second] = await Promise.all([settled(lookAtReference()), settled(lookAtTarget())]);
     const [reference, target] = [unwrap(first), unwrap(second)];
-    const isWindow = project.target.kind === 'window';
     const sides = { reference: { looks: reference.shot.looks, bitmap: bitmapOf(reference.shot.png) }, target: { looks: target.shot.looks, bitmap: bitmapOf(target.shot.png) } };
     const seen = sides.target.bitmap.height;
     if (isWindow && sides.reference.bitmap.height > seen + 1) {
       // A window only shows what fits in it, and a page is seen whole.
-      result.notes.push(`Do protótipo, só foram comparados os ${seen} px de cima, que é o que cabe na janela. Para o resto, crie outra tela com o passo de rolar.`);
-      sides.reference = { looks: visible(sides.reference.looks, seen), bitmap: crop(sides.reference.bitmap, { x: 0, y: 0, width: sides.reference.bitmap.width, height: seen }) };
+      const top = Math.round(Math.min(reference.shot.top, sides.reference.bitmap.height - seen));
+      result.notes.push(`Do protótipo, só foram comparados ${top ? `${seen} px a partir de ${top} px` : `os ${seen} px de cima`}, que é o que cabe na janela. Para o resto, crie outra tela com o passo de rolar nos dois lados.`);
+      sides.reference = { looks: visible(sides.reference.looks, seen, top), bitmap: crop(sides.reference.bitmap, { x: 0, y: top, width: sides.reference.bitmap.width, height: seen }) };
       reference.shot.png = toPng(sides.reference.bitmap);
     }
     const { differences, picture, pairs } = compareCaptures(sides.reference, sides.target, screen.ignored, isWindow);

@@ -27,10 +27,9 @@ const element = z.object({
   className: z.string(),
   framework: z.string(),
   role: z.string(),
+  /** Never of a password. */
   value: z.string(),
   writable: z.boolean(),
-  /** Whether a password has something typed. What it is never comes. */
-  filled: z.boolean(),
   invoke: z.boolean(),
   /** 0 closed, 1 open, 2 partly, 3 has nothing inside. -1 when it does not open. */
   expand: z.number().int(),

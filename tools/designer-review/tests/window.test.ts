@@ -106,7 +106,7 @@ describe('uma janela contra o protótipo', () => {
       image([40, 110, 24, 24], { parent: 2, name: 'Loja' }),
     ],
   };
-  const element = (change: Partial<Element>): Element => ({ id: 0, parent: -1, layer: 0, kind: 'text', name: '', path: '', x: 0, y: 0, width: 300, height: 200, enabled: true, focusable: false, focused: false, hidden: false, secret: false, className: '', framework: 'WPF', role: '', value: '', writable: false, filled: false, invoke: false, expand: -1, toggle: -1, selectable: false, selected: false, level: 0, ...change });
+  const element = (change: Partial<Element>): Element => ({ id: 0, parent: -1, layer: 0, kind: 'text', name: '', path: '', x: 0, y: 0, width: 300, height: 200, enabled: true, focusable: false, focused: false, hidden: false, secret: false, className: '', framework: 'WPF', role: '', value: '', writable: false, invoke: false, expand: -1, toggle: -1, selectable: false, selected: false, level: 0, ...change });
   const window = (bitmap: Bitmap, y = 40, name = 'Ana e filho') => ({ bitmap, looks: windowLooks([element({ kind: 'window', name: 'Loja' }), element({ id: 1, parent: 0, name, x: 40, y: y + 10, width: 200, height: 28 })], bitmap) });
   const said = (target: ReturnType<typeof window>) => compareWindow(prototype, target).differences.map(({ subject, text }) => `${subject}: ${text}`);
 
@@ -138,6 +138,10 @@ describe('uma janela contra o protótipo', () => {
     const looks = visible([page(300, 900), box([0, 0, 300, 500]), text('Em cima', [0, 10, 50, 20], { parent: 1 }), box([0, 600, 300, 50]), text('Embaixo', [0, 610, 50, 20], { parent: 3 })], 200);
     expect(looks.map(({ parent, rect }) => [parent, rect.height])).toEqual([[-1, 200], [0, 200], [1, 20]]);
   });
+  it('de uma página rolada, só o que aparece depois da rolagem', () => {
+    const looks = visible([page(300, 900), box([0, 0, 300, 500]), text('Em cima', [0, 10, 50, 20], { parent: 1 }), box([0, 600, 300, 50]), text('Embaixo', [0, 610, 50, 20], { parent: 3 })], 200, 450);
+    expect(looks.map(({ parent, rect }) => [parent, rect.y, rect.height])).toEqual([[-1, 0, 200], [0, 0, 50], [0, 150, 50], [2, 160, 20]]);
+  });
 
   it('põe cada coisa na menor caixa em volta dela', () => {
     const { looks, places } = nested([page(300, 200), text('Título', [40, 50, 50, 10]), box([20, 40, 200, 100]), box([30, 45, 100, 40])]);
@@ -163,6 +167,8 @@ describe('uma janela contra o protótipo', () => {
       const open = [['C:\\a\\Loja.exe', 'Relatórios'], ['C:\\a\\loja.exe', 'Pedidos: março'], ['C:\\b\\Loja.exe', 'Pedidos: abril']].map(([program, title], at) => ({ window: at, program: program!, title: title!, process: at, width: 1, height: 1 }));
       expect(findWindow(open, 'C:\\a\\Loja.exe', 'Pedidos: abril')?.window).toBe(1);
       expect(findWindow(open, 'C:\\c\\Loja.exe', 'Pedidos: abril')).toBeNull();
+      // Guessing could close, or show, the wrong one.
+      expect(() => findWindow([...open, { ...open[1]!, window: 9 }], 'C:\\a\\Loja.exe', 'Pedidos: março')).toThrow('mais de uma janela');
     });
   });
 });

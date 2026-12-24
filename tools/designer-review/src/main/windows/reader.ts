@@ -82,8 +82,8 @@ export class WindowReader {
   look = (picture = true): Promise<View> => this.ask(view, 'look', { picture });
   glance = () => this.ask(z.string(), 'glance');
   settle = (limit: number) => this.ask(yes, 'settle', { limit });
-  click = (element: number, x: number, y: number) => this.ask(yes, 'click', { element, x, y });
-  hover = (x: number, y: number) => this.ask(yes, 'hover', { x, y });
+  click = (element: number) => this.ask(yes, 'click', { element });
+  hover = (element: number) => this.ask(yes, 'hover', { element });
   focus = (element: number) => this.ask(yes, 'focus', { element });
   type = (element: number, text: string) => this.ask(yes, 'type', { element, text });
   choose = (element: number, option: string) => this.ask(yes, 'choose', { element, option });

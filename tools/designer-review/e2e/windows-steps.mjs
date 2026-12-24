@@ -16,7 +16,7 @@ const at = (role, name, path = '') => ({ role, name, text: name, path, x: 0, y: 
 let count = 0;
 const step = (what) => ({ id: `s${(count += 1)}`, risky: false, ...what });
 
-const exe = makeLoja();
+const exe = makeLoja('LojaPassos');
 const loja = openLoja(exe, 'forms');
 const { page, errors, close, call, choosing, failed, profile } = await open({ ai: { provider: 'codex', answer } });
 const gone = new Promise((done) => loja.once('exit', done));
@@ -24,7 +24,7 @@ try {
   await choosing(copyOf('windows/prototype'));
   const { id: choice } = await call('chooseReference', 'folder');
   let window;
-  for (let left = 60; left > 0 && !window; left -= 1) window = (await call('listWindows')).find(({ name }) => name === 'Loja de exemplo') ?? (await new Promise((done) => setTimeout(done, 250)));
+  for (let left = 60; left > 0 && !window; left -= 1) window = (await call('listWindows')).find(({ program }) => program === 'LojaPassos.exe') ?? (await new Promise((done) => setTimeout(done, 250)));
   const project = await call('createProject', { name: 'Loja', reference: { choice }, target: { choice: window.id } });
   assert.deepEqual([project.target.kind, project.screens[0].url], ['window', 'program:here']);
   const compare = async (screen) => {
@@ -50,6 +50,13 @@ try {
   assert.ok(result.notes.includes('As ligações entre telas só são testadas em sites.'));
   console.log('ok lista, digitação e uma janela que prende o programa');
 
+  // Another with the same title, which is not the one that was chosen.
+  const second = openLoja(exe, 'wpf');
+  for (let left = 60; left > 0 && (await call('listWindows')).filter(({ program }) => program === 'LojaPassos.exe').length < 2; left -= 1) await new Promise((done) => setTimeout(done, 250));
+  const still = await compare({ steps: [] });
+  assert.equal(still.error, null);
+  assert.ok(still.findings.some(({ subject }) => subject === 'Lista “Situação”'));
+
   const lost = await compare({ steps: [step({ do: 'click', on: at('button', 'Não existe') })] });
   assert.match(lost.error, /Passo 1 \(Clicar em “Não existe”\): Não encontrei "Não existe" na janela\./);
 
@@ -63,7 +70,8 @@ try {
   assert.ok(fresh.findings.some(({ subject, property }) => subject === 'Caixa com “Nome do cliente”' && property === 'extra'), JSON.stringify(fresh.findings.map(({ subject, text }) => `${subject}: ${text}`)));
   const folder = join(profile.dataOf('designer-review'), 'reviews');
   for (const file of readdirSync(folder, { recursive: true, encoding: 'utf8' }).filter((name) => name.endsWith('.json'))) assert.ok(!readFileSync(join(folder, file), 'utf8').includes('nunca'), file);
-  console.log('ok aberto de novo, e a senha fica com o usuário');
+  assert.equal(second.exitCode, null);
+  console.log('ok aberto de novo sem fechar a outra janela igual, e a senha fica com o usuário');
 
   await call('updateProject', project.id, { screens: [{ ...project.screens[0], url: 'program:again', steps: [] }] });
   const found = await call('navigate', project.id, project.screens[0].id, 'A janela de novo pedido', { provider: 'codex', model: null, effort: null });
