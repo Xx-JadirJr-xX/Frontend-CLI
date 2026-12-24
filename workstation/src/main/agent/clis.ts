@@ -1,3 +1,4 @@
+import { runLauncher } from '@platform/main/app/agent-launcher';
 import { locateCli } from '@platform/main/cli/locate';
 import { runCli } from '@platform/main/cli/run';
 import { AGENT_SERVER } from '@platform/shared/agent';
@@ -26,8 +27,8 @@ export async function setLink(provider: ProviderId, launcher: string, on: boolea
   const state = await linkState(provider, launcher);
   if (state === 'other') throw new Error(`O ${PROVIDERS[provider].name} já tem um servidor chamado ${AGENT_SERVER}, que não é desta instalação. Remova-o pelo terminal antes.`);
   if ((state === 'on') === on) return;
-  // Of the user, for every project. `cmd` because a `.cmd` cannot be run by itself.
-  const args = on ? ['add', ...(provider === 'claude' ? ['--scope', 'user'] : []), AGENT_SERVER, '--', 'cmd', '/d', '/c', launcher] : ['remove', AGENT_SERVER];
+  // Of the user, for every project.
+  const args = on ? ['add', ...(provider === 'claude' ? ['--scope', 'user'] : []), AGENT_SERVER, '--', ...runLauncher(launcher)] : ['remove', AGENT_SERVER];
   const { code, stdout, stderr } = await mcp(provider, args);
   if (code !== 0) throw new Error(stderr.trim() || stdout.trim() || `O comando falhou (código ${code}).`);
 }

@@ -42,7 +42,9 @@ export class Presence {
 
   private write(): void {
     mkdirSync(this.folder, { recursive: true });
-    writeFileSync(`${this.file}.tmp`, JSON.stringify({ pid: process.pid, activity: this.activity, door: this.door }));
+    // It has the key of the door. The mode only counts for a new file, so not one that a crash left.
+    rmSync(`${this.file}.tmp`, { force: true });
+    writeFileSync(`${this.file}.tmp`, JSON.stringify({ pid: process.pid, activity: this.activity, door: this.door }), { mode: 0o600 });
     replaceFile(`${this.file}.tmp`, this.file);
   }
 

@@ -1,9 +1,9 @@
-import { execFile } from 'node:child_process';
 import { mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import electronPath from 'electron';
 import { _electron } from 'playwright-core';
+import { endTree } from './processes.mjs';
 
 // No trailing slash: Electron exits at once when its app path ends in a backslash.
 export const root = resolve(fileURLToPath(new URL('..', import.meta.url)));
@@ -35,6 +35,10 @@ export async function launchApp(name, { root: data, env = {} }, args = [], { exe
   });
   // Asked for now: Playwright no longer knows it once the app has quit.
   const child = app.process();
+  // What the app itself said, for when a script fails on a machine that nobody sees.
+  let said = '';
+  child.stderr?.on('data', (chunk) => (said = (said + chunk).slice(-3000)));
+  process.once('exit', (code) => code && said && console.log(`[${name}]\n${said}`));
   const page = await app.firstWindow();
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
@@ -43,9 +47,7 @@ export async function launchApp(name, { root: data, env = {} }, args = [], { exe
   // outlive the app. Quitting is checked in shutdown.mjs, which starts the app the way a user does.
   const close = async () => {
     const closed = app.close().then(() => true, () => true);
-    if (!(await Promise.race([closed, new Promise((done) => setTimeout(done, 3000))]))) {
-      await new Promise((done) => execFile('taskkill', ['/PID', String(child.pid), '/T', '/F'], done));
-    }
+    if (!(await Promise.race([closed, new Promise((done) => setTimeout(done, 3000))]))) endTree(child.pid);
   };
   return { app, page, errors, close };
 }

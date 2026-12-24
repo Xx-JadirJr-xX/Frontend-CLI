@@ -1,7 +1,7 @@
 // What the scripts of this tool have in common.
-import { cpSync, mkdtempSync, readFileSync } from 'node:fs';
+import { copyFileSync, cpSync, mkdtempSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { fakeProfile } from '../../../testing/fake-clis.mjs';
 import { launchApp, shots } from '../../../testing/launch.mjs';
@@ -62,6 +62,9 @@ export async function open({ ai } = {}) {
   };
   const failed = async (error, name) => {
     await page.screenshot({ path: join(shots, `designer-review-${name}-failure.png`) }).catch(() => {});
+    // What was compared last, which is what tells why.
+    const pictures = readdirSync(profile.root, { recursive: true }).filter((path) => path.endsWith('.png')).map((path) => join(profile.root, path));
+    pictures.sort((a, b) => statSync(b).mtimeMs - statSync(a).mtimeMs).slice(0, 6).forEach((path, index) => copyFileSync(path, join(shots, `designer-review-${name}-${index}-${basename(path, '.png')}-failure.png`)));
     throw error;
   };
   return { app, page, errors, close, call, choosing, create, press, failed, profile, shot: (name) => page.screenshot({ path: join(shots, `designer-review-${name}.png`) }) };

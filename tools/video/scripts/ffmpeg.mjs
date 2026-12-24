@@ -135,7 +135,8 @@ export async function ensureFfmpeg(folder = HERE) {
   }
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
+// On Linux it is the one of the system.
+if (process.platform === 'win32' && process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
   ensureFfmpeg().catch((error) => {
     console.error(error.message);
     process.exitCode = 1;

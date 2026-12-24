@@ -1,14 +1,14 @@
 import { execFile } from 'node:child_process';
 import { existsSync } from 'node:fs';
-import { isAbsolute, join } from 'node:path';
+import { delimiter, isAbsolute, join } from 'node:path';
 import type { ChangedFile } from '@tool/shared/suite';
 import { isSecretFile } from './names';
 
 /** By its whole path: with only its name, Windows would look in the project's folder first. */
 function gitProgram(): string {
   const key = Object.keys(process.env).find((name) => name.toUpperCase() === 'PATH');
-  const folders = ((key && process.env[key]) ?? '').split(';').map((folder) => folder.trim().replace(/^"|"$/g, ''));
-  const found = folders.filter((folder) => isAbsolute(folder)).map((folder) => join(folder, 'git.exe')).find((file) => existsSync(file));
+  const folders = ((key && process.env[key]) ?? '').split(delimiter).map((folder) => folder.trim().replace(/^"|"$/g, ''));
+  const found = folders.filter((folder) => isAbsolute(folder)).map((folder) => join(folder, process.platform === 'win32' ? 'git.exe' : 'git')).find((file) => existsSync(file));
   if (!found) throw new Error('O Git não foi encontrado nesta máquina.');
   return found;
 }

@@ -50,7 +50,14 @@ describe('o relatório', () => {
 });
 
 describe('o comando', () => {
-  it('recebe os arquivos e o lugar do relatório', () => {
+  it.runIf(process.platform !== 'win32')('no Linux, um nome de arquivo nunca vira comando', () => {
+    expect(fillCommand('npx vitest run {arquivos} --outputFile={relatorio}', ['a b.js', "d'água.js", '$(rm x)`y`.js'], '/t')).toBe(`npx vitest run 'a b.js' 'd'\\''água.js' '$(rm x)\`y\`.js' --outputFile='/t/relatorio'`);
+    for (const command of ['jest "{arquivos}"', "sh -c 'jest {arquivos}'", 'echo \\"a "x {arquivos}"']) expect(() => fillCommand(command, ['a.js'], '/t')).toThrow('Tire as aspas');
+    expect(fillCommand('jest "-t a" {arquivos}', ['a.js'], '/t')).toBe(`jest "-t a" 'a.js'`);
+    expect(fillCommand("# copo d'água\njest {arquivos}", ['a.js'], '/t')).toBe("# copo d'água\njest 'a.js'");
+  });
+
+  it.runIf(process.platform === 'win32')('recebe os arquivos e o lugar do relatório', () => {
     expect(fillCommand('npx vitest run {arquivos} --outputFile={relatorio}', ['a b.js', 'c&d.js'], 'C:\\t')).toBe('npx vitest run "a b.js" "c&d.js" --outputFile="C:\\t\\relatorio"');
     expect(fillCommand('npx jest --json --runTestsByPath {arquivos}', [], 'C:\\t')).toBe('npx jest --json');
     expect(fillCommand('dotnet test --results-directory {pasta}', ['x'], 'C:\\t')).toBe('dotnet test --results-directory "C:\\t"');
@@ -79,7 +86,7 @@ describe('rodar', () => {
 
   it('sem relatório, não diz que sabe', async () => {
     expect(await run(folderWith(), 'node -e "console.error(process.argv[1]); process.exit(7)" "a & b"')).toMatchObject({ code: 7, tests: null, output: expect.stringContaining('a & b') });
-    expect(await run(folderWith(), 'este-programa-nao-existe')).toMatchObject({ code: 1, tests: null });
+    expect(await run(folderWith(), 'este-programa-nao-existe')).toMatchObject({ code: process.platform === 'win32' ? 1 : 127, tests: null });
   });
 
   it('acha os relatórios do Maven, mas não os de antes', async () => {

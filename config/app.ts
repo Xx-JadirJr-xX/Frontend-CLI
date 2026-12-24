@@ -18,11 +18,14 @@ interface AppPackage {
   version: string;
   /** Libraries that go along as they are, in place of inside the built files. The ones with native parts have to. */
   external?: string[];
+  /** The ones of only one system. */
+  only?: Partial<Record<NodeJS.Platform, { external?: string[] }>>;
 }
 
 /** How the workstation and every tool are built. `folder` is the one with their package.json. `programs` are other files that run by themselves, by name. */
 export function appConfig(folder: string, programs: Record<string, string> = {}) {
-  const { version, external = [] } = JSON.parse(readFileSync(join(folder, 'package.json'), 'utf8')) as AppPackage;
+  const { version, external: common = [], only = {} } = JSON.parse(readFileSync(join(folder, 'package.json'), 'utf8')) as AppPackage;
+  const external = [...common, ...Object.values(only).flatMap((part) => part.external ?? [])];
   const shared = { resolve: { alias: aliasOf(folder), dedupe: ['react', 'react-dom', 'zustand'] }, define: { __VERSION__: JSON.stringify(version) } };
   const input = (path: string, more: Record<string, string> = {}) => ({ rollupOptions: { input: Object.fromEntries(Object.entries({ index: path, ...more }).map(([name, file]) => [name, join(folder, 'src', file)])), external } });
   return defineConfig({

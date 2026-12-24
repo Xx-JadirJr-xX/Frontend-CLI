@@ -8,6 +8,7 @@ import { join } from 'node:path';
 import { fakeProfile } from '../../testing/fake-clis.mjs';
 import { cleanEnv, launchApp, root } from '../../testing/launch.mjs';
 
+const isWindows = process.platform === 'win32';
 const release = join(root, 'release', 'tools');
 const description = readdirSync(release).filter((file) => /^ia-desktop-.*\.json$/.test(file)).sort().at(-1);
 const item = JSON.parse(readFileSync(join(release, description), 'utf8'));
@@ -28,7 +29,8 @@ try {
   await hub.page.getByRole('button', { name: 'Baixar IA Desktop' }).click();
   await hub.page.getByRole('button', { name: 'Abrir IA Desktop' }).waitFor();
   // What the CLIs of the agents run, which is inside of the package.
-  const link = spawnSync('cmd', ['/d', '/c', join(profile.root, 'agent', 'link.cmd')], { input: `${JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2025-06-18' } })}\n`, env: cleanEnv(profile.env), encoding: 'utf8', timeout: 30_000 });
+  const [command, ...args] = isWindows ? ['cmd', '/d', '/c', join(profile.root, 'agent', 'link.cmd')] : [join(profile.root, 'agent', 'link')];
+  const link = spawnSync(command, args, { input: `${JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2025-06-18' } })}\n`, env: cleanEnv(profile.env), encoding: 'utf8', timeout: 30_000 });
   assert.match(link.stdout, /"name":"dev-workstation"/, link.stderr);
   console.log('ok a ligação dos agentes');
   console.log(`ok instala o IA Desktop ${item.version} (${Math.round(item.size / 1_000_000)} MB)`);
@@ -52,8 +54,8 @@ try {
   await page.getByText('Claude ouviu: Oi').waitFor();
   console.log('ok conversa pelo Agent SDK');
   await page.getByRole('tab', { name: 'Terminal' }).click();
-  await page.locator('.xterm-rows', { hasText: 'PS ' }).waitFor();
-  await page.keyboard.type("Write-Output ('soma-' + (40 + 2))");
+  await page.locator('.xterm-rows', { hasText: isWindows ? 'PS ' : /[$#] / }).waitFor();
+  await page.keyboard.type(isWindows ? "Write-Output ('soma-' + (40 + 2))" : 'echo soma-$((40 + 2))');
   await page.keyboard.press('Enter');
   await page.locator('.xterm-rows', { hasText: 'soma-42' }).waitFor();
   console.log('ok terminal');

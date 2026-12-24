@@ -1,12 +1,11 @@
 // Leaving in the middle of the work: it asks first, and leaves no FFmpeg running and no half-made file.
 import assert from 'node:assert/strict';
-import { execFile } from 'node:child_process';
 import { readdirSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
-import { promisify } from 'node:util';
 import { fakeProfile } from '../../../testing/fake-clis.mjs';
 import { launchApp } from '../../../testing/launch.mjs';
+import { countProcesses } from '../../../testing/processes.mjs';
 import { choose, sample, workFolder } from './support/samples.mjs';
 
 const folder = workFolder();
@@ -14,10 +13,7 @@ const long = sample(join(folder, 'longo.mp4'), { seconds: 60, size: '1280x720' }
 const profile = fakeProfile({});
 
 /** Only the ones of this test: other programs of the computer use FFmpeg too. */
-const running = async () => {
-  const script = `@(Get-CimInstance Win32_Process -Filter "Name='ffmpeg.exe'" | Where-Object { $_.CommandLine -like '*${basename(folder)}*' }).Count`;
-  return Number((await promisify(execFile)('powershell', ['-NoProfile', '-Command', script])).stdout.trim());
-};
+const running = () => countProcesses('ffmpeg', basename(folder));
 const until = async (what, check) => {
   for (const limit = Date.now() + 20_000; !(await check()); await sleep(100)) if (Date.now() > limit) throw new Error(`Esperando: ${what}`);
 };
@@ -65,7 +61,7 @@ const leave = (app, answer) =>
     await close();
   }
 }
-// Windows ends the FFmpeg together with the tool, even one that is stopped.
+// The system ends the FFmpeg together with the tool, even one that is stopped.
 for (const paused of [false, true]) {
   const { app, page, close } = await start();
   try {
@@ -73,7 +69,8 @@ for (const paused of [false, true]) {
       await page.getByRole('button', { name: 'Pausar', exact: true }).click();
       await page.locator('.job').getByText(/^Pausado em/).waitFor();
     }
-    process.kill(await app.evaluate(() => process.pid));
+    // A request to leave would let it clean up first.
+    process.kill(await app.evaluate(() => process.pid), 'SIGKILL');
     await until('o FFmpeg encerrar com a queda', async () => (await running()) === 0);
     assert.equal(partials().length, 1);
   } finally {

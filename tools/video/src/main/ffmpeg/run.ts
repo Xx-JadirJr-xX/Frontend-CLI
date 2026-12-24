@@ -1,14 +1,22 @@
 import { spawn, type ChildProcess } from 'node:child_process';
 import { existsSync } from 'node:fs';
-import { join } from 'node:path';
+import { delimiter, isAbsolute, join } from 'node:path';
 import { FfmpegError } from './errors';
 import { setSuspended } from './suspend';
 
-/** Where the programs are: next to the code in a package, and one folder up when built here. */
-export function findPrograms(folder: string): string {
-  const place = [join(folder, '../ffmpeg'), join(folder, '../../ffmpeg')].find((path) => existsSync(join(path, 'ffmpeg.exe')));
-  if (!place) throw new Error('O FFmpeg não veio junto com a ferramenta. Instale-a de novo pela Dev Workstation.');
-  return place;
+const isWindows = process.platform === 'win32';
+/** The file of one of the programs. */
+export const programFile = (name: 'ffmpeg' | 'ffprobe') => (isWindows ? `${name}.exe` : name);
+
+/**
+ * Where the programs are. On Windows they come along: next to the code in a package, and one folder up
+ * when built here. On Linux they are the ones of the system, which it keeps up to date.
+ */
+export function findPrograms(folder: string, path = process.env.PATH ?? ''): string {
+  const places = isWindows ? [join(folder, '../ffmpeg'), join(folder, '../../ffmpeg')] : path.split(delimiter).filter((place) => isAbsolute(place));
+  const place = places.find((candidate) => existsSync(join(candidate, programFile('ffmpeg'))) && existsSync(join(candidate, programFile('ffprobe'))));
+  if (place) return place;
+  throw new Error(isWindows ? 'O FFmpeg não veio junto com a ferramenta. Instale-a de novo pela Dev Workstation.' : 'A Vídeo usa o FFmpeg, que não está instalado. No terminal, rode: sudo apt install ffmpeg');
 }
 
 /** Holds back a group of processes and lets them go on. */
@@ -58,6 +66,9 @@ export interface RunOptions {
   onTime?: (seconds: number) => void;
 }
 
+/** At once: on Linux one that is suspended would never see a request to leave. */
+const end = (child: ChildProcess) => child.kill('SIGKILL');
+
 /** Enough to understand what went wrong, without keeping everything a damaged file makes FFmpeg say. */
 const KEPT = 8_000;
 
@@ -70,7 +81,7 @@ export class Ffmpeg {
   /** Runs FFmpeg to the end. Rejects with the reason of the signal if it is cancelled. */
   async run(args: string[], { onTime, ...options }: RunOptions = {}): Promise<void> {
     let line = '';
-    await this.start('ffmpeg.exe', ['-hide_banner', '-nostdin', '-v', 'error', '-nostats', '-progress', 'pipe:1', '-y', ...args], options, (chunk) => {
+    await this.start('ffmpeg', ['-hide_banner', '-nostdin', '-v', 'error', '-nostats', '-progress', 'pipe:1', '-y', ...args], options, (chunk) => {
       const lines = (line + chunk).split(/\r?\n/);
       line = lines.pop()!;
       for (const text of lines) {
@@ -83,7 +94,7 @@ export class Ffmpeg {
   /** The answer of FFprobe, as JSON. */
   async probe(args: string[], signal?: AbortSignal): Promise<unknown> {
     let text = '';
-    await this.start('ffprobe.exe', ['-hide_banner', '-v', 'error', '-of', 'json', ...args], { signal }, (chunk) => (text += chunk));
+    await this.start('ffprobe', ['-hide_banner', '-v', 'error', '-of', 'json', ...args], { signal }, (chunk) => (text += chunk));
     return JSON.parse(text);
   }
 
@@ -95,21 +106,24 @@ export class Ffmpeg {
         (child) =>
           new Promise<void>((resolve) => {
             child.once('close', () => resolve());
-            child.kill();
+            end(child);
           }),
       ),
     );
   }
 
-  private async start(program: string, args: string[], { cwd, signal, gate }: RunOptions, onText: (chunk: string) => void): Promise<void> {
+  private async start(program: 'ffmpeg' | 'ffprobe', args: string[], { cwd, signal, gate }: RunOptions, onText: (chunk: string) => void): Promise<void> {
     await gate?.passage(signal);
     signal?.throwIfAborted();
     if (this.stopped) throw new Error('A ferramenta está fechando.');
-    // FFmpeg starts no process of its own, so ending it is enough. If this app dies, Windows ends it too.
-    const child = spawn(join(this.folder, program), args, { ...(cwd && { cwd }), windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] });
+    // FFmpeg starts no process of its own, so ending it is enough. If this app dies Windows ends it too,
+    // even one that is suspended. On Linux that has to be asked for, by a program that turns into it.
+    const file = join(this.folder, programFile(program));
+    const [command, ...all] = isWindows ? [file, ...args] : ['setpriv', '--pdeathsig', 'KILL', file, ...args];
+    const child = spawn(command!, all, { ...(cwd && { cwd }), windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] });
     this.children.add(child);
     gate?.watch(child);
-    const cancel = () => child.kill();
+    const cancel = () => end(child);
     signal?.addEventListener('abort', cancel, { once: true });
     let said = '';
     child.stdout.setEncoding('utf8').on('data', onText);

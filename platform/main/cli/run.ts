@@ -1,6 +1,6 @@
 import { spawn } from 'node:child_process';
 import { childEnv } from './env';
-import { killTree } from './kill';
+import { endWithApp, GROUP, killTree } from './kill';
 import type { CliLaunch } from './locate';
 
 export interface RunResult {
@@ -17,7 +17,9 @@ export function runCli(launch: CliLaunch, args: string[], timeoutMs = 20_000, cw
       ...(cwd && { cwd }),
       stdio: ['ignore', 'pipe', 'pipe'],
       windowsHide: true,
+      ...GROUP,
     });
+    endWithApp(child);
     let stdout = '';
     let stderr = '';
     const timer = setTimeout(() => {

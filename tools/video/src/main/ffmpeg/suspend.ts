@@ -30,6 +30,13 @@ let connected: ReturnType<typeof connect> | null | undefined;
 
 /** Stops a process where it is, or lets it go on. Windows has no signal for it. false when it did not work. */
 export function setSuspended(pid: number, suspended: boolean): boolean {
+  if (process.platform !== 'win32') {
+    try {
+      return process.kill(pid, suspended ? 'SIGSTOP' : 'SIGCONT');
+    } catch {
+      return false;
+    }
+  }
   try {
     connected ??= connect();
     return connected(pid, suspended);

@@ -9,10 +9,22 @@
     "sharp": "^0.35.6"
   },
   "external": [
-    "sharp",
-    "@img/sharp-win32-x64"
+    "sharp"
   ],
   "files": [
     "licenses"
-  ]
+  ],
+  "only": {
+    "win32": {
+      "external": [
+        "@img/sharp-win32-x64"
+      ]
+    },
+    "linux": {
+      "install": "--cpu=wasm32",
+      "external": [
+        "@img/sharp-wasm32"
+      ]
+    }
+  }
 }

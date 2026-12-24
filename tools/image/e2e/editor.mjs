@@ -190,7 +190,7 @@ try {
   mkdirSync(join(edits, 'dentro'), { recursive: true });
   await page.keyboard.press('n');
   await click(300, 700);
-  await page.getByText('O Windows não deixou mudar esta pasta.').waitFor();
+  await page.getByText(/O sistema não deixou mudar esta pasta|Não foi possível gravar o arquivo/).waitFor();
   const asked = () => app.evaluate(({ dialog, BrowserWindow }) => {
     let asked = 0;
     dialog.showMessageBoxSync = () => (asked++, 1);

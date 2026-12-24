@@ -41,6 +41,7 @@ Uma ferramenta pode oferecer ações ao Claude Code e ao Codex. A Designer Revie
 - Uma que só a sua ferramenta usa entra no `package.json` dela: `npm install nome`, dentro da pasta. Assim ferramentas diferentes não disputam o mesmo arquivo.
 - Uma com partes nativas vai também na lista `external`, para ir no pacote como está.
 - Pastas com programas de terceiros vão na lista `files`.
+- O que só existe em um sistema vai em `only`: `{ "win32": { "external": [...], "files": [...] }, "linux": { ... } }`. A biblioteca entra em `optionalDependencies`, para o `npm` não recusar a instalação no outro. Em `install` vão opções a mais para o `npm ci` naquele sistema.
 
 ## Conferir
 
@@ -50,14 +51,16 @@ npm run e2e -- minha-ferramenta
 npm run pack -- minha-ferramenta
 ```
 
-O último cria o pacote em `release/tools`, o mesmo arquivo que o usuário vai baixar.
+O último cria o pacote em `release/tools`, o mesmo arquivo que o usuário vai baixar. Ele serve para o sistema em que foi feito. Os dois são feitos e testados no GitHub.
 
 ## Publicar
 
 1. Suba a versão no `package.json` da ferramenta e integre na `main`.
 2. No GitHub, em **Actions → Publicar ferramenta**, informe o nome da pasta.
 
-O pacote é criado, testado e incluído no catálogo. As workstations passam a oferecê-lo sem precisar de atualização.
+Os pacotes do Windows e do Ubuntu são criados, testados e incluídos no catálogo de cada um. As workstations passam a oferecê-lo sem precisar de atualização.
+
+A workstation é publicada à mão: suba a versão dela, integre na `main` e, na página de versões, anexe os arquivos `Dev-Workstation` que o build da `main` deixou em **Artifacts**, o do Windows e o do Ubuntu. Ela vem depois das ferramentas, para já as encontrar no catálogo.
 
 ## Pronta de verdade
 

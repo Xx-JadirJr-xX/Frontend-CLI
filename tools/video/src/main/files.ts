@@ -38,7 +38,7 @@ export function writeWhole(path: string, text: string, move: typeof rename = ren
         await patiently(() => move(temporary, path));
       } catch (error) {
         await rm(temporary, { force: true }).catch(() => {});
-        throw isHeld(error) ? new Error('O Windows não deixou gravar. Outro programa pode estar usando o arquivo.', { cause: error }) : error;
+        throw isHeld(error) ? new Error('O sistema não deixou gravar. Outro programa pode estar usando o arquivo.', { cause: error }) : error;
       }
     });
   writing.set(path, work);

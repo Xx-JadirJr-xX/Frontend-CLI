@@ -4,5 +4,7 @@
   "version": "0.4.0",
   "private": true,
   "description": "A estação de trabalho do desenvolvedor: várias ferramentas em um programa, começando pelo Claude Code e o Codex",
-  "main": "out/main/index.js"
+  "main": "out/main/index.js",
+  "desktopName": "dev-workstation.desktop",
+  "homepage": "https://github.com/Xx-JadirJr-xX/Frontend-CLI"
 }

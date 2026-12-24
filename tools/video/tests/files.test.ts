@@ -35,7 +35,7 @@ describe('gravar um arquivo que outro programa segura', () => {
     const file = join(folder, 'preso.json');
     writeFileSync(file, 'antes');
     const { calls, move } = held(Infinity);
-    await expect(writeWhole(file, 'depois', move)).rejects.toThrow('O Windows não deixou gravar');
+    await expect(writeWhole(file, 'depois', move)).rejects.toThrow('O sistema não deixou gravar');
     expect(calls.count).toBeGreaterThan(5);
     expect(readFileSync(file, 'utf8')).toBe('antes');
     expect(existsSync(`${file}.tmp`)).toBe(false);
@@ -65,7 +65,7 @@ describe('quem grava', () => {
     const place = join(folder, 'projetos');
     await new Projects(place, library, ffmpeg, held(3).move).save(project);
     expect((await new Projects(place, library, ffmpeg).open(project.id)).project.name).toBe('primeiro');
-    await expect(new Projects(place, library, ffmpeg, held(Infinity).move).save({ ...project, name: 'segundo' })).rejects.toThrow('O Windows não deixou gravar');
+    await expect(new Projects(place, library, ffmpeg, held(Infinity).move).save({ ...project, name: 'segundo' })).rejects.toThrow('O sistema não deixou gravar');
     expect(await new Projects(place, library, ffmpeg).list()).toMatchObject([{ name: 'primeiro' }]);
     expect(readdirSync(place)).toHaveLength(1);
   });

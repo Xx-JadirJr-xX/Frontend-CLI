@@ -14,7 +14,7 @@
     "new-tool": "node scripts/new-tool.mjs",
     "icon": "electron scripts/icon.mjs",
     "splash": "electron scripts/splash.mjs",
-    "dist": "node scripts/build.mjs workstation && electron-builder --win --publish never"
+    "dist": "node scripts/build.mjs workstation && electron-builder --publish never"
   },
   "devDependencies": {
     "@anthropic-ai/claude-agent-sdk": "^0.3.356",

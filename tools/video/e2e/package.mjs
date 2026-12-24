@@ -8,7 +8,8 @@ import { launchApp, root } from '../../../testing/launch.mjs';
 import { choose, probe, sample, workFolder } from './support/samples.mjs';
 
 const { version } = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
-const file = join(root, 'release', 'tools', `video-${version}`);
+const isWindows = process.platform === 'win32';
+const file = join(root, 'release', 'tools', `video-${version}${isWindows ? '' : '-linux'}`);
 const item = JSON.parse(readFileSync(`${file}.json`, 'utf8'));
 const server = createServer((request, response) => {
   if (request.url === '/catalog.json') response.end(JSON.stringify({ v: 1, packages: [{ ...item, url: `http://127.0.0.1:${server.address().port}/pacote.zip` }] }));
@@ -26,7 +27,8 @@ try {
   await hub.page.getByRole('button', { name: 'Baixar Vídeo' }).click();
   await hub.page.getByRole('button', { name: 'Abrir Vídeo' }).waitFor();
   const installed = join(profile.root, 'tools', 'video', version);
-  for (const name of ['ffmpeg/LICENSE.txt', 'ffmpeg/README.txt', 'ffmpeg/LEIA-ME.txt', 'licencas/koffi.txt']) assert.ok(existsSync(join(installed, name)), name);
+  // On Linux FFmpeg is the one of the system.
+  if (isWindows) for (const name of ['ffmpeg/LICENSE.txt', 'ffmpeg/README.txt', 'ffmpeg/LEIA-ME.txt', 'licencas/koffi.txt']) assert.ok(existsSync(join(installed, name)), name);
   console.log(`ok instala com as licenças (${Math.round(item.size / 1_000_000)} MB)`);
 } finally {
   server.close();

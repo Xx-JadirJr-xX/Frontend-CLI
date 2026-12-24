@@ -47,6 +47,7 @@ try {
   // What was compared before does not count.
   assert.match(await ask('coverage'), /^Não verificada: 4/);
   assert.match(await ask('compare', { screens: [list.id, order.id] }), /Comparadas 2 telas/);
+  assert.match(await ask('result', { screen: order.id }), /nenhuma diferença/);
   assert.match(await ask('mark', { board: list.boardId, status: 'not_implemented', why: 'Não existe.' }), /ERRO Esta tela já foi medida/);
   assert.match(await ask('finish', { summary: 'Está tudo igual ao protótipo.' }), /ERRO Faltam 2 telas/);
   await ask('mark', { board: badge.boardId, status: 'not_implemented', why: 'Procurei no menu e nas páginas, e não há.' });
@@ -84,7 +85,7 @@ try {
   await page.getByRole('button', { name: 'Revisar tudo' }).and(page.locator(':enabled')).click();
   await page.getByText(/Abra a Dev Workstation 0\.4\.0/).waitFor();
   mkdirSync(join(profile.root, 'agent'));
-  writeFileSync(join(profile.root, 'agent', 'link.cmd'), '');
+  for (const name of ['link.cmd', 'link']) writeFileSync(join(profile.root, 'agent', name), '');
   await page.getByRole('button', { name: 'Revisar tudo' }).click();
   await page.locator('.chat-lines strong', { hasText: 'lista' }).waitFor();
   // What was being written is still there after looking at a screen.

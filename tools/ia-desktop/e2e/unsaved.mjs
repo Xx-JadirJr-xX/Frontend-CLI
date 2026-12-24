@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { mkdtempSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 import { fakeProfile } from '../../../testing/fake-clis.mjs';
 import { clickUnder, launchApp, shots } from '../../../testing/launch.mjs';
 
@@ -31,7 +31,7 @@ try {
     }, folder);
     if (index) await page.getByRole('button', { name: 'Nova conversa' }).click();
     await page.locator('.new-session .prompt-row button:has(svg)').nth(1).click();
-    await page.getByRole('button', { name: folder.split('\\').at(-1), exact: true }).first().waitFor();
+    await page.getByRole('button', { name: basename(folder), exact: true }).first().waitFor();
     await page.getByLabel('Tarefa', { exact: true }).fill(`Tarefa ${index + 1}`);
     await page.keyboard.press('Enter');
     await page.getByText(`Você disse: Tarefa ${index + 1}`).waitFor();

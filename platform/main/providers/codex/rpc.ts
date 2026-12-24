@@ -1,6 +1,6 @@
 import { spawn, type ChildProcess } from 'node:child_process';
 import { childEnv } from '../../cli/env';
-import { killTree } from '../../cli/kill';
+import { endWithApp, GROUP, killTree } from '../../cli/kill';
 import type { CliLaunch } from '../../cli/locate';
 
 export type RpcId = string | number;
@@ -34,7 +34,9 @@ export class CodexRpc {
       env: childEnv(),
       stdio: ['pipe', 'pipe', 'pipe'],
       windowsHide: true,
+      ...GROUP,
     });
+    endWithApp(this.child);
     this.child.stdout!.setEncoding('utf8').on('data', (chunk: string) => this.read(chunk));
     this.child.stderr!.setEncoding('utf8').on('data', (chunk: string) => (this.stderr = (this.stderr + chunk).slice(-2000)));
     // Writing to a process that just died raises here; `close` reports the failure.

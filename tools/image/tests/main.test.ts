@@ -89,13 +89,19 @@ describe('gravar', () => {
     await replaceFile(join(folder, 'a.png'), 'depois');
     expect(readFileSync(join(folder, 'a.png'), 'utf8')).toBe('depois');
     mkdirSync(join(folder, 'pasta', 'dentro'), { recursive: true });
-    await expect(replaceFile(join(folder, 'pasta'), 'x')).rejects.toThrow('Windows');
+    await expect(replaceFile(join(folder, 'pasta'), 'x')).rejects.toThrow(process.platform === 'win32' ? 'O sistema não deixou' : 'Não foi possível gravar');
     expect(readdirSync(folder).sort()).toEqual(['a.png', 'pasta']);
     await expect(replaceFile(join(folder, 'sumiu', 'a.png'), 'x')).rejects.toThrow('não existe mais');
   });
 });
 
 describe('lista', () => {
+  it.runIf(process.platform !== 'win32')('fora do Windows, nomes que só mudam em maiúsculas são de arquivos diferentes', async () => {
+    const root = place();
+    for (const name of ['foto.png', 'Foto.png']) writeFileSync(join(root, name), name);
+    expect((await new Pictures().add([root])).pictures.map(({ name }) => name).sort()).toEqual(['Foto.png', 'foto.png']);
+  });
+
   it('pastas trazem as imagens de dentro, sem repetir', async () => {
     const root = place();
     mkdirSync(join(root, 'viagem', 'praia'), { recursive: true });
@@ -103,7 +109,7 @@ describe('lista', () => {
     const pictures = new Pictures();
     const { pictures: added } = await pictures.add([join(root, 'viagem')]);
     expect(added.map(({ name, folder }) => [folder, name])).toEqual([['viagem', '9.JPG'], ['viagem', '10.png'], [join('viagem', 'praia'), 'x.webp']]);
-    const again = await pictures.add([join(root, 'viagem', '10.png').toUpperCase()]);
+    const again = await pictures.add([process.platform === 'win32' ? join(root, 'viagem', '10.png').toUpperCase() : join(root, 'viagem', '10.png')]);
     expect(again).toMatchObject({ repeated: 1, pictures: [{ id: added[1]!.id }] });
     expect(JSON.stringify([added, again])).not.toContain(root.replaceAll('\\', '\\\\'));
     // A folder and one inside it, together.

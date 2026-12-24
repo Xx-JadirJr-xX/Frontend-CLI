@@ -77,6 +77,16 @@ describe('ler', () => {
     expect((await sharp((await convert(wide, png)).data).metadata()).icc).toBeUndefined();
   });
 
+  it('o texto de um SVG aparece, ou a ferramenta diz por que não', async () => {
+    const written = svg('<text x="2" y="16" font-size="16" font-family="sans-serif">Oi</text>');
+    if (process.platform === 'linux') {
+      await expect(decode(written)).rejects.toThrow('tem textos');
+      await expect(decode(svg('<!-- <text> -->'))).resolves.toBeDefined();
+      return;
+    }
+    expect((await decode(written)).data.equals((await decode(svg())).data)).toBe(false);
+  });
+
   it('um SVG não traz arquivos do computador e cresce sem perder nitidez', async () => {
     const outside = await decode(svg('<image href="file:///C:/Windows/System32/@facial-recognition-windows-hello.gif" width="40" height="20"/>'));
     near(readCorners(outside));

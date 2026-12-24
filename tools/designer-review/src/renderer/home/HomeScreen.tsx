@@ -1,4 +1,5 @@
 import { attempt } from '@platform/renderer/notices';
+import { isWindows } from '@platform/renderer/system';
 import { ConfirmDialog } from '@platform/renderer/ui/ConfirmDialog';
 import { formatAgo } from '@platform/renderer/ui/format';
 import { Menu } from '@platform/renderer/ui/Menu';
@@ -25,7 +26,7 @@ export function HomeScreen() {
         <div className="blank">
           <ScanEye size={32} aria-hidden />
           <h2>Comece pelo protótipo</h2>
-          <p>Você precisa de duas coisas: o protótipo, como o ZIP que o Claude Design exporta, e a aplicação: um endereço, que pode ser o servidor local do seu projeto, ou a janela de um programa.</p>
+          <p>Você precisa de duas coisas: o protótipo, como o ZIP que o Claude Design exporta, e o endereço da aplicação, que pode ser o servidor local do seu projeto{isWindows && ', ou a janela de um programa'}.</p>
         </div>
       )}
       {!!projects?.length && (

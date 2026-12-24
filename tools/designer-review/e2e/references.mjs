@@ -61,9 +61,11 @@ try {
   const images = newFolder();
   const exported = await app.evaluate(async ({ BrowserWindow }, url) => {
     const window = new BrowserWindow({ show: false, width: 1280, height: 800, webPreferences: { offscreen: true } });
-    await window.loadURL(url);
+    await window.loadURL('about:blank');
     window.webContents.debugger.attach('1.3');
+    // Before the page, because on Linux letters keep the place they got at the first size.
     await window.webContents.debugger.sendCommand('Emulation.setDeviceMetricsOverride', { width: 1280, height: 800, deviceScaleFactor: 2, mobile: false });
+    await window.loadURL(url);
     const { data } = await window.webContents.debugger.sendCommand('Page.captureScreenshot', { format: 'png' });
     window.destroy();
     return data;
@@ -93,7 +95,7 @@ try {
     const tentar = async (nome, acao) => { let resposta; try { resposta = String(await acao()); } catch { resposta = 'recusado'; } tudo.textContent += nome + ': ' + resposta + ' | '; };
     (async () => {
       await tentar('node', () => typeof require + typeof process + typeof window.app + typeof review);
-      await tentar('disco', () => fetch('file:///C:/Windows/win.ini').then((r) => r.text()));
+      await tentar('disco', () => fetch('${process.platform === 'win32' ? 'file:///C:/Windows/win.ini' : 'file:///etc/passwd'}').then((r) => r.text()));
       await tentar('acima', () => fetch('/..%2F..%2Fproject.json').then((r) => r.ok ? r.text() : 'recusado'));
       await tentar('rede', () => fetch('${spyAddress}/dados').then((r) => r.text()));
       await tentar('microfone', () => navigator.mediaDevices.getUserMedia({ audio: true }));

@@ -1,6 +1,6 @@
 # Dev Workstation
 
-A estação de trabalho do desenvolvedor, para Windows. Você instala um programa, e ele baixa, atualiza e abre as ferramentas que você escolher, no mesmo espírito da suíte da Adobe. Cada ferramenta é um aplicativo separado.
+A estação de trabalho do desenvolvedor, para Windows e Ubuntu. Você instala um programa, e ele baixa, atualiza e abre as ferramentas que você escolher, no mesmo espírito da suíte da Adobe. Cada ferramenta é um aplicativo separado.
 
 | Ferramenta | O que faz | Situação |
 |---|---|---|
@@ -16,9 +16,20 @@ A estação de trabalho do desenvolvedor, para Windows. Você instala um program
 
 ## Baixar e testar
 
-1. Abra a página de [versões](https://github.com/Xx-JadirJr-xX/Frontend-CLI/releases) e baixe o arquivo `portatil`, que roda sem instalar, ou o `instalador`. Não é preciso ter conta no GitHub.
-2. Abra o programa. Ele não é assinado, então o Windows pode mostrar um aviso: **Mais informações → Executar assim mesmo**.
+1. Abra a página de [versões](https://github.com/Xx-JadirJr-xX/Frontend-CLI/releases) e baixe o arquivo do seu sistema. Não é preciso ter conta no GitHub.
+   - **Windows 10 ou 11**: o `portatil`, que roda sem instalar, ou o `instalador`
+   - **Ubuntu 22.04 ou mais novo**, em computadores com processador Intel ou AMD de 64 bits: o `ubuntu.deb`, a partir da 0.5.0
+2. Abra o programa.
+   - No Windows ele não é assinado, então pode aparecer um aviso: **Mais informações → Executar assim mesmo**.
+   - No Ubuntu, instale pelo terminal, na pasta do arquivo: `sudo apt install ./Dev-Workstation-*-ubuntu.deb`. O `apt` traz junto o FFmpeg e o Git, se faltarem. Depois, o programa aparece no menu de aplicativos.
 3. Na central, clique em **Baixar** na ferramenta que quiser usar.
+
+### O que muda no Ubuntu
+
+- A Designer Review compara sites. Comparar um **programa** do computador só funciona no Windows.
+- A Vídeo usa o FFmpeg do sistema. No Windows, ele vem junto.
+- Não há versão que rode sem instalar. Desde o Ubuntu 24.04, um programa só copiado para uma pasta perde a proteção que isola as páginas, e é o pacote que a autoriza.
+- Com o Wayland, o atalho para abrir o IA Desktop de qualquer programa pode não funcionar. A tela de configurações avisa.
 
 O build mais recente, ainda sem versão publicada, fica nos [builds aprovados da `main`](https://github.com/Xx-JadirJr-xX/Frontend-CLI/actions/workflows/build.yml?query=branch%3Amain+is%3Asuccess), em **Artifacts**. Esse download exige login.
 
@@ -26,7 +37,7 @@ As ferramentas de IA usam o Claude Code e o Codex já instalados e com login fei
 
 ## Desenvolvimento
 
-Requisitos: Windows 10 ou 11, Node 24, Git e pelo menos um dos CLIs instalado.
+Requisitos: Windows 10 ou 11, ou Ubuntu 22.04 ou mais novo, com Node 24, Git e pelo menos um dos CLIs instalado. No Ubuntu, também `ffmpeg`, `build-essential` e `python3`, para compilar o terminal.
 
 | Comando | O que faz |
 |---|---|
@@ -34,10 +45,10 @@ Requisitos: Windows 10 ou 11, Node 24, Git e pelo menos um dos CLIs instalado.
 | `npm run dev` | Abre a workstation. Com `-- ai-compare`, abre só a ferramenta |
 | `npm run check` | Tipos, testes e build de tudo, ou só do que for citado |
 | `npm run e2e` | Abre os programas compilados e testa a interface com CLIs simulados |
-| `npm run pack` | Cria os pacotes das ferramentas em `release/tools` |
+| `npm run pack` | Cria os pacotes das ferramentas em `release/tools`, para o sistema em que roda |
 | `npm run new-tool` | Começa uma ferramenta nova |
 | `npm run test:live` | Testa com os CLIs reais nos modelos mais baratos. Consome tokens |
-| `npm run dist` | Gera o instalador e a versão portátil da workstation em `release` |
+| `npm run dist` | Gera a workstation em `release`: o instalador e a versão portátil no Windows, o `.deb` no Ubuntu |
 
 Na workstation aberta por `npm run dev`, as ferramentas já compiladas neste computador aparecem como instaladas.
 

@@ -29,11 +29,16 @@ interface Manifest {
   devDependencies?: Record<string, string>;
 }
 
+const isWindows = process.platform === 'win32';
+
 /** From the files at the root of the project. null when nothing there says how it is tested. */
 export async function detectFramework(cwd: string): Promise<TestStyle | null> {
   const files = await projectFiles(cwd).catch(() => []);
   const atRoot = new Set(files.filter((file) => !file.includes('/')));
   const read = (file: string) => (atRoot.has(file) ? readProjectFile(cwd, file).catch(() => '') : Promise.resolve(''));
+
+  /** The program that the project brings along. Through `sh`, for one that lost its permission to run. */
+  const wrapped = (unix: string, windows: string) => (isWindows ? atRoot.has(windows) && `.\\${windows} test` : atRoot.has(unix) && `sh ./${unix} test`) || null;
 
   if (atRoot.has('package.json')) {
     const manifest = await read('package.json').then((text) => JSON.parse(text) as Manifest).catch((): Manifest => ({}));
@@ -49,11 +54,11 @@ export async function detectFramework(cwd: string): Promise<TestStyle | null> {
 
   const python = (await Promise.all(['pyproject.toml', 'setup.cfg', 'tox.ini', 'requirements.txt', 'requirements-dev.txt'].map(read))).join('\n');
   if (atRoot.has('pytest.ini') || /pytest/.test(python) || files.some((file) => /^test_.*\.py$|^conftest\.py$/.test(basename(file)))) {
-    return { id: 'pytest', name: 'pytest', command: 'python -m pytest {arquivos} --junitxml={relatorio}', naming: inName('`def test_ct_12_recusa_cupom_vencido()`') };
+    return { id: 'pytest', name: 'pytest', command: `${isWindows ? 'python' : 'python3'} -m pytest {arquivos} --junitxml={relatorio}`, naming: inName('`def test_ct_12_recusa_cupom_vencido()`') };
   }
-  if (atRoot.has('pom.xml')) return { id: 'maven', name: 'Maven', command: atRoot.has('mvnw.cmd') ? '.\\mvnw.cmd test' : 'mvn test', naming: inName('`void ct12RecusaCupomVencido()`') };
+  if (atRoot.has('pom.xml')) return { id: 'maven', name: 'Maven', command: wrapped('mvnw', 'mvnw.cmd') ?? 'mvn test', naming: inName('`void ct12RecusaCupomVencido()`') };
   if (atRoot.has('build.gradle') || atRoot.has('build.gradle.kts')) {
-    return { id: 'gradle', name: 'Gradle', command: atRoot.has('gradlew.bat') ? '.\\gradlew.bat test' : 'gradle test', naming: inName('`void ct12RecusaCupomVencido()`') };
+    return { id: 'gradle', name: 'Gradle', command: wrapped('gradlew', 'gradlew.bat') ?? 'gradle test', naming: inName('`void ct12RecusaCupomVencido()`') };
   }
   if (files.some((file) => /\.(?:csproj|sln|slnx|fsproj|vbproj)$/i.test(file))) {
     return { id: 'dotnet', name: '.NET', command: 'dotnet test --logger trx --results-directory {pasta}', naming: inName('`public void CT12_RecusaCupomVencido()`') };

@@ -1,3 +1,5 @@
+import { isWindows } from '../system';
+
 const compact = new Intl.NumberFormat('pt-BR', { notation: 'compact', maximumFractionDigits: 1 });
 const usd = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'USD', maximumFractionDigits: 3 });
 const time = new Intl.DateTimeFormat('pt-BR', { weekday: 'short', hour: '2-digit', minute: '2-digit' });
@@ -16,8 +18,9 @@ export function formatAgo(timestamp: number, now = Date.now()): string {
   return relative.format(Math.round(minutes / 1440), 'day');
 }
 
-export const samePath = (a: string, b: string): boolean =>
-  a.replace(/[\\/]+$/, '').toLowerCase() === b.replace(/[\\/]+$/, '').toLowerCase();
+/** Only Windows does not tell capital letters apart in names. */
+const placeOf = (path: string) => (isWindows ? path.toLowerCase() : path).replace(/[\\/]+$/, '');
+export const samePath = (a: string, b: string): boolean => placeOf(a) === placeOf(b);
 
 export function folderName(path: string): string {
   return path.split(/[\\/]/).filter(Boolean).at(-1) ?? path;

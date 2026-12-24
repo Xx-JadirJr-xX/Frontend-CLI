@@ -10,6 +10,7 @@ import { Library } from '@tool/main/media/library';
 import { Previews } from '@tool/main/media/previews';
 import { Projects } from '@tool/main/projects';
 import * as valid from '@tool/main/validation';
+import { programFile } from '@tool/main/ffmpeg/run';
 import { ensureFfmpeg, hasFfmpeg, SOURCE } from '../scripts/ffmpeg.mjs';
 import { ffmpeg, infoOf, make, programs, sample, workFolder, workshop } from './samples';
 
@@ -19,7 +20,7 @@ const { answerMedia, readRange } = await import('@tool/main/media/protocol');
 const folder = workFolder();
 const video = sample(join(folder, 'praia.mp4'), { seconds: 2 });
 
-describe('FFmpeg', () => {
+describe.runIf(process.platform === 'win32')('FFmpeg que vem junto', () => {
   it('fica só na pasta da ferramenta, venha de onde vier', () => {
     // The build used to bring a second one, to the folder above.
     expect(readFileSync(join(__dirname, '..', 'electron.vite.config.ts'), 'utf8')).toContain("ensureFfmpeg(join(__dirname, 'ffmpeg'))");
@@ -54,7 +55,7 @@ describe('leitura dos arquivos', () => {
 
   it('descobre a duração de uma gravação que não diz', async () => {
     const file = join(folder, 'gravação.webm');
-    writeFileSync(file, execFileSync(join(programs, 'ffmpeg.exe'), ['-v', 'error', '-f', 'lavfi', '-i', 'testsrc2=size=160x90:rate=30:duration=1.5', '-c:v', 'libvpx-vp9', '-f', 'webm', '-']));
+    writeFileSync(file, execFileSync(join(programs, programFile('ffmpeg')), ['-v', 'error', '-f', 'lavfi', '-i', 'testsrc2=size=160x90:rate=30:duration=1.5', '-c:v', 'libvpx-vp9', '-f', 'webm', '-']));
     expect((await infoOf(file)).duration).toBeCloseTo(1.5, 0);
   });
 
@@ -67,9 +68,11 @@ describe('leitura dos arquivos', () => {
   });
 
   it('o mesmo arquivo fica com o mesmo número', async () => {
+    // Linux tells upper case from lower case in the name of a file.
+    const again = process.platform === 'win32' ? video.toUpperCase() : video;
     const library = new Library(ffmpeg);
     const [first] = (await library.add([video])).added;
-    expect((await library.add([video.toUpperCase()])).added[0]!.id).toBe(first!.id);
+    expect((await library.add([again])).added[0]!.id).toBe(first!.id);
     expect(() => library.get(crypto.randomUUID())).toThrow('não está mais aberto');
   });
 });
@@ -132,7 +135,8 @@ describe('prévia', () => {
     const copy = previews.find('previa', added[0]!.id)!;
     const info = await infoOf(copy);
     expect(playsAsItIs(info)).toBe(true);
-    expect(info.duration).toBeCloseTo(2, 1);
+    // The FFmpeg of Ubuntu 22.04 counts the silence that AAC puts at the start.
+    expect(Math.abs(info.duration - 2)).toBeLessThan(0.1);
     expect(progress.length).toBeGreaterThan(0);
     // One that should play and did not.
     expect(await previews.prepare(added[1]!.id, true)).toBe(`midia://previa/${added[1]!.id}`);

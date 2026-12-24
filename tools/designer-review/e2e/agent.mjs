@@ -50,7 +50,7 @@ try {
   await answers(false);
   assert.match((await agent.ask('create_review', wanted)).error, /não permitiu/);
   assert.match((await agent.ask('create_review', { ...wanted, prototype: 'C:\\nada.zip' })).error, /Não há nada/);
-  assert.match((await agent.ask('create_review', { ...wanted, application: 'Janela que não existe' })).error, /Nenhuma janela/);
+  assert.match((await agent.ask('create_review', { ...wanted, application: 'Janela que não existe' })).error, process.platform === 'win32' ? /Nenhuma janela/ : /Só dá para comparar programas no Windows/);
   assert.match((await agent.ask('create_review', { name: 'x' })).error, /prototype/);
   assert.deepEqual(await call('listProjects'), []);
   await answers(true);

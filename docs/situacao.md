@@ -39,6 +39,7 @@ As decisões, uma a uma, estão nos comentários de cada PR.
 - **Instalador:** é gerado a cada build, mas ninguém o executou, nem para atualizar a 0.1.0. O programa empacotado, sem instalar, é testado no GitHub.
 - **Git com servidor que pede login:** pull e push só foram testados com um servidor local.
 - **Windows 10**, e telas com escala alta.
+- **Ubuntu com uma pessoa usando:** tudo foi testado nas máquinas do GitHub, em uma tela que ninguém vê. Faltam o Wayland, a bandeja, os avisos do sistema e os CLIs reais.
 
 ## O que depende de uma decisão
 

@@ -4,7 +4,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { fakeProfile, gitFolder } from '../../../testing/fake-clis.mjs';
+import { addGit, fakeProfile } from '../../../testing/fake-clis.mjs';
 import { clickUnder, launchApp, shots } from '../../../testing/launch.mjs';
 
 const project = mkdtempSync(join(tmpdir(), 'loja-'));
@@ -16,7 +16,7 @@ git('commit', '-qm', 'início');
 writeFileSync(join(project, 'frete.ts'), 'export function frete(peso: number) {\n  return peso * 3;\n}\n');
 
 const profile = fakeProfile({ codex: readFileSync(new URL('../../../testing/fake-codex.cjs', import.meta.url), 'utf8') });
-profile.env.PATH += `;${gitFolder()}`;
+addGit(profile);
 const { app, page, errors, close } = await launchApp('ia-desktop', profile);
 page.setDefaultTimeout(60_000);
 
@@ -154,7 +154,7 @@ try {
   await page.getByRole('tab', { name: 'Terminal' }).click();
   await page.locator('.xterm').waitFor();
   await page.waitForTimeout(1500);
-  await page.keyboard.type("Write-Output ('soma-' + (40 + 2))");
+  await page.keyboard.type(process.platform === 'win32' ? "Write-Output ('soma-' + (40 + 2))" : 'echo soma-$((40 + 2))');
   await page.keyboard.press('Enter');
   const screen = page.locator('.xterm-rows');
   await screen.filter({ hasText: 'soma-42' }).waitFor();

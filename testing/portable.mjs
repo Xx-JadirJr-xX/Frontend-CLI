@@ -9,6 +9,7 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { chromium } from 'playwright-core';
 import { fakeProfile } from './fake-clis.mjs';
 import { cleanEnv, root } from './launch.mjs';
+import { endTree } from './processes.mjs';
 
 const release = join(root, 'release');
 const { version } = JSON.parse(readFileSync(join(root, 'workstation', 'package.json'), 'utf8'));
@@ -44,12 +45,6 @@ const minimized = (pid, minimize = false) => execFileSync('powershell', ['-NoPro
   ${minimize ? '[void][Win.Api]::ShowWindow($window, 6)' : ''}
   [Win.Api]::IsIconic($window)`], { encoding: 'utf8' }).trim() === 'True';
 const pathOf = (pid) => execFileSync('powershell', ['-NoProfile', '-Command', `(Get-Process -Id ${pid} -ErrorAction SilentlyContinue).Path`], { encoding: 'utf8' }).trim();
-/** One that has just ended by itself is no failure, and must not hide the real one. */
-const end = (pid) => {
-  try {
-    execFileSync('taskkill', ['/PID', String(pid), '/T', '/F'], { stdio: 'ignore' });
-  } catch {}
-};
 let tool = null;
 let again = null;
 try {
@@ -91,8 +86,8 @@ try {
   console.log('ok a ferramenta continua depois que a workstation fecha');
 } finally {
   server.close();
-  if (tool) end(tool);
+  if (tool) endTree(tool);
   // With what they opened, which would go on without them.
-  for (const child of [again, wrapper]) if (child?.exitCode === null) end(child.pid);
+  for (const child of [again, wrapper]) if (child?.exitCode === null) endTree(child.pid);
 }
 process.exit();

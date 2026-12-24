@@ -56,7 +56,7 @@ try {
   }
   await page.screenshot({ path: join(shots, 'workstation-agent.png') });
   const [command, ...args] = JSON.parse(readFileSync(join(profile.env.USERPROFILE, 'claude-mcp.json'), 'utf8'))['dev-workstation'];
-  assert.deepEqual([command, ...args], ['cmd', '/d', '/c', join(root, 'agent', 'link.cmd')]);
+  assert.deepEqual([command, ...args], process.platform === 'win32' ? ['cmd', '/d', '/c', join(root, 'agent', 'link.cmd')] : [join(root, 'agent', 'link')]);
   const [{ transport }] = JSON.parse(readFileSync(join(profile.env.USERPROFILE, 'mcp.json'), 'utf8'));
   assert.deepEqual([transport.command, ...transport.args], [command, ...args]);
   console.log('ok conectado aos dois CLIs');

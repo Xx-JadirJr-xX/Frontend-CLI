@@ -53,11 +53,12 @@ Cada mudança é guardada na hora. Ao abrir o editor, as imagens editadas estão
 - Fotos em **HEIC**, o formato padrão do iPhone, ainda não abrem
 - As cores são convertidas para sRGB. Fotos com cores além dele, como as de celulares novos, perdem um pouco da intensidade
 - Uma animação só continua animada em WebP. Nos outros formatos, e no editor, vai o primeiro quadro. De um TIFF com páginas, vai a primeira
+- No Ubuntu, abrir e gravar demora umas quatro vezes mais do que no Windows, e um SVG com textos é recusado. A versão rápida do `sharp` não funciona dentro do Electron no Linux, e a ferramenta usa a versão em WebAssembly
 - "Manter os dados da foto" grava os campos mais usados, e não o bloco inteiro. Isso evita levar a miniatura embutida, que mostraria a foto antes da edição. Acentos nesses campos viram letras simples
 - O tamanho dos arquivos do editor é medido antes de salvar, e pode levar alguns segundos em imagens grandes
 
 ## Pacote
 
-9,1 MB, quase tudo do [sharp](https://sharp.pixelplumbing.com), a biblioteca que lê e grava os formatos. Aberto, ocupa 22 MB. As licenças estão em [licenses](licenses/AVISOS.txt).
+9,1 MB no Windows e 4 MB no Ubuntu, quase tudo do [sharp](https://sharp.pixelplumbing.com), a biblioteca que lê e grava os formatos. Aberto, ocupa 22 MB. As licenças estão em [licenses](licenses/AVISOS.txt).
 
 As decisões do projeto estão em [PLANO.md](PLANO.md). `node tools/image/e2e/package.mjs` testa o pacote real, depois de `npm run pack -- image`.

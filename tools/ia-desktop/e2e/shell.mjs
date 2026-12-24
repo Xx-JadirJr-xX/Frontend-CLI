@@ -56,7 +56,8 @@ try {
   await page.mouse.down();
   await page.mouse.move(box.x + 65, 400, { steps: 4 });
   await page.mouse.up();
-  assert.equal(await width(), 348);
+  // A slow machine still has moves of the mouse to deliver.
+  await page.waitForFunction(() => Math.round(document.querySelector('.sidebar').getBoundingClientRect().width) === 348, null, { timeout: 5000 });
   await page.getByRole('button', { name: 'Barra lateral' }).click();
   assert.equal(await page.locator('.sidebar').count(), 0);
   await page.getByRole('button', { name: 'Barra lateral' }).click();

@@ -18,19 +18,19 @@ beforeEach(() => (dir = mkdtempSync(join(tmpdir(), 'ia-desktop-app-'))));
 afterEach(() => rmSync(dir, { recursive: true, force: true }));
 
 describe('pastas de dados', () => {
-  const places = { root: 'C:\\dados\\Dev Workstation', former: 'C:\\dados\\IA Desktop' };
-  const having = (...folders: string[]) => (path: string) => folders.some((folder) => path === `${folder}\\ia-desktop.db`);
+  const places = { root: join(tmpdir(), 'Dev Workstation'), former: join(tmpdir(), 'IA Desktop') };
+  const having = (...folders: string[]) => (path: string) => folders.some((folder) => path === join(folder, 'ia-desktop.db'));
 
   it('cada ferramenta tem a sua, dentro da comum', () => {
-    expect(placesOf('video', places, () => true)).toEqual({ root: places.root, data: `${places.root}\\data\\video` });
-    expect(placesOf('ia-desktop', places, () => false).data).toBe(`${places.root}\\data\\ia-desktop`);
+    expect(placesOf('video', places, () => true)).toEqual({ root: places.root, data: join(places.root, 'data', 'video') });
+    expect(placesOf('ia-desktop', places, () => false).data).toBe(join(places.root, 'data', 'ia-desktop'));
   });
 
   it('o IA Desktop continua onde já estava', () => {
     expect(placesOf('ia-desktop', places, having(places.former)).data).toBe(places.former);
     expect(placesOf('ia-desktop', places, having(places.root, places.former)).data).toBe(places.root);
     // Opening an old version later does not change where the new one keeps its data.
-    expect(placesOf('ia-desktop', places, having(`${places.root}\\data\\ia-desktop`, places.former)).data).toBe(`${places.root}\\data\\ia-desktop`);
+    expect(placesOf('ia-desktop', places, having(join(places.root, 'data', 'ia-desktop'), places.former)).data).toBe(join(places.root, 'data', 'ia-desktop'));
   });
 });
 
@@ -49,10 +49,13 @@ it('sabe quais ferramentas estão abertas', () => {
 
 it('confiar em uma pasta vale para todas as ferramentas', () => {
   const [one, other] = [new Folders(dir), new Folders(dir)];
+  const isWindows = process.platform === 'win32';
   one.trust('C:\\Loja\\', 5);
   one.trust('C:\\Copia', 0);
-  other.trust('c:/loja', 9);
-  expect(other.isTrusted('C:\\LOJA')).toBe(true);
+  other.trust(isWindows ? 'c:/loja' : 'C:\\Loja', 9);
+  // On Linux it is the name of another folder, which nobody trusted.
+  expect(other.isTrusted('C:\\LOJA')).toBe(isWindows);
+  expect(other.isTrusted('C:\\Loja')).toBe(true);
   expect(other.isTrusted('C:\\Loja\\sub')).toBe(false);
   // A copy made by a tool is trusted, but is not offered as a project.
   expect(other.isTrusted('C:\\Copia')).toBe(true);

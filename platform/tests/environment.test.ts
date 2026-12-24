@@ -105,6 +105,16 @@ describe('execução do CLI', () => {
     const pid = Number(readFileSync(pidFile, 'utf8'));
     await expect.poll(() => isAlive(pid), { timeout: 5000 }).toBe(false);
   });
+
+  it.runIf(process.platform !== 'win32')('encerra o que ficou depois que o CLI saiu', async () => {
+    const pidFile = join(root, 'pid-do-que-ficou');
+    const launch = script(`
+      const child = require('child_process').spawn(process.execPath, ['-e', 'setInterval(() => {}, 1000)'], { stdio: 'inherit' });
+      require('fs').writeFileSync(${JSON.stringify(pidFile)}, String(child.pid));
+      child.unref();`);
+    await expect(runCli(launch, [], 1500)).rejects.toThrow('não respondeu');
+    await expect.poll(() => isAlive(Number(readFileSync(pidFile, 'utf8'))), { timeout: 5000 }).toBe(false);
+  });
 });
 
 function isAlive(pid: number): boolean {

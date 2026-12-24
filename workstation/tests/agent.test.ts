@@ -38,7 +38,7 @@ describe('o que as ferramentas oferecem', () => {
 
 describe('o comando que os CLIs guardam', () => {
   const env = { LOCALAPPDATA: 'C:\\Users\\João\\AppData\\Local', APPDATA: 'C:\\Users\\João\\AppData\\Roaming', USERPROFILE: 'C:\\Users\\João' };
-  const textOf = (folder: string) => launcherText({ executable: `${folder}\\Dev Workstation.exe`, script: `${folder}\\agent.js`, args: [] }, env);
+  const textOf = (folder: string) => launcherText({ executable: `${folder}\\Dev Workstation.exe`, script: `${folder}\\agent.js`, args: [] }, env, 'win32');
   it('não escreve os acentos da pasta do usuário', () => {
     expect(textOf('C:\\Users\\João\\AppData\\Local\\Programs')).toContain('"%LOCALAPPDATA%\\Programs\\Dev Workstation.exe" "%LOCALAPPDATA%\\Programs\\agent.js" --root "%~dp0.."');
     expect(textOf('C:\\Users\\João\\AppData\\Local\\Programs')).not.toContain('chcp');
@@ -47,6 +47,10 @@ describe('o comando que os CLIs guardam', () => {
   it('lida com o que sobra', () => {
     expect(textOf('D:\\Ação')).toContain('chcp 65001');
     expect(textOf('D:\\100% meu')).toContain('"D:\\100%% meu\\agent.js"');
+  });
+  it('no Linux, nada do caminho vira comando', () => {
+    const text = launcherText({ executable: "/opt/Dev Workstation/dev-workstation", script: "/home/joão/d'água $HOME/agent.js", args: ['--tools', '/a b'] }, {}, 'linux');
+    expect(text).toBe(`#!/bin/sh\nexport ELECTRON_RUN_AS_NODE=1\nexec '/opt/Dev Workstation/dev-workstation' '/home/joão/d'\\''água $HOME/agent.js' --root "$(dirname "$0")/.." --tools '/a b' "$@"\n`);
   });
 });
 

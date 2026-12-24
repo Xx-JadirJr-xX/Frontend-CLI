@@ -1,0 +1,11 @@
+name: Ubuntu
+description: What a machine of GitHub lacks to open the apps
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      run: |
+        sudo apt-get update -q
+        sudo apt-get install -qy --no-install-recommends xvfb openbox dbus-x11 ffmpeg fonts-liberation wmctrl
+        # The Electron of node_modules has no profile, as the installed program does. Only this machine, which is thrown away.
+        sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0 || true

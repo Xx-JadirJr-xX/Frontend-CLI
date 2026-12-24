@@ -33,7 +33,7 @@ try {
 
   // An address printed in the terminal is offered.
   await page.getByRole('tab', { name: 'Terminal' }).click();
-  await page.locator('.xterm-rows', { hasText: 'PS ' }).waitFor();
+  await page.locator('.xterm-rows', { hasText: process.platform === 'win32' ? 'PS ' : /[$#] / }).waitFor();
   await page.keyboard.type(`echo http://${address}/`);
   await page.keyboard.press('Enter');
   await page.getByRole('tab', { name: 'Prévia' }).click();
