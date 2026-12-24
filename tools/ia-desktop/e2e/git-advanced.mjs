@@ -5,7 +5,7 @@ import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fakeProfile, gitFolder } from '../../../testing/fake-clis.mjs';
-import { launchApp, shots } from '../../../testing/launch.mjs';
+import { clickUnder, launchApp, shots } from '../../../testing/launch.mjs';
 
 const base = mkdtempSync(join(tmpdir(), 'loja-'));
 const project = join(base, 'projeto');
@@ -34,8 +34,7 @@ const { app, page, errors, close } = await launchApp('ia-desktop', profile);
 page.setDefaultTimeout(60_000);
 const button = (name, options) => page.getByRole('button', { name, ...options });
 const openGit = async () => {
-  await page.locator('.project header').first().hover();
-  await button('Git de projeto').click();
+  await clickUnder(page.locator('.project header').first(), button('Git de projeto'));
 };
 const mergePromo = async () => {
   await page.locator('.branch', { hasText: 'promocao' }).click();

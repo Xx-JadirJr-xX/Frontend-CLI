@@ -5,7 +5,7 @@ import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fakeProfile, gitFolder } from '../../../testing/fake-clis.mjs';
-import { launchApp, shots } from '../../../testing/launch.mjs';
+import { clickUnder, launchApp, shots } from '../../../testing/launch.mjs';
 
 const project = mkdtempSync(join(tmpdir(), 'loja-'));
 const git = (...args) => execFileSync('git', args, { cwd: project, stdio: 'pipe' }).toString().trim();
@@ -61,8 +61,7 @@ try {
   console.log('ok duas IAs em paralelo');
 
   // Both on the screen. The panel and the shortcuts follow the one with the focus.
-  await page.locator('.project li', { hasText: 'Oi' }).first().hover();
-  await page.getByRole('button', { name: 'Ações de Oi', exact: true }).click();
+  await clickUnder(page.locator('.project li', { hasText: 'Oi' }).first(), page.getByRole('button', { name: 'Ações de Oi', exact: true }));
   await page.getByRole('menuitem', { name: 'Abrir ao lado' }).click();
   const sides = page.locator('.session');
   assert.equal(await sides.count(), 2);
@@ -127,8 +126,7 @@ try {
   await page.getByRole('button', { name: 'Fechar sem salvar' }).click();
   await page.getByRole('tab', { name: 'Alterações' }).click();
 
-  await page.locator('.project li', { hasText: 'Revisão' }).hover();
-  await page.getByRole('button', { name: /^Fechar Revisão/ }).click();
+  await clickUnder(page.locator('.project li', { hasText: 'Revisão' }), page.getByRole('button', { name: /^Fechar Revisão/ }));
   await remove();
   await page.locator('.new-session').waitFor();
   assert.equal(git('worktree', 'list').split('\n').length, 2);

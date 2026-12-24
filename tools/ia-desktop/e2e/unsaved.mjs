@@ -4,7 +4,7 @@ import { mkdtempSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fakeProfile } from '../../../testing/fake-clis.mjs';
-import { launchApp, shots } from '../../../testing/launch.mjs';
+import { clickUnder, launchApp, shots } from '../../../testing/launch.mjs';
 
 const profile = fakeProfile({ codex: readFileSync(new URL('../../../testing/fake-codex.cjs', import.meta.url), 'utf8') });
 const projects = ['um', 'dois'].map((name) => {
@@ -73,12 +73,10 @@ try {
   console.log('ok foco na mensagem e no painel');
 
   // Two sides, closing one from another screen.
-  await page.locator('.project li', { hasText: 'Tarefa 1' }).hover();
-  await page.getByRole('button', { name: 'Ações de Tarefa 1', exact: true }).click();
+  await clickUnder(page.locator('.project li', { hasText: 'Tarefa 1' }), page.getByRole('button', { name: 'Ações de Tarefa 1', exact: true }));
   await page.getByRole('menuitem', { name: 'Abrir ao lado' }).click();
   await page.getByRole('button', { name: 'Configurações' }).click();
-  await page.locator('.project li', { hasText: 'Tarefa 1' }).hover();
-  await page.getByRole('button', { name: 'Fechar Tarefa 1' }).click();
+  await clickUnder(page.locator('.project li', { hasText: 'Tarefa 1' }), page.getByRole('button', { name: 'Fechar Tarefa 1' }));
   await page.locator('.session-link', { hasText: 'Tarefa 1' }).waitFor({ state: 'detached' });
   await page.getByRole('heading', { name: 'Configurações' }).waitFor();
   console.log('ok fechar um lado sem sair da tela');

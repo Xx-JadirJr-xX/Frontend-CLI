@@ -49,3 +49,21 @@ export async function launchApp(name, { root: data, env = {} }, args = [], { exe
   };
   return { app, page, errors, close };
 }
+
+/**
+ * Clicks what only shows while the mouse is over `row`. Windows may tell the page at any moment that the
+ * mouse left, because the real one is somewhere else, so the mouse goes there again.
+ */
+export async function clickUnder(row, button) {
+  for (let left = 4; left > 0; left -= 1) {
+    await row.hover();
+    const isClicked = await button.click({ timeout: 2000 }).then(() => true, (error) => {
+      if (error.name !== 'TimeoutError') throw error;
+      return false;
+    });
+    if (isClicked) return;
+    await row.page().mouse.move(0, 0);
+  }
+  await row.hover();
+  await button.click();
+}
