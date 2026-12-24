@@ -34,7 +34,7 @@ async function enter(key) {
     assert.equal(error, undefined, error);
     return content.filter(({ type }) => type === 'text').map(({ text: words }) => words).join('\n');
   };
-  return { ask, text, closed, end: () => socket.end() };
+  return { ask, text, closed, end: () => socket.end(), cancel: () => socket.write(`${JSON.stringify({ cancel: last })}\n`) };
 }
 const answers = (yes) => app.evaluate(({ dialog }, response) => {
   globalThis.asked = [];
@@ -68,7 +68,22 @@ try {
   await page.getByText('Claude bCode está usando a aplicação').waitFor();
   await shot('agent');
   assert.match((await agent.ask('act', { action: 'type', element: at(seen, 'textbox "Senha"'), text: 'chute' })).error, /só pelo usuário/);
+  // Another conversation has nothing of this one: neither what is open nor the permission.
+  const other = await enter();
+  assert.match((await other.ask('look')).error, /Não há nada aberto/);
+  await answers(false);
+  assert.match((await other.ask('review', { review })).error, /não permitiu/);
+  await answers(true);
+  assert.match((await other.ask('open', { review, screen: orders.id, side: 'prototype' })).error, /Outro agente/);
+  other.end();
   await agent.text('act', { action: 'type', element: at(seen, 'textbox "Nome"'), text: 'Maria' });
+  // Giving up on the request gives up on waiting for the user.
+  const forgotten = agent.ask('act', { action: 'ask_user', element: at(seen, 'textbox "Senha"') });
+  await page.getByText(/^Digite em “Senha/).waitFor();
+  agent.cancel();
+  assert.ok((await forgotten).error);
+  await page.getByText('Claude bCode está usando a aplicação').waitFor();
+  seen = await agent.text('look');
   const secret = agent.text('act', { action: 'ask_user', element: at(seen, 'textbox "Senha"') });
   await page.getByText(/^Digite em “Senha/).waitFor();
   await call('goOn');
@@ -82,7 +97,17 @@ try {
   assert.match((await agent.ask('act', { action: 'go', text: 'https://example.com/' })).error, /mesmo site/);
   assert.match(await agent.text('act', { action: 'go', text: '/pedidos/104' }), /pedidos\/104/);
   await agent.text('act', { action: 'go', text: '/pedidos' });
+  // What the user allowed once would now happen each time, so it is asked.
+  await answers(false);
+  assert.match((await agent.ask('keep_steps')).error, /não quis guardar/);
+  await answers(true);
   await agent.text('keep_steps');
+  assert.match((await asked())[0], /repetidos a cada comparação:\nClicar em “Continuar”/);
+  await agent.text('open', { review, screen: orders.id, side: 'application', from_start: true });
+  await answers(false);
+  assert.match((await agent.ask('keep_steps')).error, /Os de antes continuam/);
+  assert.match((await asked())[0], /serão trocados:\nDigitar “Maria”/);
+  await answers(true);
   await agent.text('close');
   const kept = (await call('openProject', review)).project.screens.find(({ id }) => id === orders.id).steps;
   assert.deepEqual(kept.map((step) => step.do), ['type', 'type', 'click', 'open', 'open']);
@@ -95,6 +120,11 @@ try {
   site.broken = true;
   assert.match(await agent.text('compare', { review, screens: [orders.id] }), /“Lista de pedidos”: \d+ diferenças em aberto/);
   assert.match(await agent.text('result', { review, screen: orders.id }), /Botão “Novo pedido”: .*#4353C4/);
+  // What the user accepts is no longer open, and still is not the same as the prototype.
+  const { runs: [{ id: runId }] } = await call('openProject', review);
+  const { screens: [{ findings }] } = await call('getRun', review, runId);
+  for (const { key, expected, actual } of findings) await call('decide', review, orders.id, key, { status: 'accepted', measured: `${expected ?? ''} → ${actual ?? ''}` });
+  assert.match(await agent.text('result', { review, screen: orders.id }), /não está igual ao protótipo/);
   const { content } = await agent.ask('picture', { review, screen: orders.id, image: 'application' });
   assert.equal(Buffer.from(content[0].data, 'base64').subarray(1, 4).toString(), 'PNG');
   assert.match((await agent.ask('result', { review, screen: project.screens.find(({ id }) => id !== orders.id).id })).error, /ainda não foi comparada/);

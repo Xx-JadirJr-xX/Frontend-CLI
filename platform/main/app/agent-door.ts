@@ -15,13 +15,15 @@ export interface AgentCall {
   input: unknown;
   /** The name of the program the agent runs in. It says so itself, so it is only for showing. */
   agent: string;
+  /** The same for everything that comes from one conversation, and never the same for two. */
+  connection: object;
   signal: AbortSignal;
 }
 
 export interface AgentHandler {
   call(call: AgentCall): Promise<AgentContent[]>;
-  /** Nobody is connected any more. */
-  onLeave?(): void;
+  /** A conversation ended. */
+  onLeave?(connection: object): void;
 }
 
 const hello = z.object({ key: z.string(), agent: z.string().max(200) });
@@ -72,7 +74,7 @@ export class AgentDoor {
     socket.on('error', () => {});
     socket.on('close', () => {
       for (const controller of running.values()) controller.abort();
-      if (this.inside.delete(socket) && !this.inside.size) this.handler.onLeave?.();
+      if (this.inside.delete(socket)) this.handler.onLeave?.(socket);
     });
     const onLine = async (line: string) => {
       if (agent === null) {
@@ -88,7 +90,7 @@ export class AgentDoor {
       const controller = new AbortController();
       running.set(id, controller);
       try {
-        send({ id, content: await this.handler.call({ action, input, agent, signal: controller.signal }) });
+        send({ id, content: await this.handler.call({ action, input, agent, connection: socket, signal: controller.signal }) });
       } catch (error) {
         send({ id, error: error instanceof Error ? error.message : String(error) });
       } finally {

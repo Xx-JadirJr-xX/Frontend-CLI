@@ -39,7 +39,7 @@ Compara a aplicação de verdade com o protótipo e aponta o que ficou diferente
 - O protótipo e a aplicação abrem isolados: sem acesso ao computador, sem permissões e sem downloads. O protótipo só usa a internet se você liberar, menos para as fontes do Google.
 - Senhas e códigos não são guardados. Quando um passo pede um, a janela da aplicação aparece para você digitar. Endereços com usuário e senha, como `https://usuario:senha@site`, são recusados.
 - As sessões da aplicação e de um protótipo com login ficam guardadas por revisão, para você não entrar toda vez. **Esquecer a sessão**, em Protótipo e aplicação, as apaga.
-- Um agente só usa uma revisão depois que você permite, em uma janela do sistema, e a permissão vale até a ferramenta fechar. Ele não digita senhas, e o que envia, compra ou apaga pede outra permissão. **Parar** o interrompe.
+- Um agente só usa uma revisão depois que você permite, em uma janela do sistema, e a permissão vale até a conversa dele terminar. Ele não digita senhas, e o que envia, compra ou apaga pede outra permissão. **Parar** o interrompe.
 - As imagens e os textos do que um agente revisa vão para a IA que você usa nele. Veja se a sua empresa permite.
 - Em um programa do Windows, a ferramenta só lê e usa a janela que você escolheu e as que ela abrir. Ao gravar, o que você digita é lido do campo, e nunca do teclado.
 - As imagens das telas só vão para uma IA quando você pede. Ela não tem ferramentas, então nada escrito em uma página a faz ler seus arquivos.

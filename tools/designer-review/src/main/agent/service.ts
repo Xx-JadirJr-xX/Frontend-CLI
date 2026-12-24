@@ -25,6 +25,8 @@ const PER_PAGE = 60;
 export interface AgentTools {
   /** The same that the page uses, so both follow the same rules. */
   api: DesignerReviewApi;
+  /** As the `run` of the page, but the agent can give up on it. */
+  compare(projectId: string, screenIds: string[], options: { links: boolean }, signal: AbortSignal): Promise<Run | null>;
   /** Runs something that takes long, telling the user, who can stop it. */
   busy<T>(text: string, start: (signal: AbortSignal, say: (text: string) => void) => Promise<T>): Promise<T>;
   /** Asks the user, in a window of the system. */
@@ -43,11 +45,15 @@ export interface AgentTools {
 
 /** One side of a screen, open for the agent. */
 interface Session {
+  /** The conversation that opened it. No other can use it. */
+  owner: object;
   project: Project;
   screen: Screen;
   side: 'reference' | 'target';
   target: Target;
   steps: Step[];
+  /** The steps that the user had to allow. */
+  consented: Set<string>;
   controls: Control[];
   signal: AbortSignal;
   /** Whether the user can use it too. A program of Windows always is. */
@@ -57,6 +63,12 @@ interface Session {
 }
 
 const words = (text: string): AgentContent => ({ type: 'text', text });
+/** Fails as soon as the signal does. */
+const aborted = (signal: AbortSignal) =>
+  new Promise<never>((_resolve, reject) => {
+    if (signal.aborted) reject(signal.reason as Error);
+    signal.addEventListener('abort', () => reject(signal.reason as Error), { once: true });
+  });
 const picture = (png: Buffer): AgentContent => ({ type: 'image', data: png.toString('base64'), mimeType: 'image/png' });
 const isPrototypeReal = (project: Project) => project.reference.kind === 'site';
 const NAMES = { target: 'a aplicação', reference: 'o protótipo' };
@@ -65,21 +77,19 @@ const listed = (steps: Step[]) => (steps.length ? steps.map(inSentence).join('; 
 /** What an agent of outside can do with the reviews. One thing at a time, and always in sight of the user. */
 export class AgentService implements AgentHandler {
   private session: Session | null = null;
-  /** The reviews that the user let agents use, until the tool closes. */
-  private readonly allowed = new Set<string>();
+  /** The reviews that the user let each conversation use, for as long as it lasts. */
+  private readonly allowed = new WeakMap<object, Set<string>>();
   private queue: Promise<unknown> = Promise.resolve();
   private idle: NodeJS.Timeout | undefined;
-  private agent = 'Um agente';
 
   constructor(private readonly tools: AgentTools) {}
 
-  call = ({ action, input, agent, signal }: AgentCall): Promise<AgentContent[]> => {
+  call = (by: AgentCall): Promise<AgentContent[]> => {
     const next = this.queue.then(async () => {
-      signal.throwIfAborted();
-      this.agent = agent;
+      by.signal.throwIfAborted();
       clearTimeout(this.idle);
       try {
-        return await this.answer(action, input, signal);
+        return await this.answer(by);
       } finally {
         this.idle = setTimeout(() => void this.session?.end(), IDLE);
       }
@@ -88,24 +98,32 @@ export class AgentService implements AgentHandler {
     return next;
   };
 
-  onLeave = (): void => void this.session?.end();
+  onLeave = (connection: object): void => {
+    this.allowed.delete(connection);
+    if (this.session?.owner === connection) void this.session.end();
+  };
 
-  private answer(action: string, raw: unknown, signal: AbortSignal): Promise<AgentContent[]> {
+  private allow({ connection }: AgentCall, projectId: string): void {
+    this.allowed.set(connection, (this.allowed.get(connection) ?? new Set()).add(projectId));
+  }
+
+  private answer(by: AgentCall): Promise<AgentContent[]> {
+    const { action, input: raw } = by;
     if (!Object.hasOwn(ACTIONS, action)) throw new Error(`Não existe a ação ${action}.`);
     const name = action as ActionName;
     const { success, data, error } = ACTIONS[name].input.safeParse(raw);
     if (!success) throw new Error(`O pedido está errado. ${error.issues.map(({ path, message }) => `${path.join('.')}: ${message}`).join('; ')}`);
     // Each one takes what its own schema says.
-    return (this[name] as (input: unknown, signal: AbortSignal) => Promise<AgentContent[]>)(data, signal);
+    return (this[name] as (input: unknown, by: AgentCall) => Promise<AgentContent[]>)(data, by);
   }
 
-  private async read(id: string, signal: AbortSignal): Promise<Project> {
+  private async read(id: string, by: AgentCall): Promise<Project> {
     const { project } = await this.tools.api.openProject(id);
-    if (!this.allowed.has(id)) {
-      const yes = await this.tools.confirm(`${this.agent} quer usar a revisão “${project.name}”`, `Aplicação: ${nameOfTarget(project.target)}\n\nEle vai ver, clicar e digitar na aplicação e no protótipo. As imagens e os textos dos dois vão para a IA que você usa nele.\n\nEle não digita senhas, e pede a sua permissão antes de enviar, comprar ou apagar.`, 'Permitir', signal);
-      signal.throwIfAborted();
+    if (!this.allowed.get(by.connection)?.has(id)) {
+      const yes = await this.tools.confirm(`${by.agent} quer usar a revisão “${project.name}”`, `Aplicação: ${nameOfTarget(project.target)}\n\nEle vai ver, clicar e digitar na aplicação e no protótipo. As imagens e os textos dos dois vão para a IA que você usa nele.\n\nEle não digita senhas, e pede a sua permissão antes de enviar, comprar ou apagar. A permissão vale até a conversa dele terminar.`, 'Permitir', by.signal);
+      by.signal.throwIfAborted();
       if (!yes) throw new Error('O usuário não permitiu usar esta revisão. Pergunte a ele antes de tentar de novo.');
-      this.allowed.add(id);
+      this.allow(by, id);
     }
     return project;
   }
@@ -134,8 +152,8 @@ export class AgentService implements AgentHandler {
     return [words(all.length ? all.map(({ id, name, screens }) => `- ${id}: “${name}”, ${screens} ${screens === 1 ? 'tela' : 'telas'}`).join('\n') : 'Nenhuma revisão ainda. Crie uma com `create_review`.')];
   }
 
-  async create_review({ name, prototype, application, title_bar: frame = false }: InputOf<'create_review'>, signal: AbortSignal): Promise<AgentContent[]> {
-    await this.session?.end();
+  async create_review({ name, prototype, application, title_bar: frame = false }: InputOf<'create_review'>, by: AgentCall): Promise<AgentContent[]> {
+    await this.leave(by);
     const { api, windows, chooseWindow, choosePrototype, confirm } = this.tools;
     if (!isSite(prototype) && !(isAbsolute(prototype) && (await stat(prototype).catch(() => null)))) throw new Error(`Não há nada em ${prototype}. Dê o caminho completo do protótipo, ou o endereço dele.`);
     let target: Parameters<typeof api.createProject>[0]['target'];
@@ -153,18 +171,18 @@ export class AgentService implements AgentHandler {
       target = { choice: chooseWindow(window ?? { program: application, title: '' }) };
       shown = window ? `janela “${window.title}”, de ${fileOf(window.program)}` : application;
     }
-    const yes = await confirm(`${this.agent} quer criar a revisão “${name}”`, `Protótipo: ${prototype}\nAplicação: ${shown}\n\nEle vai ver, clicar e digitar nos dois. As imagens e os textos vão para a IA que você usa nele.\n\nEle não digita senhas, e pede a sua permissão antes de enviar, comprar ou apagar.`, 'Permitir', signal);
-    signal.throwIfAborted();
+    const yes = await confirm(`${by.agent} quer criar a revisão “${name}”`, `Protótipo: ${prototype}\nAplicação: ${shown}\n\nEle vai ver, clicar e digitar nos dois. As imagens e os textos vão para a IA que você usa nele.\n\nEle não digita senhas, e pede a sua permissão antes de enviar, comprar ou apagar.`, 'Permitir', by.signal);
+    by.signal.throwIfAborted();
     if (!yes) throw new Error('O usuário não permitiu. Pergunte a ele o que comparar.');
     const project = await api.createProject({ name, reference: isSite(prototype) ? { url: prototype } : { choice: choosePrototype(prototype) }, target });
-    this.allowed.add(project.id);
+    this.allow(by, project.id);
     if (frame && project.target.kind === 'window') await api.updateProject(project.id, { frame });
     this.tools.changed(project.id);
-    return this.review({ review: project.id }, signal);
+    return this.review({ review: project.id }, by);
   }
 
-  async review({ review }: InputOf<'review'>, signal: AbortSignal): Promise<AgentContent[]> {
-    const project = await this.read(review, signal);
+  async review({ review }: InputOf<'review'>, by: AgentCall): Promise<AgentContent[]> {
+    const project = await this.read(review, by);
     const results = await this.results(project);
     const { reference, target } = project;
     const { rule, wrap } = fence();
@@ -187,8 +205,8 @@ export class AgentService implements AgentHandler {
     ];
   }
 
-  async add_screen({ review, board, title }: InputOf<'add_screen'>, signal: AbortSignal): Promise<AgentContent[]> {
-    await this.read(review, signal);
+  async add_screen({ review, board, title }: InputOf<'add_screen'>, by: AgentCall): Promise<AgentContent[]> {
+    await this.read(review, by);
     const screen = await this.tools.addScreen(review, board, title);
     this.tools.changed(review);
     return [words(`Tela ${screen.id} criada: “${screen.title}”. Abra cada lado, chegue ao estado que ela representa e guarde os passos.`)];
@@ -196,36 +214,42 @@ export class AgentService implements AgentHandler {
 
   // ---- What is open
 
-  async open({ review, screen: id, side: chosen, from_start: fromStart = false }: InputOf<'open'>, signal: AbortSignal): Promise<AgentContent[]> {
-    const project = await this.read(review, signal);
+  async open({ review, screen: id, side: chosen, from_start: fromStart = false }: InputOf<'open'>, by: AgentCall): Promise<AgentContent[]> {
+    const project = await this.read(review, by);
     const screen = this.screenOf(project, id);
     const side = chosen === 'prototype' ? 'reference' : 'target';
     const steps = fromStart ? [] : side === 'target' ? screen.steps : screen.referenceSteps;
     const risky = side === 'target' || isPrototypeReal(project) ? steps.filter((step) => step.risky) : [];
-    if (risky.length && !(await this.tools.confirm('Estes passos podem comprar, apagar ou sair da conta. Repetir?', risky.map(describeStep).join('\n'), 'Repetir os passos', signal))) throw new Error('O usuário não permitiu repetir os passos guardados.');
-    signal.throwIfAborted();
-    const notes = await this.start(project, screen, side, steps, steps.some((step) => step.do === 'type' && step.secret), signal);
-    return this.seen([`Aberto: ${NAMES[side]}, na tela “${screen.title}”.`, ...notes]);
+    if (risky.length && !(await this.tools.confirm('Estes passos podem comprar, apagar ou sair da conta. Repetir?', risky.map(describeStep).join('\n'), 'Repetir os passos', by.signal))) throw new Error('O usuário não permitiu repetir os passos guardados.');
+    by.signal.throwIfAborted();
+    const notes = await this.start({ project, screen, side, steps, consented: new Set(), visible: steps.some((step) => step.do === 'type' && step.secret) }, by);
+    return this.seen(by, [`Aberto: ${NAMES[side]}, na tela “${screen.title}”.`, ...notes]);
   }
 
   /** Opens one side and does the steps. Returns what is worth telling about them. */
-  private async start(project: Project, screen: Screen, side: Session['side'], steps: Step[], visible: boolean, signal: AbortSignal): Promise<string[]> {
-    await this.session?.end();
+  private async start(wanted: Pick<Session, 'project' | 'screen' | 'side' | 'steps' | 'consented' | 'visible'>, by: AgentCall): Promise<string[]> {
+    await this.leave(by);
+    const { project, screen, side, steps, visible } = wanted;
     const opened = Promise.withResolvers<string[]>();
     const what = NAMES[side];
     const ended = Promise.withResolvers<void>();
     // Lasts for as long as it is open, so the user sees it, can stop it, and starts nothing over it.
-    const work = this.tools.busy(`${this.agent} está abrindo ${what}`, async (stopped, say) => {
+    const work = this.tools.busy(`${by.agent} está abrindo ${what}`, async (stopped, say) => {
       const { target, close } = await this.tools.openSide(project, screen, side, stopped, visible);
       try {
-        if (side === 'target') await target.open(screen.url);
-        const notes = await follow(target, steps, this.tools.waitForUser(stopped, say));
+        // Until it is open, whoever gives up on the request gives up on this.
+        const opening = AbortSignal.any([stopped, by.signal]);
+        const go = async () => {
+          if (side === 'target') await target.open(screen.url);
+          return follow(target, steps, this.tools.waitForUser(opening, say));
+        };
+        const notes = await Promise.race([go(), aborted(opening)]);
         const end = async () => {
           ended.resolve();
           await work.catch(() => {});
         };
-        this.session = { project, screen, side, target, steps: [...steps], controls: [], signal: stopped, visible: visible || project.target.kind === 'window' && side === 'target', say, end };
-        say(`${this.agent} está usando ${what}`);
+        this.session = { ...wanted, owner: by.connection, target, steps: [...steps], controls: [], signal: stopped, visible: visible || (project.target.kind === 'window' && side === 'target'), say, end };
+        say(`${by.agent} está usando ${what}`);
         opened.resolve(notes);
         await Promise.race([ended.promise, new Promise((resolve) => stopped.addEventListener('abort', resolve, { once: true }))]);
       } finally {
@@ -234,29 +258,33 @@ export class AgentService implements AgentHandler {
       }
     });
     work.catch(opened.reject);
-    signal.addEventListener('abort', () => ended.resolve(), { once: true });
     return opened.promise;
   }
 
   /** The picture and the list, after whatever was done. */
-  private async seen(told: string[] = []): Promise<AgentContent[]> {
-    const { target } = this.here();
+  private async seen(by: AgentCall, told: string[] = []): Promise<AgentContent[]> {
+    const { target } = this.here(by);
     const shot = await target.glance();
     const controls = await target.controls();
     // It may have been closed meanwhile.
-    this.here().controls = controls;
+    this.here(by).controls = controls;
     const { rule, wrap } = fence();
     return [words([...told, rule, wrap(`${target.place()}\n${listControls(controls) || '(nada que possa ser usado)'}`)].join('\n\n')), picture(shot)];
   }
-  private here(): Session {
-    if (!this.session) throw new Error('Não há nada aberto. O usuário pode ter interrompido, ou passou muito tempo. Use `open`.');
+  /** Closes what this conversation has open, to go on to something else. */
+  private async leave({ connection }: AgentCall): Promise<void> {
+    if (this.session && this.session.owner !== connection) throw new Error('Outro agente está usando a ferramenta agora. Espere ele terminar.');
+    await this.session?.end();
+  }
+  private here({ connection }: AgentCall): Session {
+    if (this.session?.owner !== connection) throw new Error('Não há nada aberto. O usuário pode ter interrompido, ou passou muito tempo. Use `open`.');
     return this.session;
   }
 
-  look = (): Promise<AgentContent[]> => this.seen();
+  look = (_: InputOf<'look'>, by: AgentCall): Promise<AgentContent[]> => this.seen(by);
 
-  async act({ action, element, text, key }: InputOf<'act'>, signal: AbortSignal): Promise<AgentContent[]> {
-    const { target, controls, side, project } = this.here();
+  async act({ action, element, text, key }: InputOf<'act'>, by: AgentCall): Promise<AgentContent[]> {
+    const { target, controls, side, project } = this.here(by);
     let step: StepAction;
     let control: Control | null = null;
     if (action === 'go') {
@@ -277,27 +305,42 @@ export class AgentService implements AgentHandler {
     const next = withRisk(step, newId());
     const isReal = side === 'target' || isPrototypeReal(project);
     const why = isReal ? needsConsent(step, control, target.place()) : null;
-    if (why && !(await this.tools.confirm(`${this.agent} quer: ${inSentence(next)}`, `${why}\n\nPermita só se isso não causar nada que você não queira.`, 'Permitir', signal))) throw new Error(`O usuário não permitiu ${inSentence(next)}. Procure outro caminho.`);
-    signal.throwIfAborted();
+    if (why && !(await this.tools.confirm(`${by.agent} quer: ${inSentence(next)}`, `${why}\n\nPermita só se isso não causar nada que você não queira.`, 'Permitir', by.signal))) throw new Error(`O usuário não permitiu ${inSentence(next)}. Procure outro caminho.`);
+    by.signal.throwIfAborted();
     // The user needs to see the page to type in it.
-    if (action === 'ask_user' && !this.here().visible) await this.start(project, this.here().screen, side, this.here().steps, true, signal);
-    const now = this.here();
-    now.say(`${this.agent}: ${inSentence(next)}`);
-    if (action === 'ask_user') await follow(now.target, [next], this.tools.waitForUser(now.signal, now.say));
-    else await now.target.act(step);
+    if (action === 'ask_user' && !this.here(by).visible) await this.start({ ...this.here(by), visible: true }, by);
+    const now = this.here(by);
+    now.say(`${by.agent}: ${inSentence(next)}`);
+    if (action === 'ask_user') {
+      try {
+        await follow(now.target, [next], this.tools.waitForUser(AbortSignal.any([now.signal, by.signal]), now.say));
+      } finally {
+        if (!now.signal.aborted) now.say(`${by.agent} está usando ${NAMES[side]}`);
+      }
+    } else await now.target.act(step);
     now.steps.push(next);
-    return this.seen([`Feito: ${inSentence(next)}.`]);
+    if (why) now.consented.add(next.id);
+    return this.seen(by, [`Feito: ${inSentence(next)}.`]);
   }
 
-  async keep_steps(): Promise<AgentContent[]> {
-    const { project, screen, steps, side } = this.here();
+  async keep_steps(_: InputOf<'keep_steps'>, by: AgentCall): Promise<AgentContent[]> {
+    const { project, screen: { id }, steps, side, consented } = this.here(by);
+    const screen = this.screenOf((await this.tools.api.openProject(project.id)).project, id);
+    const before = side === 'target' ? screen.steps : screen.referenceSteps;
+    const isSame = before.length === steps.length && before.every((step, at) => step.id === steps[at]!.id);
+    // What the user recorded is theirs, and what they allowed once will now happen each time.
+    const lost = !isSame && before.length ? `Estes passos serão trocados:\n${before.map(describeStep).join('\n')}` : '';
+    const repeated = steps.filter((step) => consented.has(step.id));
+    const again = repeated.length ? `Estes serão repetidos a cada comparação:\n${repeated.map(describeStep).join('\n')}` : '';
+    if ((lost || again) && !(await this.tools.confirm(`${by.agent} quer guardar ${steps.length} passos até “${screen.title}”`, [lost, again].filter(Boolean).join('\n\n'), 'Guardar', by.signal))) throw new Error('O usuário não quis guardar estes passos. Os de antes continuam.');
+    by.signal.throwIfAborted();
     await this.tools.keepSteps(project.id, screen.id, steps, side);
     this.tools.changed(project.id);
     return [words(`Guardado como o caminho até “${screen.title}” ${side === 'target' ? 'na aplicação' : 'no protótipo'}: ${listed(steps)}.`)];
   }
 
-  async close(): Promise<AgentContent[]> {
-    await this.session?.end();
+  async close(_: InputOf<'close'>, by: AgentCall): Promise<AgentContent[]> {
+    await this.leave(by);
     return [words('Fechado.')];
   }
 
@@ -309,13 +352,11 @@ export class AgentService implements AgentHandler {
     return result.findings.filter((finding) => statusOf(result.screenId, finding, project.decisions) === 'open').sort((a, b) => order.indexOf(a.severity) - order.indexOf(b.severity));
   }
 
-  async compare({ review, screens, links = false }: InputOf<'compare'>, signal: AbortSignal): Promise<AgentContent[]> {
-    const project = await this.read(review, signal);
-    await this.session?.end();
+  async compare({ review, screens, links = false }: InputOf<'compare'>, by: AgentCall): Promise<AgentContent[]> {
+    const project = await this.read(review, by);
+    await this.leave(by);
     const chosen = screens?.length ? screens.map((id) => this.screenOf(project, id)) : project.screens;
-    const onAbort = () => void this.tools.api.stop();
-    signal.addEventListener('abort', onAbort, { once: true });
-    const run = await this.tools.api.run(review, chosen.map(({ id }) => id), { links }).finally(() => signal.removeEventListener('abort', onAbort));
+    const run = await this.tools.compare(review, chosen.map(({ id }) => id), { links }, by.signal);
     if (!run) throw new Error('O usuário interrompeu a comparação. Nada foi verificado.');
     this.tools.changed(review);
     const lines = run.screens.map((result) => {
@@ -328,16 +369,16 @@ export class AgentService implements AgentHandler {
     return [words(`Comparadas ${run.screens.length} telas. Leia cada uma com \`result\`.\n\n${rule}\n\n${wrap(lines.join('\n'))}`)];
   }
 
-  private async lastOf(review: string, screen: string, signal: AbortSignal) {
-    const project = await this.read(review, signal);
+  private async lastOf(review: string, screen: string, by: AgentCall) {
+    const project = await this.read(review, by);
     const { title } = this.screenOf(project, screen);
     const known = (await this.results(project)).get(screen);
     if (!known) throw new Error(`“${title}” ainda não foi comparada. Use \`compare\`.`);
     return { project, ...known };
   }
 
-  async result({ review, screen, skip = 0 }: InputOf<'result'>, signal: AbortSignal): Promise<AgentContent[]> {
-    const { project, result } = await this.lastOf(review, screen, signal);
+  async result({ review, screen, skip = 0 }: InputOf<'result'>, by: AgentCall): Promise<AgentContent[]> {
+    const { project, result } = await this.lastOf(review, screen, by);
     if (result.error) return [words(`“${result.title}” NÃO FOI VERIFICADA. ${result.error}`)];
     const open = this.openOf(project, result);
     const { rule, wrap } = fence();
@@ -346,11 +387,11 @@ export class AgentService implements AgentHandler {
       return `- ${SEVERITIES[severity]}, ${PROPERTIES[property].toLowerCase()}. ${subject}: ${text}${at ? ` (em ${Math.round(at.x)}, ${Math.round(at.y)})` : ''}`;
     });
     const left = open.length - skip - lines.length;
-    return [words([`“${result.title}”: ${open.length ? `${open.length} diferenças em aberto, medidas nos dois lados.` : 'nenhuma diferença em aberto. A tela está igual ao protótipo.'}`, rule, wrap([...lines, ...result.notes.map((note) => `Aviso: ${note}`)].join('\n') || '(nada)'), ...(left > 0 ? [`Faltam ${left}. Continue com skip ${skip + lines.length}.`] : [])].join('\n\n'))];
+    return [words([`“${result.title}”: ${open.length ? `${open.length} diferenças em aberto, medidas nos dois lados.` : result.findings.length ? `nenhuma diferença em aberto. O usuário já decidiu sobre as ${result.findings.length} que foram medidas, e a tela não está igual ao protótipo.` : 'nenhuma diferença. A tela está igual ao protótipo.'}`, rule, wrap([...lines, ...result.notes.map((note) => `Aviso: ${note}`)].join('\n') || '(nada)'), ...(left > 0 ? [`Faltam ${left}. Continue com skip ${skip + lines.length}.`] : [])].join('\n\n'))];
   }
 
-  async picture({ review, screen, image }: InputOf<'picture'>, signal: AbortSignal): Promise<AgentContent[]> {
-    const { run, result } = await this.lastOf(review, screen, signal);
+  async picture({ review, screen, image }: InputOf<'picture'>, by: AgentCall): Promise<AgentContent[]> {
+    const { run, result } = await this.lastOf(review, screen, by);
     if (!result.images) throw new Error('Esta tela não foi comparada, então não há imagem.');
     const file = { prototype: result.images.reference, application: result.images.target, difference: result.images.difference }[image];
     const [, data = ''] = (await this.tools.api.runPicture(review, run.id, file)).split(',');

@@ -131,9 +131,9 @@ export function startTools({ root, broadcast, register }: AppHost): RunningApp {
       void makeLauncher().catch(() => {});
     },
     agentLink: (value) => linkState(provider.parse(value), launcherOf(root)),
-    async setAgentLink(value, on) {
-      const id = provider.parse(value);
-      await setLink(id, on ? await makeLauncher() : launcherOf(root), on === true);
+    async setAgentLink(value, wanted) {
+      const [id, on] = [provider.parse(value), z.boolean().parse(wanted)];
+      await setLink(id, on ? await makeLauncher() : launcherOf(root), on);
       return linkState(id, launcherOf(root));
     },
   });
