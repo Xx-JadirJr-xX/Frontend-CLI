@@ -63,6 +63,15 @@ try {
   await call('updateProject', project.id, { screens: [{ ...project.screens[0], referenceSteps: [under], steps: [...recorded.slice(0, 3), under] }] });
   const hovering = await siteWindow(() => page.getByRole('button', { name: 'Comparar', exact: true }).click());
   await page.getByText('Digite em “Senha” na janela da aplicação e continue.').waitFor();
+  // The mouse of the user leaves the link, right before the picture.
+  await app.evaluate(({ webContents }) => {
+    const { debugger: protocol } = webContents.getAllWebContents().find((one) => one.getURL().startsWith('http') && one.debugger.isAttached());
+    const send = protocol.sendCommand.bind(protocol);
+    protocol.sendCommand = async (method, params, ...rest) => {
+      if (method === 'Emulation.setDeviceMetricsOverride' && params.deviceScaleFactor) await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 2, y: 2, button: 'none' });
+      return send(method, params, ...rest);
+    };
+  });
   await hovering.keyboard.type('outra-senha');
   await page.getByRole('button', { name: 'Continuar', exact: true }).click();
   await page.locator('.work-bar').waitFor({ state: 'detached' });
