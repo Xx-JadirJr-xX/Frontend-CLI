@@ -39,7 +39,8 @@ try {
     });
     return error ? `ERRO ${error}` : content[0].text;
   };
-  await ask('compare', { screens: [list.id] });
+  // The one of the phone is not compared again later, so the report may not show it.
+  await ask('compare', { screens: [list.id, phone.id] });
   assert.match(await ask('coverage'), /Conforme: 1/);
   assert.match(await ask('mark', { board: badge.boardId, status: 'not_implemented', why: 'Não existe.' }), /ERRO Comece/);
   await ask('start_audit');
