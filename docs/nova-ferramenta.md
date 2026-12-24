@@ -41,7 +41,7 @@ Uma ferramenta pode oferecer ações ao Claude Code e ao Codex. A Designer Revie
 - Uma que só a sua ferramenta usa entra no `package.json` dela: `npm install nome`, dentro da pasta. Assim ferramentas diferentes não disputam o mesmo arquivo.
 - Uma com partes nativas vai também na lista `external`, para ir no pacote como está.
 - Pastas com programas de terceiros vão na lista `files`.
-- O que só existe em um sistema vai em `only`: `{ "win32": { "external": [...], "files": [...] }, "linux": { ... } }`. A biblioteca entra em `optionalDependencies`, para o `npm` não recusar a instalação no outro.
+- O que só existe em um sistema vai em `only`: `{ "win32": { "external": [...], "files": [...] }, "linux": { ... } }`. A biblioteca entra em `optionalDependencies`, para o `npm` não recusar a instalação no outro. Em `install` vão opções a mais para o `npm ci` naquele sistema.
 
 ## Conferir
 

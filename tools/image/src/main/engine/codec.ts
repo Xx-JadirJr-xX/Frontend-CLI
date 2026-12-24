@@ -67,6 +67,8 @@ async function open(data: Buffer, { animated = false, maxPixels = MAX_PIXELS, fi
   const turned = isTurned(metadata);
   const info: Description = { format, width: turned ? height : width, height: turned ? width : height, frames: pages, hasDetails: hasDetails(details), hasPlace: hasPlace(details) };
   if (format === 'svg') {
+    // The version of sharp that runs there would leave them out without a word.
+    if (process.platform === 'linux' && /<(?:\w+:)?text[\s>]/.test(data.toString('latin1'))) throw new ImageError('Este SVG tem textos, que a Imagem ainda não desenha no Linux. Transforme-os em curvas no programa que o criou.');
     const scale = fit && (fit.maxWidth || fit.maxHeight) ? Math.min((fit.maxWidth ?? Infinity) / width, (fit.maxHeight ?? Infinity) / height) : 1;
     const density = Math.min(MAX_SVG_DENSITY, Math.max(1, SVG_DENSITY * scale));
     return { image: sharp(data, { ...input, density }), info, details };

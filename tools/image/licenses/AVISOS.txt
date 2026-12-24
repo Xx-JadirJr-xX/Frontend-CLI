@@ -4,7 +4,8 @@ Esta ferramenta usa o sharp 0.35, de Lovell Fuller e outros, sob a licença
 Apache 2.0. O texto está em node_modules/sharp/LICENSE.
 
 O sharp traz a libvips e as bibliotecas de que ela precisa, reunidas em
-node_modules/@img/sharp-win32-x64/lib/libvips-42.dll. As que estão sob a
+node_modules/@img/sharp-win32-x64/lib/libvips-42.dll no Windows e em
+node_modules/@img/sharp-wasm32/lib no Ubuntu. As que estão sob a
 LGPL 3 são usadas sem alterações, por ligação dinâmica: o arquivo pode ser
 trocado por outra versão compatível. Os textos da LGPL 3 e da GPL 3, que ela
 complementa, estão nesta pasta. O código-fonte e as instruções para montar o

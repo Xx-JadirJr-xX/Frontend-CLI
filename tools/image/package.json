@@ -21,9 +21,9 @@
       ]
     },
     "linux": {
+      "install": "--cpu=wasm32",
       "external": [
-        "@img/sharp-linux-x64",
-        "@img/sharp-libvips-linux-x64"
+        "@img/sharp-wasm32"
       ]
     }
   }
