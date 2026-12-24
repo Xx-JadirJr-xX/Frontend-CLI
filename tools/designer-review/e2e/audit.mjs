@@ -47,6 +47,7 @@ try {
   // What was compared before does not count.
   assert.match(await ask('coverage'), /^Não verificada: 4/);
   assert.match(await ask('compare', { screens: [list.id, order.id] }), /Comparadas 2 telas/);
+  assert.match(await ask('result', { screen: order.id }), /nenhuma diferença/);
   assert.match(await ask('mark', { board: list.boardId, status: 'not_implemented', why: 'Não existe.' }), /ERRO Esta tela já foi medida/);
   assert.match(await ask('finish', { summary: 'Está tudo igual ao protótipo.' }), /ERRO Faltam 2 telas/);
   await ask('mark', { board: badge.boardId, status: 'not_implemented', why: 'Procurei no menu e nas páginas, e não há.' });

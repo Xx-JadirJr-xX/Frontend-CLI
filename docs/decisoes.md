@@ -38,6 +38,12 @@ Os dois CLIs têm integração em TypeScript, e a interface é toda web. Um só 
 
 O Claude Code e o Codex usam as ferramentas por MCP, o único protocolo que os dois aceitam. A ligação fica na workstation porque assim vale em qualquer lugar em que o CLI rode, e cada ferramenta nova só precisa descrever as suas ações. A permissão é pedida pela ferramenta, porque o CLI pode estar configurado para não perguntar.
 
+## No Ubuntu, só o pacote .deb (dezembro de 2026)
+
+Desde a versão 24.04, o Ubuntu só deixa o Chromium isolar as páginas em programas com um perfil do AppArmor, que é instalado pelo pacote. Um AppImage teria de rodar sem esse isolamento, em um programa que mostra textos e páginas de terceiros. Por isso ele não é oferecido, e quem quiser rodar sem instalar tem o código.
+
+O FFmpeg vem do sistema, que já cuida das atualizações dele e das obrigações da licença. O catálogo do Ubuntu é separado, para as workstations antigas do Windows não oferecerem pacotes que não abrem nelas.
+
 ## Revisão de cada entrega por uma IA
 
 Cada PR é revisada pelo Codex no GPT-6.2-Sol, em esforço baixo. Sem limite de uso, a revisão vai para um Claude Opus 5.6 em esforço alto, com contexto limpo. Cada observação é aceita ou recusada com o motivo, em um comentário na PR.

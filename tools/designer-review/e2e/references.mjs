@@ -93,7 +93,7 @@ try {
     const tentar = async (nome, acao) => { let resposta; try { resposta = String(await acao()); } catch { resposta = 'recusado'; } tudo.textContent += nome + ': ' + resposta + ' | '; };
     (async () => {
       await tentar('node', () => typeof require + typeof process + typeof window.app + typeof review);
-      await tentar('disco', () => fetch('file:///C:/Windows/win.ini').then((r) => r.text()));
+      await tentar('disco', () => fetch('${process.platform === 'win32' ? 'file:///C:/Windows/win.ini' : 'file:///etc/passwd'}').then((r) => r.text()));
       await tentar('acima', () => fetch('/..%2F..%2Fproject.json').then((r) => r.ok ? r.text() : 'recusado'));
       await tentar('rede', () => fetch('${spyAddress}/dados').then((r) => r.text()));
       await tentar('microfone', () => navigator.mediaDevices.getUserMedia({ audio: true }));

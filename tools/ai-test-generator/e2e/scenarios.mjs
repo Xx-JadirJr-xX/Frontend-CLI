@@ -167,7 +167,7 @@ try {
   await reply(1);
   await button('Rodar os testes').click();
   await page.waitForTimeout(500);
-  assert.match((await question()).detail, /^node --test .*"tests\/frete\.test\.js"\n\nEm: .*loja de exemplo/);
+  assert.match((await question()).detail, /^node --test .*["']tests\/frete\.test\.js["']\n\nEm: .*loja de exemplo/);
   assert.equal(await page.getByRole('region', { name: 'Resultado' }).count(), 0);
   await reply(0, true);
   await button('Rodar os testes').click();

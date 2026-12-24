@@ -69,7 +69,8 @@ for (const paused of [false, true]) {
       await page.getByRole('button', { name: 'Pausar', exact: true }).click();
       await page.locator('.job').getByText(/^Pausado em/).waitFor();
     }
-    process.kill(await app.evaluate(() => process.pid));
+    // A request to leave would let it clean up first.
+    process.kill(await app.evaluate(() => process.pid), 'SIGKILL');
     await until('o FFmpeg encerrar com a queda', async () => (await running()) === 0);
     assert.equal(partials().length, 1);
   } finally {

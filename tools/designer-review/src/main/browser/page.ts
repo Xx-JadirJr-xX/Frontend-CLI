@@ -50,7 +50,10 @@ const KEYS: Record<string, { code: string; windowsVirtualKeyCode: number; text?:
 };
 
 /** Nothing that is still moving, and no blinking cursor. */
-const STILL = '*, *::before, *::after { transition: none !important; caret-color: transparent !important; scroll-behavior: auto !important; }';
+const STILL = `*, *::before, *::after { transition: none !important; caret-color: transparent !important; scroll-behavior: auto !important; ${
+  // Chromium rounds the width of each letter on Linux, and the text comes out unlike the one of a prototype drawn anywhere else.
+  process.platform === 'linux' ? 'text-rendering: geometricPrecision !important; ' : ''
+}}`;
 /** In a page many times longer, Chromium never finishes even a piece of the picture. */
 const CUT = `html, body { max-height: ${MAX_HEIGHT}px !important; overflow: hidden !important; }`;
 

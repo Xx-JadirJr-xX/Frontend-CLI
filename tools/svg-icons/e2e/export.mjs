@@ -36,7 +36,7 @@ function png(file) {
 const { app, page, errors, close } = await launchApp('svg-icons', profile);
 /** Answers the windows of the system, which a test cannot click. */
 const answer = (path) => app.evaluate(({ dialog }, filePath) => {
-  dialog.showSaveDialog = async (_, { defaultPath }) => ({ canceled: false, filePath: `${filePath}\\${defaultPath}` });
+  dialog.showSaveDialog = async (_, { defaultPath }) => ({ canceled: false, filePath: `${filePath}/${defaultPath}` });
   dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [filePath] });
 }, path);
 const pick = (label, value) => page.getByLabel(label).fill(value);

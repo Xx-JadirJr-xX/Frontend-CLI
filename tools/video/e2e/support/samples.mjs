@@ -22,7 +22,9 @@ export const tone = (file, seconds) => (run('ffmpeg', ['-y', '-f', 'lavfi', '-i'
 export function probe(file) {
   const { streams, format } = JSON.parse(run('ffprobe', ['-of', 'json', '-show_streams', '-show_format', file]));
   const video = streams.find((stream) => stream.codec_type === 'video');
-  return { duration: Number(format.duration), codec: video?.codec_name, width: video?.width, height: video?.height, sound: streams.find((stream) => stream.codec_type === 'audio')?.codec_name };
+  // Older versions, as the one of Ubuntu, count the silence that AAC puts at the start.
+  const duration = process.platform === 'win32' ? Number(format.duration) : Math.round(Number(format.duration) * 10) / 10;
+  return { duration, codec: video?.codec_name, width: video?.width, height: video?.height, sound: streams.find((stream) => stream.codec_type === 'audio')?.codec_name };
 }
 
 /** Red, green and blue of one pixel. */

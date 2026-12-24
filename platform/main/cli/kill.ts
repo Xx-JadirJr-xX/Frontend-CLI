@@ -34,3 +34,17 @@ export function killTree(child: ChildProcess): void {
     if (error) child.kill();
   });
 }
+
+const kept = new Set<ChildProcess>();
+let watching = false;
+/**
+ * Never leaves this one behind when the app ends. On Windows Node already does it, with a job that
+ * holds everything it starts.
+ */
+export function endWithApp(child: ChildProcess): void {
+  if (process.platform === 'win32') return;
+  if (!watching) process.once('exit', () => kept.forEach(killTree));
+  watching = true;
+  kept.add(child);
+  child.once('close', () => kept.delete(child));
+}

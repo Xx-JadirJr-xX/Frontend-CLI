@@ -89,7 +89,7 @@ describe('gravar', () => {
     await replaceFile(join(folder, 'a.png'), 'depois');
     expect(readFileSync(join(folder, 'a.png'), 'utf8')).toBe('depois');
     mkdirSync(join(folder, 'pasta', 'dentro'), { recursive: true });
-    await expect(replaceFile(join(folder, 'pasta'), 'x')).rejects.toThrow('Windows');
+    await expect(replaceFile(join(folder, 'pasta'), 'x')).rejects.toThrow(process.platform === 'win32' ? 'O sistema não deixou' : 'Não foi possível gravar');
     expect(readdirSync(folder).sort()).toEqual(['a.png', 'pasta']);
     await expect(replaceFile(join(folder, 'sumiu', 'a.png'), 'x')).rejects.toThrow('não existe mais');
   });

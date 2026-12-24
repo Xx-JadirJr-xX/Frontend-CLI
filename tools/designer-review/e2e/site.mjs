@@ -34,7 +34,7 @@ const pages = (broken) => ({
     const tentar = async (nome, acao) => { let resposta; try { resposta = String(await acao()); } catch { resposta = 'recusado'; } const linha = document.createElement('p'); linha.textContent = nome + ': ' + resposta; tudo.append(linha); };
     (async () => {
       await tentar('node', () => typeof require + typeof process + typeof window.app + typeof review + typeof reportStep);
-      await tentar('disco', () => fetch('file:///C:/Windows/win.ini').then((r) => r.text()));
+      await tentar('disco', () => fetch('${process.platform === 'win32' ? 'file:///C:/Windows/win.ini' : 'file:///etc/passwd'}').then((r) => r.text()));
       await tentar('protótipo', () => fetch('prototype://reference/project/canvas.json').then((r) => r.text()));
       await tentar('microfone', () => navigator.mediaDevices.getUserMedia({ audio: true }));
       await tentar('avisos', () => Notification.requestPermission());

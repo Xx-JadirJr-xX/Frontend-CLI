@@ -38,6 +38,8 @@ try {
     dialog.showOpenDialog = async () => ({ filePaths: [folder] });
     dialog.showMessageBox = async () => ({ response: 0 });
     globalThis.shown = [];
+    // A machine without a desktop has nothing to show them.
+    Notification.isSupported = () => true;
     Notification.prototype.show = function () {
       globalThis.shown.push(this.title);
     };

@@ -19,7 +19,28 @@ O pacote não traz um Electron próprio, que tem mais de 100 MB. O executável d
 
 A versão portátil se extrai a cada abertura em uma pasta temporária só dela, apagada quando ela fecha. Ela é um zip, 48 MB maior do que em 7z, porque assim abre em cerca de 5 segundos em vez de 15 a 25. Por isso ela guarda uma cópia de si em `runtime`, na primeira ferramenta baixada, e é essa cópia que abre as ferramentas.
 
-O custo é uma dependência: um pacote feito para o Electron 45 só abre em uma workstation com o Electron 45. Esse número é o `RUNTIME`, em `platform/shared/package.ts`. O catálogo guarda pacotes de todos os motores, e cada workstation só oferece os que consegue abrir.
+## Windows e Ubuntu
+
+O código é um só, e o que muda entre os sistemas está em poucos lugares:
+
+| O quê | Windows | Ubuntu |
+|---|---|---|
+| Programa | Instalador e versão portátil | Pacote `.deb` |
+| Catálogo | `catalog.json` | `catalog-linux.json` |
+| Pacote de uma ferramenta | `<ferramenta>-<versão>.zip` | `<ferramenta>-<versão>-linux.zip` |
+| Porta dos agentes | Pipe com nome | Arquivo na pasta da sessão (`XDG_RUNTIME_DIR`) |
+| O que os CLIs executam | `agent\link.cmd` | `agent/link` |
+| Encerrar um processo e os filhos | `taskkill` e jobs | A árvore em `/proc` |
+
+Cada sistema tem o próprio catálogo porque um pacote leva bibliotecas compiladas para um deles, e porque as workstations de antes do Ubuntu oferecem tudo o que houver no `catalog.json`. O que uma ferramenta só leva em um sistema fica em `only`, no `package.json` dela.
+
+No Ubuntu, um programa aberto pelo menu não passa pelos arquivos do terminal, onde o nvm e o npm registram as pastas dos CLIs. Por isso a workstation pergunta o `PATH` ao terminal do usuário uma vez, ao abrir (`platform/main/app/shell-path.ts`).
+
+O `.deb` é feito no Ubuntu 22.04, para abrir também nos mais novos. Não há AppImage: desde o Ubuntu 24.04 o Chromium só consegue isolar as páginas em programas com um perfil do AppArmor, que é o pacote que instala. Sem isso, seria preciso desligar a proteção.
+
+## O motor
+
+O custo de usar a workstation como motor é uma dependência: um pacote feito para o Electron 45 só abre em uma workstation com o Electron 45. Esse número é o `RUNTIME`, em `platform/shared/package.ts`. O catálogo guarda pacotes de todos os motores, e cada workstation só oferece os que consegue abrir.
 
 ## Regras do código
 
@@ -54,7 +75,7 @@ Uma peça sobe para a plataforma quando a segunda ferramenta precisa dela, não 
 
 ## Dados no computador
 
-Tudo fica em `%APPDATA%\Dev Workstation`:
+Tudo fica em `%APPDATA%\Dev Workstation`, ou em `~/.config/Dev Workstation` no Ubuntu:
 
 | Caminho | Conteúdo |
 |---|---|
@@ -64,7 +85,7 @@ Tudo fica em `%APPDATA%\Dev Workstation`:
 | `data\<ferramenta>` | Os dados de cada uma. Desinstalar não os apaga |
 | `runtime\<versão>` | Só na versão portátil: o motor das ferramentas |
 | `running` | Quais estão abertas, o que estão fazendo e por onde um agente as alcança |
-| `agent\link.cmd` | O que os CLIs executam para usar as ferramentas |
+| `agent\link.cmd`, ou `agent/link` | O que os CLIs executam para usar as ferramentas |
 
 O IA Desktop de quem já o usava continua com os dados onde estavam. Eles não são movidos, porque o Git guarda o caminho completo de cada cópia de projeto.
 
@@ -79,7 +100,7 @@ O IA Desktop de quem já o usava continua com os dados onde estavam. Eles não s
 
 O Claude Code e o Codex usam as ferramentas por MCP, o protocolo que os dois aceitam. A ligação fica na workstation, e não em uma ferramenta, e por isso vale no terminal, no IA Desktop e onde mais o CLI rodar.
 
-1. Em **Ambiente**, o usuário conecta o CLI. A workstation usa o próprio comando dele (`claude mcp add`, `codex mcp add`) para registrar `agent\link.cmd`. O caminho desse arquivo nunca muda, e a workstation o reescreve quando uma atualização muda o programa de lugar.
+1. Em **Ambiente**, o usuário conecta o CLI. A workstation usa o próprio comando dele (`claude mcp add`, `codex mcp add`) para registrar o arquivo `link` da pasta `agent`. O caminho desse arquivo nunca muda, e a workstation o reescreve quando uma atualização muda o programa de lugar.
 2. O CLI executa a **ponte** (`workstation/src/main/agent`), que é o executável da workstation rodando como Node. Ela lê o `agent.json` de cada ferramenta instalada, sem abri-las, e oferece as ações.
 3. Quando o agente usa uma ação, a ponte abre a ferramenta, se preciso, e entrega o pedido pela **porta** dela: um pipe deste computador, com nome e chave sorteados a cada abertura e guardados em `running`, na pasta do usuário.
 4. A ferramenta confere o pedido com zod, pede a permissão do usuário quando for o caso e responde com textos e imagens.

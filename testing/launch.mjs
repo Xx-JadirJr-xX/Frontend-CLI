@@ -35,6 +35,10 @@ export async function launchApp(name, { root: data, env = {} }, args = [], { exe
   });
   // Asked for now: Playwright no longer knows it once the app has quit.
   const child = app.process();
+  // What the app itself said, for when a script fails on a machine that nobody sees.
+  let said = '';
+  child.stderr?.on('data', (chunk) => (said = (said + chunk).slice(-3000)));
+  process.once('exit', (code) => code && said && console.log(`[${name}]\n${said}`));
   const page = await app.firstWindow();
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));

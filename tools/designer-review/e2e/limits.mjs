@@ -13,7 +13,7 @@ const long = (color) => `<!doctype html><title>Longa</title><style>body { margin
 /** The style comes long after the page, and the font long after the style. Without the style, the text has another size. */
 const words = (head) => `<!doctype html><title>Fontes</title><style>body { font: 32px Consolas } h1 { font-weight: 400 }</style>${head}<h1>Pedidos de hoje</h1><p>Quarta-feira</p>`;
 const slowStyle = words(`<script>addEventListener('load', () => { const link = document.createElement('link'); link.rel = 'stylesheet'; link.href = '/lento.css'; document.head.append(link); })</script>`);
-const slowFont = readFileSync(join(process.env.WINDIR, 'Fonts', 'georgia.ttf'));
+const slowFont = readFileSync(process.platform === 'win32' ? join(process.env.WINDIR, 'Fonts', 'georgia.ttf') : '/usr/share/fonts/truetype/liberation/LiberationSerif-Regular.ttf');
 const later = (ms, answer) => setTimeout(answer, ms);
 let color = '#ffd400';
 /** Gets stuck as soon as the capture begins, which it knows from the style that is put on the page. */
