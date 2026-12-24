@@ -14,6 +14,15 @@ export interface Font {
   lineHeight: number | null;
 }
 
+/** What a program of Windows says about its own letters. Most say nothing. */
+export interface ToldFont {
+  family: string;
+  size: number;
+  /** 0 when it is not told. */
+  weight: number;
+  italic: boolean;
+}
+
 export interface Box {
   background: string;
   /** A gradient or an image. */
@@ -43,6 +52,8 @@ export interface Look {
   state: string;
   opacity: number;
   font: Font | null;
+  /** Only in a window, whose letters are otherwise measured in the picture. */
+  told?: ToldFont;
   box: Box | null;
 }
 

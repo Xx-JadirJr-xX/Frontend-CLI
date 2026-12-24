@@ -7,11 +7,22 @@ export interface Choice {
   name: string;
 }
 
+/** An address, or the id of a window or of a program that was picked. */
+export type TargetChoice = string | { choice: string };
+
+/** A program that is open now. */
+export interface WindowChoice extends Choice {
+  /** The name of the file of the program. */
+  program: string;
+  width: number;
+  height: number;
+}
+
 export interface NewProject {
   name: string;
   /** One of the two: the id of a choice, or the address of a site. */
   reference: { choice: string } | { url: string };
-  target: string;
+  target: TargetChoice;
 }
 
 export interface ProjectSummary {
@@ -36,10 +47,13 @@ export interface DesignerReviewApi {
   openProject(id: string): Promise<{ project: Project; runs: RunSummary[] }>;
   /** null when the user gives up. */
   chooseReference(kind: 'file' | 'folder'): Promise<Choice | null>;
+  listWindows(): Promise<WindowChoice[]>;
+  /** null when the user gives up. */
+  chooseProgram(): Promise<Choice | null>;
   createProject(project: NewProject): Promise<Project>;
   /** Reads the original again. Screens and decisions stay. */
   refreshReference(id: string): Promise<Project>;
-  updateProject(id: string, changes: { name?: string; target?: string; online?: boolean; screens?: Screen[] }): Promise<Project>;
+  updateProject(id: string, changes: { name?: string; target?: TargetChoice; frame?: boolean; online?: boolean; screens?: Screen[] }): Promise<Project>;
   /** Another address of a reference that is a site. */
   addAddress(id: string, url: string): Promise<Project>;
   /** How many pixels of an image make one of the screen. */
@@ -51,8 +65,8 @@ export interface DesignerReviewApi {
   /** Changes only what is given. A finding that is open and has no comment is no longer kept. */
   decide(id: string, screenId: string, key: string, change: Partial<Decision> & Pick<Decision, 'measured'>): Promise<Project>;
 
-  /** Opens the application and follows what the user does. Resolves once it is open. */
-  startRecording(id: string, screenId: string): Promise<void>;
+  /** Opens the application, or the prototype, and follows what the user does. Resolves once it is open. */
+  startRecording(id: string, screenId: string, side: 'reference' | 'target'): Promise<void>;
   /**
    * `keep` puts the steps in the screen that was being recorded, in place of the ones it had. null when
    * there was nothing to keep.
@@ -60,8 +74,10 @@ export interface DesignerReviewApi {
   stopRecording(keep: boolean): Promise<Project | null>;
   /** The AI finds its way to what is described, and the steps are kept in the screen. */
   navigate(id: string, screenId: string, goal: string, ai: AiChoice): Promise<Project>;
-  /** Forgets what the application under review kept: sign-in, cart, preferences. */
-  forgetSite(id: string): Promise<void>;
+  /** Opens a prototype that is a site, for the user to sign in. Resolves when they are done. */
+  signIn(id: string): Promise<void>;
+  /** Forgets what the application under review, or the prototype, kept: sign-in, cart, preferences. */
+  forgetSite(id: string, side: 'reference' | 'target'): Promise<void>;
 
   run(id: string, screenIds: string[], options: { links: boolean }): Promise<Run | null>;
   getRun(id: string, runId: string): Promise<Run>;
@@ -79,6 +95,8 @@ export const DESIGNER_REVIEW_CHANNELS = {
   listProjects: 'designer-review:list-projects',
   openProject: 'designer-review:open-project',
   chooseReference: 'designer-review:choose-reference',
+  listWindows: 'designer-review:list-windows',
+  chooseProgram: 'designer-review:choose-program',
   createProject: 'designer-review:create-project',
   refreshReference: 'designer-review:refresh-reference',
   updateProject: 'designer-review:update-project',
@@ -90,6 +108,7 @@ export const DESIGNER_REVIEW_CHANNELS = {
   startRecording: 'designer-review:start-recording',
   stopRecording: 'designer-review:stop-recording',
   navigate: 'designer-review:navigate',
+  signIn: 'designer-review:sign-in',
   forgetSite: 'designer-review:forget-site',
   run: 'designer-review:run',
   getRun: 'designer-review:get-run',

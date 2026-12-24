@@ -81,7 +81,7 @@ export interface Screen extends Size {
   boardId: string;
   /** What to do in the prototype before looking, such as opening a menu. */
   referenceSteps: Step[];
-  /** Where the application starts. */
+  /** Where the application starts: an address or, in a program, one of `STARTS`. */
   url: string;
   steps: Step[];
   /** Areas of the prototype whose content changes by itself. */
@@ -97,12 +97,22 @@ export interface Decision {
   measured: string;
 }
 
+/** A program of Windows. It is told by its file, and by the title of the window when it has several. */
+export interface WindowTarget {
+  kind: 'window';
+  program: string;
+  title: string;
+  /** Counts the title and the borders of the window, for a prototype that draws them. */
+  frame: boolean;
+}
+export type Target = { kind: 'site'; url: string } | WindowTarget;
+
 export interface Project {
   id: string;
   name: string;
   reference: Reference;
-  /** Where the application is. Only sites, for now. */
-  target: { kind: 'site'; url: string };
+  /** Where the application is. */
+  target: Target;
   screens: Screen[];
   /** By `decisionKey`. */
   decisions: Record<string, Decision>;

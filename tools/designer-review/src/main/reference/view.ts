@@ -1,7 +1,7 @@
 import type { Session } from 'electron';
 import type { Board, Reference, Size } from '@tool/shared/model';
-import { WebPage } from '../browser/page';
-import { isSite, prototypeSession } from '../browser/sessions';
+import { WebPage, type PageOptions } from '../browser/page';
+import { isSite, prototypeSession, siteSession } from '../browser/sessions';
 import { addressOf, pathOf, SCHEME, serve, type Served } from './serve';
 
 /** Shown to someone who has to judge what they are looking at. */
@@ -18,8 +18,10 @@ export class ReferenceView {
     private readonly reference: Reference,
     private readonly folder: string,
     private readonly signal?: AbortSignal,
+    /** Of the review, when the prototype may be a site the user signed in to. */
+    projectId?: string,
   ) {
-    this.session = prototypeSession();
+    this.session = reference.kind === 'site' && projectId ? siteSession(projectId, 'reference') : prototypeSession();
     this.served = reference.kind === 'site' ? null : this.start();
   }
 
@@ -28,9 +30,9 @@ export class ReferenceView {
   }
 
   /** Opens a board and waits for it to be drawn. */
-  async open(board: Board, size: Size): Promise<WebPage> {
+  async open(board: Board, size: Size, more: Pick<PageOptions, 'visible' | 'onRecorded'> = {}): Promise<WebPage> {
     const allows = (url: string) => (this.served ? url.startsWith(`${SCHEME}:`) || url.startsWith('data:text/html') : isSite(url));
-    const page = await WebPage.open({ session: this.session, size, scale: board.kind === 'image' ? board.scale : 1, allows, signal: this.signal });
+    const page = await WebPage.open({ session: this.session, size, scale: board.kind === 'image' ? board.scale : 1, allows, signal: this.signal, ...more });
     try {
       if (board.kind === 'image') {
         const { width, height } = board;
@@ -43,7 +45,7 @@ export class ReferenceView {
         this.served?.stop();
         this.served = this.start();
         page.close();
-        return this.open(board, size);
+        return this.open(board, size, more);
       }
       return page;
     } catch (error) {

@@ -1,14 +1,19 @@
 import { errorText } from '@platform/renderer/ui/format';
-import { FileArchive, Folder, Globe } from 'lucide-react';
+import { AppWindow, FileArchive, Folder, Globe } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import type { Choice } from '@tool/shared/ipc';
 import { goHome, openProject, useReview } from '../store';
 import { toUrl } from '../url';
+import { WindowPicker } from '../WindowPicker';
 
 const SOURCES = [
   { id: 'file', label: 'Arquivo', hint: 'ZIP, HTML ou imagem', Icon: FileArchive },
   { id: 'folder', label: 'Pasta', hint: 'Canvas, HTML ou imagens', Icon: Folder },
   { id: 'url', label: 'Endereço', hint: 'Um site publicado', Icon: Globe },
+] as const;
+const TARGETS = [
+  { id: 'site', label: 'Site', hint: 'Pelo endereço', Icon: Globe },
+  { id: 'window', label: 'Programa', hint: 'Uma janela do Windows', Icon: AppWindow },
 ] as const;
 
 export function NewReview() {
@@ -16,7 +21,9 @@ export function NewReview() {
   const [choice, setChoice] = useState<Choice | null>(null);
   const [referenceUrl, setReferenceUrl] = useState('');
   const [name, setName] = useState('');
+  const [kind, setKind] = useState<(typeof TARGETS)[number]['id']>('site');
   const [target, setTarget] = useState('');
+  const [program, setProgram] = useState<Choice | null>(null);
   const [error, setError] = useState<string | null>(null);
   const busy = useReview((state) => state.work !== null);
 
@@ -31,10 +38,11 @@ export function NewReview() {
     event.preventDefault();
     const [from, to] = [toUrl(referenceUrl), toUrl(target)];
     if (source === 'url' ? !from : !choice) return setError(source === 'url' ? 'Escreva o endereço do protótipo, sem usuário e senha.' : 'Escolha o protótipo.');
-    if (!to) return setError('Escreva o endereço da aplicação, como localhost:3000, sem usuário e senha.');
+    if (kind === 'window' && !program) return setError('Escolha a janela do programa.');
+    if (kind === 'site' && !to) return setError('Escreva o endereço da aplicação, como localhost:3000, sem usuário e senha.');
     setError(null);
     try {
-      const project = await window.app.createProject({ name: name.trim() || new URL(to).host, reference: source === 'url' ? { url: from! } : { choice: choice!.id }, target: to });
+      const project = await window.app.createProject({ name: name.trim() || (kind === 'window' ? program!.name.slice(0, 200) : new URL(to!).host), reference: source === 'url' ? { url: from! } : { choice: choice!.id }, target: kind === 'window' ? { choice: program!.id } : to! });
       await openProject(project.id);
     } catch (reason) {
       setError(errorText(reason));
@@ -77,10 +85,22 @@ export function NewReview() {
             </div>
           )}
         </fieldset>
-        <label className="form-row">
-          Aplicação
-          <input className="field" placeholder="localhost:3000" spellCheck={false} value={target} onChange={(event) => setTarget(event.target.value)} />
-        </label>
+        <fieldset>
+          <legend>Aplicação</legend>
+          <div className="source-options">
+            {TARGETS.map(({ id, label, hint, Icon }) => (
+              <label key={id}>
+                <input type="radio" name="target" checked={kind === id} onChange={() => setKind(id)} />
+                <Icon size={18} aria-hidden />
+                <span>
+                  {label}
+                  <small>{hint}</small>
+                </span>
+              </label>
+            ))}
+          </div>
+          {kind === 'site' ? <input className="field" aria-label="Endereço da aplicação" placeholder="localhost:3000" spellCheck={false} value={target} onChange={(event) => setTarget(event.target.value)} /> : <WindowPicker value={program} onChange={setProgram} />}
+        </fieldset>
         <label className="form-row">
           Nome da revisão
           <input className="field" maxLength={200} value={name} onChange={(event) => setName(event.target.value)} />

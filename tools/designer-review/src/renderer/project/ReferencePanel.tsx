@@ -5,8 +5,10 @@ import { RefreshCw } from 'lucide-react';
 import { useState } from 'react';
 import { REFERENCE_KINDS, type Project } from '@tool/shared/model';
 import { isUntouched, screenFor } from '@tool/shared/screens';
+import { nameOfTarget, startOf } from '@tool/shared/target';
 import { changeScreens, openScreen, showProject, useReview } from '../store';
 import { toUrl } from '../url';
+import { WindowPicker } from '../WindowPicker';
 import { BoardPicture } from './BoardPicture';
 
 /** Where the two sides come from, and every board of the prototype. */
@@ -14,10 +16,11 @@ export function ReferencePanel({ project }: { project: Project }) {
   const { reference, target, screens } = project;
   const isBusy = useReview((state) => state.work !== null || state.recording !== null);
   const [name, setName] = useState(project.name);
-  const [address, setAddress] = useState(target.url);
+  const [address, setAddress] = useState(target.kind === 'site' ? target.url : '');
+  const [picking, setPicking] = useState(false);
   const [another, setAnother] = useState('');
   const [error, setError] = useState<string | null>(null);
-  const [forgetting, setForgetting] = useState(false);
+  const [forgetting, setForgetting] = useState<'reference' | 'target' | null>(null);
   /** Each time the boards may look different. */
   const [version, setVersion] = useState(0);
 
@@ -35,11 +38,11 @@ export function ReferencePanel({ project }: { project: Project }) {
     const url = toUrl(address);
     if (!url) return setError('Escreva um endereço, como localhost:3000, sem usuário e senha.');
     setAddress(url);
-    if (url !== target.url) void update(() => window.app.updateProject(project.id, { target: url }));
+    if (target.kind !== 'site' || url !== target.url) void update(() => window.app.updateProject(project.id, { target: url }));
   };
   const addScreen = (boardId: string) => {
     const board = reference.boards.find(({ id }) => id === boardId)!;
-    const screen = screenFor(board, target.url);
+    const screen = screenFor(board, startOf(target));
     attempt(changeScreens((all) => [...all, screen]).then(() => openScreen(screen.id, 'steps')));
   };
   return (
@@ -55,14 +58,42 @@ export function ReferencePanel({ project }: { project: Project }) {
           Nome da revisão
           <input className="field" maxLength={200} value={name} onChange={(event) => setName(event.target.value)} onBlur={() => name.trim() && name !== project.name && void update(() => window.app.updateProject(project.id, { name: name.trim() }))} />
         </label>
-        <label className="form-row">
-          Endereço da aplicação
-          <input className="field" spellCheck={false} value={address} onChange={(event) => setAddress(event.target.value)} onBlur={saveAddress} />
-        </label>
-        <p className="hint">Telas que começam no endereço antigo passam para o novo.</p>
-        <button className="button" disabled={isBusy} onClick={() => setForgetting(true)}>
-          Esquecer a sessão da aplicação
-        </button>
+        {target.kind === 'site' ? (
+          <>
+            <label className="form-row">
+              Endereço da aplicação
+              <input className="field" spellCheck={false} value={address} onChange={(event) => setAddress(event.target.value)} onBlur={saveAddress} />
+            </label>
+            <p className="hint">Telas que começam no endereço antigo passam para o novo.</p>
+            <button className="button" disabled={isBusy} onClick={() => setForgetting('target')}>
+              Esquecer a sessão da aplicação
+            </button>
+          </>
+        ) : (
+          <>
+            <div className="form-row">
+              Programa
+              <span className="source">{nameOfTarget(target)}</span>
+            </div>
+            <p className="hint">Ao comparar, a janela recebe o tamanho do protótipo e depois volta ao que era. Ela pode ficar atrás das outras, mas não minimizada.</p>
+            <label className="check">
+              <input type="checkbox" checked={target.frame} disabled={isBusy} onChange={(event) => void update(() => window.app.updateProject(project.id, { frame: event.target.checked }))} />O protótipo desenha também a barra de título
+            </label>
+            {picking ? (
+              <WindowPicker
+                value={null}
+                onChange={(choice) => {
+                  setPicking(false);
+                  void update(() => window.app.updateProject(project.id, { target: { choice: choice.id } }));
+                }}
+              />
+            ) : (
+              <button className="button" disabled={isBusy} onClick={() => setPicking(true)}>
+                Trocar a janela
+              </button>
+            )}
+          </>
+        )}
       </section>
       <section>
         <h2>{REFERENCE_KINDS[reference.kind]}</h2>
@@ -103,6 +134,16 @@ export function ReferencePanel({ project }: { project: Project }) {
                 Deixar o protótipo usar a internet
               </label>
             )}
+          </div>
+        )}
+        {reference.kind === 'site' && (
+          <div className="form-actions">
+            <button className="button" disabled={isBusy} onClick={() => attempt(window.app.signIn(project.id).then(() => setVersion((current) => current + 1)))}>
+              Entrar na conta do protótipo
+            </button>
+            <button className="button" disabled={isBusy} onClick={() => setForgetting('reference')}>
+              Esquecer a sessão do protótipo
+            </button>
           </div>
         )}
         {reference.kind === 'site' && (
@@ -163,7 +204,7 @@ export function ReferencePanel({ project }: { project: Project }) {
         </ul>
       </section>
       {forgetting && (
-        <ConfirmDialog title="Esquecer a sessão da aplicação?" action="Esquecer" onClose={() => setForgetting(false)} onConfirm={() => attempt(window.app.forgetSite(project.id).then(() => tell('A sessão foi apagada.')))}>
+        <ConfirmDialog title={`Esquecer a sessão ${forgetting === 'target' ? 'da aplicação' : 'do protótipo'}?`} action="Esquecer" onClose={() => setForgetting(null)} onConfirm={() => attempt(window.app.forgetSite(project.id, forgetting).then(() => tell('A sessão foi apagada.')))}>
           <p>Login, carrinho e preferências guardados pelo site nesta revisão são apagados. Você precisará entrar de novo.</p>
         </ConfirmDialog>
       )}

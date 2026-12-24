@@ -241,6 +241,49 @@ textarea.field {
   font-size: 12px;
 }
 
+fieldset > .source-options:has(> label:nth-child(2):last-child) {
+  grid-template-columns: repeat(2, 1fr);
+}
+
+.window-picker {
+  display: grid;
+  gap: 10px;
+}
+
+.windows {
+  display: grid;
+  gap: 4px;
+  max-height: 260px;
+  margin: 0;
+  padding: 0;
+  overflow: auto;
+  list-style: none;
+}
+
+.windows button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.windows button[aria-checked='true'] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.windows small {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+}
+
 .chosen {
   display: flex;
   align-items: center;

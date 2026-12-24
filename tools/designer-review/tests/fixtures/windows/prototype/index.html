@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Pedidos</title>
+<style>
+body { margin: 0; font: 14px "Segoe UI", sans-serif; color: #1C2029; }
+#tela { position: relative; width: 720px; height: 480px; background: #F3F4F7; }
+#tela > *, #cartao > * { position: absolute; box-sizing: border-box; margin: 0; white-space: nowrap; }
+#topo { left: 0; top: 0; width: 720px; height: 56px; background: #FFFFFF; border-bottom: 1px solid #D9DCE4; }
+h1 { left: 24px; top: 14px; font-size: 20px; font-weight: 600; }
+.principal { border: 0; background: #4F46E5; color: #FFFFFF; font: 600 14px "Segoe UI"; }
+#novo { left: 556px; top: 10px; width: 140px; height: 36px; }
+#cartao { left: 24px; top: 80px; width: 672px; height: 320px; background: #FFFFFF; border: 1px solid #D9DCE4; border-radius: 8px; }
+#cartao > * { margin: -1px 0 0 -1px; }
+#busca { left: 24px; top: 48px; width: 260px; height: 32px; border: 1px solid #8A91A3; padding: 0 8px; background: #FFFFFF; font: 14px "Segoe UI"; color: #1C2029; }
+.linha { left: 24px; width: 624px; height: 1px; background: #D9DCE4; }
+#marca { left: 24px; top: 440px; width: 24px; height: 24px; }
+</style>
+</head>
+<body>
+<div id="tela">
+  <div id="topo"></div>
+  <h1>Pedidos</h1>
+  <button id="novo" class="principal">Novo pedido</button>
+  <div id="cartao">
+    <label for="busca" style="left: 24px; top: 20px">Buscar cliente</label>
+    <input id="busca" value="Maria">
+    <span style="left: 24px; top: 112px">Ana e filhos</span><strong style="left: 560px; top: 112px; font-weight: 700">R$ 120,00</strong>
+    <div class="linha" style="top: 148px"></div>
+    <span style="left: 24px; top: 164px">Bruno Lima</span><strong style="left: 560px; top: 164px; font-weight: 700">R$ 80,00</strong>
+    <div class="linha" style="top: 200px"></div>
+    <span style="left: 24px; top: 216px; color: #596073">2 pedidos nesta semana</span>
+  </div>
+  <svg id="marca" role="img" aria-label="Loja" viewBox="0 0 24 24"><rect width="24" height="24" fill="#4F46E5"/><rect x="6" y="10" width="12" height="4" fill="#FFFFFF"/></svg>
+</div>
+</body>
+</html>
