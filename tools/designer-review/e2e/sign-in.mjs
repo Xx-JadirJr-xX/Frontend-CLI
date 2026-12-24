@@ -26,12 +26,24 @@ try {
   await page.reload();
   await page.getByRole('button', { name: /^Com login/ }).click();
   await page.getByRole('button', { name: 'Protótipo e aplicação' }).click();
+  // The little picture of the prototype is made in a window too, which closes by itself.
+  const pictured = async (before = null) => {
+    const picture = page.locator('.board-picture img');
+    for (;;) {
+      await picture.waitFor();
+      const now = await picture.getAttribute('src').catch(() => before);
+      if (now !== before) return now;
+      await page.waitForTimeout(50);
+    }
+  };
+  const small = await pictured();
   const outside = await siteWindow(() => page.getByRole('button', { name: 'Entrar na conta do protótipo' }).click());
   await page.getByText('Entre na sua conta na janela do protótipo e continue.').waitFor();
   await press(outside.getByRole('link', { name: 'Sou eu' }));
   await outside.getByRole('heading', { name: 'Pedidos' }).waitFor();
   await page.getByRole('button', { name: 'Continuar', exact: true }).click();
   await page.locator('.work-bar').waitFor({ state: 'detached' });
+  await pictured(small);
   const [screen] = project.screens;
   const same = await call('run', project.id, [screen.id], { links: false });
   assert.deepEqual([same.screens[0].error, same.screens[0].findings], [null, []]);
