@@ -350,6 +350,13 @@ export class WebPage {
     return by;
   }
 
+  /** What is no longer there is left as it is. */
+  private async pointAgain(under: Locator): Promise<void> {
+    const place = await this.call(located.nullable(), 'locate', under);
+    if (place) await this.mouse('mouseMoved', place, 'none');
+    await this.settle(4000);
+  }
+
   /** The whole page as it is: the picture and everything on it. `inPlace` leaves it scrolled to where the steps left it. */
   async capture(inPlace = false): Promise<Capture> {
     const { webContents } = this.window;
@@ -363,21 +370,31 @@ export class WebPage {
       const quiet = await this.settle();
       await this.call(z.unknown(), 'wake');
       await this.settle(4000);
-      if (this.options.visible && this.under) {
-        // It may have passed already. What is no longer there is left as it is.
-        const place = await this.call(located.nullable(), 'locate', this.under);
-        if (place) await this.mouse('mouseMoved', place, 'none');
-        await this.settle(4000);
-      }
+      const under = this.options.visible ? this.under : null;
+      if (under) await this.pointAgain(under);
       css.push(await this.style(STILL));
       await this.call(z.unknown(), 'freeze');
       if (!this.staysInPlace && !inPlace) await this.call(z.unknown(), 'toTop');
       const top = await this.call(z.number(), 'top');
-      const { size, looks, full } = await this.call(measurement, 'measure');
-      const height = Math.min(MAX_HEIGHT, Math.ceil(size.height));
-      if (size.height > MAX_HEIGHT) css.push(await this.style(CUT));
-      const { data } = await this.send<{ data: string }>('Page.captureScreenshot', { format: 'png', captureBeyondViewport: true, clip: { x: 0, y: 0, width: this.options.size.width, height, scale: 1 } });
+      const look = async () => {
+        const measures = await this.call(measurement, 'measure');
+        const height = Math.min(MAX_HEIGHT, Math.ceil(measures.size.height));
+        if (measures.size.height > MAX_HEIGHT) css.push(await this.style(CUT));
+        const { data } = await this.send<{ data: string }>('Page.captureScreenshot', { format: 'png', captureBeyondViewport: true, clip: { x: 0, y: 0, width: this.options.size.width, height, scale: 1 } });
+        return { ...measures, height, data };
+      };
+      let seen = await look();
+      // Windows may tell the page that the mouse left at any moment, so what was seen only counts if it is still there.
+      let isUnder = !under || (await this.call(z.boolean(), 'isUnder'));
+      for (let left = 4; under && !isUnder && left > 0; left -= 1) {
+        await this.pointAgain(under);
+        await this.call(z.unknown(), 'freeze');
+        seen = await look();
+        isUnder = await this.call(z.boolean(), 'isUnder');
+      }
+      const { size, looks, full, height, data } = seen;
       const notes = [...this.complaints];
+      if (!isUnder) notes.push(`O mouse não ficou sobre "${labelOf(under!)}", então a aparência dele pode não ser a certa. Compare de novo.`);
       if (!quiet) notes.push('A página não parou de mudar. O que se mexe pode aparecer como diferença.');
       if (full) notes.push('A página tem elementos demais, e só os primeiros foram medidos.');
       if (size.height > MAX_HEIGHT) notes.push(`A página é mais alta que ${MAX_HEIGHT} px, e a imagem só tem o começo.`);
