@@ -34,6 +34,10 @@ O programa inicia o Claude Code e o Codex que o usuário já instalou e conectou
 
 Os dois CLIs têm integração em TypeScript, e a interface é toda web. Um só idioma nas duas pontas pesou mais que o tamanho menor que outras opções dariam.
 
+## Agentes por MCP, na workstation
+
+O Claude Code e o Codex usam as ferramentas por MCP, o único protocolo que os dois aceitam. A ligação fica na workstation porque assim vale em qualquer lugar em que o CLI rode, e cada ferramenta nova só precisa descrever as suas ações. A permissão é pedida pela ferramenta, porque o CLI pode estar configurado para não perguntar.
+
 ## Revisão de cada entrega por uma IA
 
 Cada PR é revisada pelo Codex no GPT-6.2-Sol, em esforço baixo. Sem limite de uso, a revisão vai para um Claude Opus 5.6 em esforço alto, com contexto limpo. Cada observação é aceita ou recusada com o motivo, em um comentário na PR.

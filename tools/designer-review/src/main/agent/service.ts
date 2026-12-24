@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { stat } from 'node:fs/promises';
 import { isAbsolute } from 'node:path';
 import type { AgentCall, AgentHandler } from '@platform/main/app/agent-door';
@@ -7,6 +8,7 @@ import { PROPERTIES, REFERENCE_KINDS, SEVERITIES, statusOf, type Finding, type P
 import { withRisk } from '@tool/shared/risk';
 import { newId } from '@tool/shared/screens';
 import { describeStep, inSentence } from '@tool/shared/steps';
+import { coverageOf, inShort, VERDICTS, type Latest } from '@tool/shared/coverage';
 import { fileOf, nameOfTarget } from '@tool/shared/target';
 import { listControls, toStep } from '../ai/navigate';
 import { fence } from '../ai/reply';
@@ -39,6 +41,8 @@ export interface AgentTools {
   openSide(project: Project, screen: Screen, side: 'reference' | 'target', signal: AbortSignal, visible: boolean): Promise<{ target: Target; close: () => void }>;
   keepSteps(projectId: string, screenId: string, steps: Step[], side: 'reference' | 'target'): Promise<Project>;
   addScreen(projectId: string, boardId: string, title: string): Promise<Screen>;
+  change(projectId: string, change: (project: Project) => Project): Promise<Project>;
+  saveRun(projectId: string, run: Run): Promise<void>;
   /** Shows the page what changed. */
   changed(projectId: string): void;
 }
@@ -79,6 +83,8 @@ export class AgentService implements AgentHandler {
   private session: Session | null = null;
   /** The reviews that the user let each conversation use, for as long as it lasts. */
   private readonly allowed = new WeakMap<object, Set<string>>();
+  /** The reviews that this tool itself gave to an agent, by the ticket it has. */
+  private readonly tickets = new Map<string, string>();
   private queue: Promise<unknown> = Promise.resolve();
   private idle: NodeJS.Timeout | undefined;
 
@@ -97,6 +103,14 @@ export class AgentService implements AgentHandler {
     this.queue = next.catch(() => {});
     return next;
   };
+
+  /** Lets a conversation that the user started here use a review, without asking them again. */
+  invite(projectId: string): string {
+    const ticket = randomUUID();
+    this.tickets.set(ticket, projectId);
+    return ticket;
+  }
+  dismiss = (ticket: string): void => void this.tickets.delete(ticket);
 
   onLeave = (connection: object): void => {
     this.allowed.delete(connection);
@@ -119,7 +133,8 @@ export class AgentService implements AgentHandler {
 
   private async read(id: string, by: AgentCall): Promise<Project> {
     const { project } = await this.tools.api.openProject(id);
-    if (!this.allowed.get(by.connection)?.has(id)) {
+    const isInvited = by.ticket !== undefined && this.tickets.get(by.ticket) === id;
+    if (!isInvited && !this.allowed.get(by.connection)?.has(id)) {
       const yes = await this.tools.confirm(`${by.agent} quer usar a revisão “${project.name}”`, `Aplicação: ${nameOfTarget(project.target)}\n\nEle vai ver, clicar e digitar na aplicação e no protótipo. As imagens e os textos dos dois vão para a IA que você usa nele.\n\nEle não digita senhas, e pede a sua permissão antes de enviar, comprar ou apagar. A permissão vale até a conversa dele terminar.`, 'Permitir', by.signal);
       by.signal.throwIfAborted();
       if (!yes) throw new Error('O usuário não permitiu usar esta revisão. Pergunte a ele antes de tentar de novo.');
@@ -188,7 +203,7 @@ export class AgentService implements AgentHandler {
     const { rule, wrap } = fence();
     const screens = project.screens.map((screen) => {
       const known = results.get(screen.id)?.result;
-      const last = !known ? 'nunca comparada' : known.error ? `não foi possível comparar: ${known.error}` : `${this.openOf(project, known).length} diferenças em aberto`;
+      const last = !known ? 'nunca comparada' : known.error ? `não foi possível comparar: ${known.error}` : `${this.openOf(project, known).length} diferenças`;
       return `- ${screen.id}: “${screen.title}”, da tela do protótipo ${screen.boardId}, ${screen.width} × ${screen.height}. Última comparação: ${last}.\n  Passos na aplicação: ${listed(screen.steps)}. No protótipo: ${listed(screen.referenceSteps)}.`;
     });
     return [
@@ -346,10 +361,10 @@ export class AgentService implements AgentHandler {
 
   // ---- The comparison
 
-  /** What the user has not decided to leave as it is. The worst first. */
+  /** What is different, but for what the user chose to ignore. The worst first. */
   private openOf(project: Project, result: ScreenResult): Finding[] {
     const order = Object.keys(SEVERITIES);
-    return result.findings.filter((finding) => statusOf(result.screenId, finding, project.decisions) === 'open').sort((a, b) => order.indexOf(a.severity) - order.indexOf(b.severity));
+    return result.findings.filter((finding) => statusOf(result.screenId, finding, project.decisions) !== 'ignored').sort((a, b) => order.indexOf(a.severity) - order.indexOf(b.severity));
   }
 
   async compare({ review, screens, links = false }: InputOf<'compare'>, by: AgentCall): Promise<AgentContent[]> {
@@ -362,8 +377,8 @@ export class AgentService implements AgentHandler {
     const lines = run.screens.map((result) => {
       if (result.error) return `- ${result.screenId}, “${result.title}”: NÃO VERIFICADA. ${result.error}`;
       const open = this.openOf(project, result);
-      const decided = result.findings.length - open.length;
-      return `- ${result.screenId}, “${result.title}”: ${open.length ? `${open.length} diferenças em aberto` : 'nenhuma diferença em aberto'}${decided ? `, e ${decided} que o usuário já decidiu` : ''}.${result.notes.map((note) => `\n  Aviso: ${note}`).join('')}`;
+      const ignored = result.findings.length - open.length;
+      return `- ${result.screenId}, “${result.title}”: ${open.length ? `${open.length} diferenças` : 'nenhuma diferença'}${ignored ? `, e ${ignored} que o usuário ignorou` : ''}.${result.notes.map((note) => `\n  Aviso: ${note}`).join('')}`;
     });
     const { rule, wrap } = fence();
     return [words(`Comparadas ${run.screens.length} telas. Leia cada uma com \`result\`.\n\n${rule}\n\n${wrap(lines.join('\n'))}`)];
@@ -382,12 +397,70 @@ export class AgentService implements AgentHandler {
     if (result.error) return [words(`“${result.title}” NÃO FOI VERIFICADA. ${result.error}`)];
     const open = this.openOf(project, result);
     const { rule, wrap } = fence();
-    const lines = open.slice(skip, skip + PER_PAGE).map(({ severity, property, subject, text, reference, target }) => {
+    const lines = open.slice(skip, skip + PER_PAGE).map(({ severity, property, subject, text, reference, target, opinion }, index) => {
       const at = target ?? reference;
-      return `- ${SEVERITIES[severity]}, ${PROPERTIES[property].toLowerCase()}. ${subject}: ${text}${at ? ` (em ${Math.round(at.x)}, ${Math.round(at.y)})` : ''}`;
+      return `[${skip + index}] ${SEVERITIES[severity]}, ${PROPERTIES[property].toLowerCase()}. ${subject}: ${text}${at ? ` (em ${Math.round(at.x)}, ${Math.round(at.y)})` : ''}${opinion ? `. Opinião: ${opinion.verdict}` : ''}`;
     });
     const left = open.length - skip - lines.length;
-    return [words([`“${result.title}”: ${open.length ? `${open.length} diferenças em aberto, medidas nos dois lados.` : result.findings.length ? `nenhuma diferença em aberto. O usuário já decidiu sobre as ${result.findings.length} que foram medidas, e a tela não está igual ao protótipo.` : 'nenhuma diferença. A tela está igual ao protótipo.'}`, rule, wrap([...lines, ...result.notes.map((note) => `Aviso: ${note}`)].join('\n') || '(nada)'), ...(left > 0 ? [`Faltam ${left}. Continue com skip ${skip + lines.length}.`] : [])].join('\n\n'))];
+    return [words([`“${result.title}”: ${open.length ? `${open.length} diferenças, medidas nos dois lados.` : result.findings.length ? `nenhuma diferença além das ${result.findings.length} que o usuário escolheu ignorar.` : 'nenhuma diferença. A tela está igual ao protótipo.'}`, rule, wrap([...lines, ...result.notes.map((note) => `Aviso: ${note}`)].join('\n') || '(nada)'), ...(left > 0 ? [`Faltam ${left}. Continue com skip ${skip + lines.length}.`] : [])].join('\n\n'))];
+  }
+
+  async opine({ review, screen, opinions, summary }: InputOf<'opine'>, by: AgentCall): Promise<AgentContent[]> {
+    const { project, run, result } = await this.lastOf(review, screen, by);
+    const open = this.openOf(project, result);
+    const wrong = opinions.filter(({ number }) => !open[number]).map(({ number }) => number);
+    if (wrong.length) throw new Error(`Estes números não estão em \`result\`: ${wrong.join(', ')}.`);
+    const known = new Map(opinions.map(({ number, verdict, why }) => [open[number]!.key, { verdict, why }]));
+    // Only the opinion changes: neither what was measured nor how serious it is.
+    const findings = result.findings.map((finding) => ({ ...finding, opinion: known.get(finding.key) ?? finding.opinion }));
+    await this.tools.saveRun(review, { ...run, screens: run.screens.map((other) => (other.screenId === screen ? { ...other, findings, summary: summary?.trim() || other.summary } : other)) });
+    this.tools.changed(review);
+    return [words(`${opinions.length} opiniões guardadas. As diferenças continuam na lista.`)];
+  }
+
+  // ---- The review of everything
+
+  async start_audit({ review }: InputOf<'start_audit'>, by: AgentCall): Promise<AgentContent[]> {
+    const { reference } = await this.read(review, by);
+    await this.tools.change(review, (project) => ({ ...project, audit: { startedAt: Date.now(), endedAt: null, by: by.agent, summary: '', notes: {} } }));
+    this.tools.changed(review);
+    return [words(`Revisão completa começada, com ${reference.boards.length} telas do protótipo por verificar.`)];
+  }
+
+  private async covered(review: string, by: AgentCall) {
+    const project = await this.read(review, by);
+    const latest: Record<string, Latest> = {};
+    for (const [id, { run, result }] of await this.results(project)) latest[id] = { at: run.at, result };
+    return { project, coverage: coverageOf(project, latest) };
+  }
+
+  async mark({ review, board, status, why }: InputOf<'mark'>, by: AgentCall): Promise<AgentContent[]> {
+    const { project, coverage } = await this.covered(review, by);
+    if (!project.audit || project.audit.endedAt) throw new Error('Comece uma revisão completa com `start_audit`.');
+    const now = coverage.find((item) => item.board.id === board);
+    if (!now) throw new Error('Essa tela não existe no protótipo. Veja os ids em `review`.');
+    if (now.verdict === 'same' || now.verdict === 'different') throw new Error(`Esta tela já foi medida nesta revisão: ${VERDICTS[now.verdict].toLowerCase()}. ${now.why}`);
+    await this.tools.change(review, (next) => ({ ...next, audit: next.audit && { ...next.audit, notes: { ...next.audit.notes, [board]: { status: status === 'not_implemented' ? 'missing' : 'unverified', why, at: Date.now() } } } }));
+    this.tools.changed(review);
+    return [words(`“${now.board.title}” marcada.`)];
+  }
+
+  async coverage({ review }: InputOf<'coverage'>, by: AgentCall): Promise<AgentContent[]> {
+    const { coverage } = await this.covered(review, by);
+    const { rule, wrap } = fence();
+    return [words(`${inShort(coverage)}\n\n${rule}\n\n${wrap(coverage.map(({ board, verdict, why }) => `- ${board.id}, “${board.title}”: ${VERDICTS[verdict]}. ${why}`).join('\n'))}`)];
+  }
+
+  async finish({ review, summary }: InputOf<'finish'>, by: AgentCall): Promise<AgentContent[]> {
+    const { project, coverage } = await this.covered(review, by);
+    const { audit } = project;
+    if (!audit || audit.endedAt) throw new Error('Comece uma revisão completa com `start_audit`.');
+    const left = coverage.filter(({ board, verdict }) => verdict === 'unverified' && !audit.notes[board.id]);
+    if (left.length) throw new Error(`Faltam ${left.length} telas. Compare cada uma, ou diga com \`mark\` por que não foi possível: ${left.slice(0, 30).map(({ board }) => board.id).join(', ')}`);
+    await this.leave(by);
+    await this.tools.change(review, (next) => ({ ...next, audit: next.audit && { ...next.audit, endedAt: Date.now(), summary } }));
+    this.tools.changed(review);
+    return [words(`Revisão terminada. ${inShort(coverage)}. O usuário pode salvar o relatório em **Cobertura**.`)];
   }
 
   async picture({ review, screen, image }: InputOf<'picture'>, by: AgentCall): Promise<AgentContent[]> {

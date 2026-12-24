@@ -107,6 +107,18 @@ export interface WindowTarget {
 }
 export type Target = { kind: 'site'; url: string } | WindowTarget;
 
+/** A review of the whole prototype. What was compared before it began does not count. */
+export interface Audit {
+  startedAt: number;
+  /** null while it goes on. */
+  endedAt: number | null;
+  /** Who led it. */
+  by: string;
+  summary: string;
+  /** What no measure can tell, by the id of the board. */
+  notes: Record<string, { status: 'missing' | 'unverified'; why: string; at: number }>;
+}
+
 export interface Project {
   id: string;
   name: string;
@@ -116,6 +128,7 @@ export interface Project {
   screens: Screen[];
   /** By `decisionKey`. */
   decisions: Record<string, Decision>;
+  audit?: Audit | undefined;
   createdAt: number;
   updatedAt: number;
 }

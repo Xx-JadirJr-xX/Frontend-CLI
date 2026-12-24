@@ -116,15 +116,17 @@ try {
 
   // A simpler way, without the password: the page is reached by its address.
   await call('updateProject', review, { screens: project.screens.map((screen) => (screen.id === orders.id ? { ...screen, url: `${site.address}/pedidos` } : screen)) });
-  assert.match(await agent.text('compare', { review, screens: [orders.id] }), /“Lista de pedidos”: nenhuma diferença em aberto/);
+  assert.match(await agent.text('compare', { review, screens: [orders.id] }), /“Lista de pedidos”: nenhuma diferença\./);
   site.broken = true;
-  assert.match(await agent.text('compare', { review, screens: [orders.id] }), /“Lista de pedidos”: \d+ diferenças em aberto/);
+  assert.match(await agent.text('compare', { review, screens: [orders.id] }), /“Lista de pedidos”: \d+ diferenças/);
   assert.match(await agent.text('result', { review, screen: orders.id }), /Botão “Novo pedido”: .*#4353C4/);
-  // What the user accepts is no longer open, and still is not the same as the prototype.
+  // Accepting says that it is a defect. Only what is ignored is left out, and that is told.
+  await call('decide', review, orders.id, (await call('getRun', review, (await call('openProject', review)).runs[0].id)).screens[0].findings[0].key, { status: 'accepted', measured: '' });
+  assert.doesNotMatch(await agent.text('result', { review, screen: orders.id }), /ignorar/);
   const { runs: [{ id: runId }] } = await call('openProject', review);
   const { screens: [{ findings }] } = await call('getRun', review, runId);
-  for (const { key, expected, actual } of findings) await call('decide', review, orders.id, key, { status: 'accepted', measured: `${expected ?? ''} → ${actual ?? ''}` });
-  assert.match(await agent.text('result', { review, screen: orders.id }), /não está igual ao protótipo/);
+  for (const { key, expected, actual } of findings) await call('decide', review, orders.id, key, { status: 'ignored', measured: `${expected ?? ''} → ${actual ?? ''}` });
+  assert.match(await agent.text('result', { review, screen: orders.id }), /nenhuma diferença além das \d+ que o usuário escolheu ignorar/);
   const { content } = await agent.ask('picture', { review, screen: orders.id, image: 'application' });
   assert.equal(Buffer.from(content[0].data, 'base64').subarray(1, 4).toString(), 'PNG');
   assert.match((await agent.ask('result', { review, screen: project.screens.find(({ id }) => id !== orders.id).id })).error, /ainda não foi comparada/);

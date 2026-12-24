@@ -119,7 +119,12 @@ export class Store {
 
   removeRun = (id: string, runId: string) => rm(this.runFolder(id, runId), { recursive: true, force: true });
 
+  /** Never the last time that a screen was compared: without it the screen would count as never seen. */
   async removeOldRuns(id: string): Promise<void> {
-    for (const { id: runId } of (await this.runs(id)).slice(KEPT_RUNS)) await this.removeRun(id, runId);
+    const left = new Set((await this.read(id)).screens.map((screen) => screen.id));
+    for (const [at, { id: runId }] of (await this.runs(id)).entries()) {
+      const found = (await this.readRun(id, runId).catch(() => null))?.screens.filter(({ screenId }) => left.delete(screenId)) ?? [];
+      if (at >= KEPT_RUNS && !found.length) await this.removeRun(id, runId);
+    }
   }
 }

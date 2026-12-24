@@ -23,7 +23,7 @@ export function launcherText({ executable, script, args }: Bridge, env: NodeJS.P
     const rest = (variable ? path.slice(variable[1].length) : path).replaceAll('%', '%%');
     return `"${variable ? `%${variable[0]}%` : ''}${rest}"`;
   };
-  const line = [written(executable), written(script), '--root "%~dp0.."', ...args.map((arg) => (arg.startsWith('--') ? arg : written(arg)))].join(' ');
+  const line = [written(executable), written(script), '--root "%~dp0.."', ...args.map((arg) => (arg.startsWith('--') ? arg : written(arg))), '%*'].join(' ');
   return ['@echo off', 'setlocal', ...(/[^\x20-\x7e]/.test(line) ? ['chcp 65001 >nul'] : []), 'set ELECTRON_RUN_AS_NODE=1', line, ''].join('\r\n');
 }
 

@@ -11,6 +11,8 @@ export interface StartOptions {
    * Read-only is not that, since it can still read the whole computer.
    */
   tools?: false;
+  /** With `tools: false`, servers of tools (MCP) of the app itself, which are all that the agent then has. It uses them without asking. */
+  servers?: Record<string, { command: string; args: string[] }>;
   emit: (event: SessionEvent) => void;
 }
 

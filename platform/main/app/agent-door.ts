@@ -17,6 +17,8 @@ export interface AgentCall {
   agent: string;
   /** The same for everything that comes from one conversation, and never the same for two. */
   connection: object;
+  /** What the tool gave to a conversation that it started itself, to know it by. */
+  ticket: string | undefined;
   signal: AbortSignal;
 }
 
@@ -26,7 +28,7 @@ export interface AgentHandler {
   onLeave?(connection: object): void;
 }
 
-const hello = z.object({ key: z.string(), agent: z.string().max(200) });
+const hello = z.object({ key: z.string(), agent: z.string().max(200), ticket: z.string().max(100).optional() });
 const request = z.union([z.object({ id: z.number().int(), action: z.string().max(100), input: z.unknown() }), z.object({ cancel: z.number().int() })]);
 /** No request is anywhere near this. */
 const LONGEST = 1_000_000;
@@ -69,6 +71,7 @@ export class AgentDoor {
 
   private welcome(socket: Socket): void {
     let agent: string | null = null;
+    let ticket: string | undefined;
     const running = new Map<number, AbortController>();
     const send = (message: object) => socket.writable && socket.write(`${JSON.stringify(message)}\n`);
     socket.on('error', () => {});
@@ -81,6 +84,7 @@ export class AgentDoor {
         const told = hello.parse(JSON.parse(line));
         if (told.key !== this.address.key) throw new Error('Wrong key.');
         agent = told.agent.replace(/[^\p{L}\p{N} ._-]/gu, '').trim().slice(0, 60) || 'Um agente';
+        ticket = told.ticket;
         this.inside.add(socket);
         return;
       }
@@ -90,7 +94,7 @@ export class AgentDoor {
       const controller = new AbortController();
       running.set(id, controller);
       try {
-        send({ id, content: await this.handler.call({ action, input, agent, connection: socket, signal: controller.signal }) });
+        send({ id, content: await this.handler.call({ action, input, agent, connection: socket, ticket, signal: controller.signal }) });
       } catch (error) {
         send({ id, error: error instanceof Error ? error.message : String(error) });
       } finally {

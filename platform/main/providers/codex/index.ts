@@ -47,7 +47,7 @@ interface Skill {
 const TOOL_FEATURES = ['shell_tool', 'unified_exec', 'view_image', 'apps', 'plugins', 'multi_agent', 'image_generation', 'browser_use', 'computer_use', 'in_app_browser', 'tool_suggest', 'hooks'];
 
 /** A conversation with no access to the computer, to sites, or to the servers in the user's configuration. */
-async function withoutTools(rpc: CodexRpc, cwd: string): Promise<Params> {
+async function withoutTools(rpc: CodexRpc, cwd: string, servers: StartOptions['servers'] = {}): Promise<Params> {
   const { config } = await rpc.request<{ config: { mcp_servers?: Record<string, unknown> | null } }>('config/read', { cwd });
   return {
     environments: [],
@@ -55,6 +55,8 @@ async function withoutTools(rpc: CodexRpc, cwd: string): Promise<Params> {
       web_search: 'disabled',
       ...Object.fromEntries(TOOL_FEATURES.map((name) => [`features.${name}`, false])),
       ...Object.fromEntries(Object.keys(config.mcp_servers ?? {}).map((name) => [`mcp_servers.${name}.enabled`, false])),
+      // After the ones of the user, so one with the same name gives way.
+      ...Object.fromEntries(Object.entries(servers).flatMap(([name, server]) => Object.entries({ ...server, enabled: true, default_tools_approval_mode: 'approve' }).map(([key, value]) => [`mcp_servers.${name}.${key}`, value]))),
     },
   };
 }
@@ -303,7 +305,7 @@ export class CodexProvider implements AgentProvider {
       approvalPolicy,
       sandbox,
       ...(options.settings.model && { model: options.settings.model }),
-      ...(options.tools === false && (await withoutTools(rpc, options.cwd))),
+      ...(options.tools === false && (await withoutTools(rpc, options.cwd, options.servers))),
     };
     const [{ thread, model }, defaultModel] = await Promise.all([
       rpc.request<{ thread: { id: string }; model: string }>(
