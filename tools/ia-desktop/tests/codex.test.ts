@@ -99,7 +99,8 @@ describe('Store', () => {
     before.close();
     const store = new Store(file);
     expect(store.trustedFolders()).toEqual([
-      { path: 'C:\\Loja', usedAt: 7 },
+      // Only Windows takes the two names for the same folder.
+      ...(process.platform === 'win32' ? [{ path: 'C:\\Loja', usedAt: 7 }] : []),
       { path: 'c:\\antiga', usedAt: 0 },
       { path: 'c:\\loja', usedAt: 0 },
     ]);

@@ -1,4 +1,4 @@
-import { rmSync } from 'node:fs';
+import { chmodSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { commitFiles } from '@tool/main/workspace/actions';
@@ -43,6 +43,7 @@ describe('commit de arquivos escolhidos', () => {
     repo.write('a.txt', 'preparado\ne mais\n');
     repo.write('novo.txt', 'x');
     repo.write('.git/hooks/pre-commit', '#!/bin/sh\necho reprovado >&2\nexit 1\n');
+    chmodSync(join(repo.dir, '.git/hooks/pre-commit'), 0o755);
     const before = repo.git('status', '--porcelain');
     await expect(commitFiles(repo.dir, 'x', [file('a.txt'), file('novo.txt')])).rejects.toThrow('reprovado');
     expect(repo.git('status', '--porcelain')).toBe(before);

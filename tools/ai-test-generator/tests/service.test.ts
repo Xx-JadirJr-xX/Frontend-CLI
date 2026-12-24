@@ -164,7 +164,7 @@ describe('automatizar', () => {
 
     const { framework } = await service.project(cwd);
     const { command, folder } = service.prepareRun(id, framework!.command, true);
-    expect(command).toContain('"tests/soma.test.js"');
+    expect(command).toMatch(/["']tests\/soma\.test\.js["']$/);
     service.run(id, command, folder);
     await settle();
     const { scenarios, runs } = await service.suite(id);
@@ -209,7 +209,7 @@ describe('o histórico', () => {
     const first = service.createSuite(cwd, 'Um', { kind: 'files', files: ['src/soma.js'] });
     const [a, b] = store.addScenarios(first, [scenarioWith({ references: [reference, reference] }), scenarioWith()], 'ai');
     store.deleteScenario(b!);
-    const second = service.createSuite(cwd.toUpperCase(), 'Dois', { kind: 'files', files: ['src/soma.js'] });
+    const second = service.createSuite(process.platform === 'win32' ? cwd.toUpperCase() : `${cwd}/`, 'Dois', { kind: 'files', files: ['src/soma.js'] });
     const [c, d] = store.addScenarios(second, [scenarioWith({ references: [reference] }), scenarioWith({ references: [reference] })], 'ai');
     expect(store.scenarios(second).map(({ number }) => number)).toEqual([3, 4]);
     store.review([d!], 'rejected');
@@ -244,7 +244,7 @@ describe('o histórico', () => {
     const file = join(folderWith(), 'dados.db');
     const before = new Store(file);
     before.touchProject('C:\\Loja');
-    before.setCommand('c:\\loja', 'npm test');
+    before.setCommand(process.platform === 'win32' ? 'c:\\loja' : 'C:\\Loja', 'npm test');
     before.addScenarios(before.createSuite('C:\\Loja', 'Um', { kind: 'description', text: 'x', source: null }), [scenarioWith()], 'user');
     before.close();
     const after = new Store(file);
