@@ -1,4 +1,4 @@
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
 import { app } from 'electron';
 import { launcherOf } from '@platform/main/app/agent-launcher';
@@ -23,10 +23,12 @@ const LOOK_EVERY = 1500;
 const toolsFolder = () => (app.isPackaged ? join(process.resourcesPath, 'tools') : app.commandLine.getSwitchValue(TOOLS_SWITCH) || join(app.getAppPath(), '..', 'tools'));
 export const mainOf = (id: ToolId) => join(toolsFolder(), id, 'out', 'main', 'index.js');
 
+/** With what `scripts/after-pack.cjs` wrote: the tools of one package would otherwise run in the copy of another with the same version. */
+const buildName = () => (app.isPackaged ? `${app.getVersion()}-${readFileSync(join(process.resourcesPath, 'build.txt'), 'utf8')}` : app.getVersion());
+
 /** Opens the tools, and tells which ones are open. */
 export function startTools({ root, broadcast, register }: AppHost): RunningApp {
-  // With the build too: the tools of one would otherwise run in the copy of another with the same version.
-  const runtime = new Runtime(root, `${app.getVersion()}-${__BUILD__}`);
+  const runtime = new Runtime(root, buildName());
 
   /** What agents run to reach the tools. It has to be there after the workstation closes, as the tools have. */
   const makeLauncher = async () => {

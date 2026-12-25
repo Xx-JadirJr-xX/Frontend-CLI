@@ -41,11 +41,13 @@ describe('motor das ferramentas', () => {
     write('runtime/0.5.0-a/Dev Workstation.exe', 'outro build');
     // Closed in the middle of a copy.
     write('runtime/0.5.0-b.123.partial/Dev Workstation.exe', 'metade');
+    write('runtime/0.3.1.old/Dev Workstation.exe', 'resto');
     write('runtime/do-usuario/nota.txt', 'x');
+    write('runtime/backup.old/nota.txt', 'x');
     const runtime = new Runtime(root, '0.5.0-b', executable, true);
     expect(readFileSync(await runtime.find(), 'utf8')).toBe('novo');
     await runtime.tidy();
-    expect(readdirSync(join(root, 'runtime')).sort()).toEqual(['0.5.0-b', 'do-usuario']);
+    expect(readdirSync(join(root, 'runtime')).sort()).toEqual(['0.5.0-b', 'backup.old', 'do-usuario']);
   });
 });
 

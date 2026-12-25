@@ -29,7 +29,7 @@ const { version } = packageOf(join(root, 'workstation')) as { version: string };
 export function appConfig(folder: string, programs: Record<string, string> = {}) {
   const { external: common = [], only = {} } = packageOf(folder) as AppPackage;
   const external = [...common, ...Object.values(only).flatMap((part) => part.external ?? [])];
-  const shared = { resolve: { alias: aliasOf(folder), dedupe: ['react', 'react-dom', 'zustand'] }, define: { __VERSION__: JSON.stringify(version), __BUILD__: JSON.stringify(Date.now().toString(36)) } };
+  const shared = { resolve: { alias: aliasOf(folder), dedupe: ['react', 'react-dom', 'zustand'] }, define: { __VERSION__: JSON.stringify(version) } };
   const input = (path: string, more: Record<string, string> = {}) => ({ rollupOptions: { input: Object.fromEntries(Object.entries({ index: path, ...more }).map(([name, file]) => [name, join(folder, 'src', file)])), external } });
   return defineConfig({
     main: { ...shared, build: { ...input('main/index.ts', programs), externalizeDeps: false } },

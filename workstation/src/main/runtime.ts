@@ -3,6 +3,8 @@ import { basename, dirname, join } from 'node:path';
 
 /** The name of a copy: the version, and since 0.5.0 also the build. */
 const COPY = /^\d+\.\d+\.\d+(?:-[a-z0-9]+)?$/;
+/** One that was being made, with the process that did it, or being removed. */
+const UNFINISHED = /^\d+\.\d+\.\d+(?:-[a-z0-9]+)?(?:\.\d+\.partial|\.old)$/;
 /** Electron makes its own `app.asar` look like a folder, which could then not be copied as the file that it is. */
 const { cp, mkdir, readdir, rename, rm } = (process.versions.electron ? (module.require('original-fs') as typeof nodeFs) : nodeFs).promises;
 
@@ -50,7 +52,7 @@ export class Runtime {
 
   /** What was being copied or removed when the program was closed. There is only one workstation at a time. */
   private async sweep(): Promise<void> {
-    const left = (await readdir(this.folder).catch(() => [] as string[])).filter((name) => /\.(?:partial|old)$/.test(name));
+    const left = (await readdir(this.folder).catch(() => [] as string[])).filter((name) => UNFINISHED.test(name));
     for (const name of left) await rm(join(this.folder, name), { recursive: true, force: true }).catch(() => {});
   }
 
