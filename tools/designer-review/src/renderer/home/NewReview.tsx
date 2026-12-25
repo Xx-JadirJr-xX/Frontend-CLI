@@ -37,8 +37,9 @@ export function NewReview() {
     setError(null);
     try {
       const project = await window.app.createProject({ name: name.trim() || (kind === 'window' ? program!.name.slice(0, 200) : new URL(to!).host), reference: source === 'url' ? { url: from! } : { choice: choice!.id }, target: kind === 'window' ? { choice: program!.id } : to! });
-      changeDraft(null);
       await openProject(project.id);
+      // Only now: if it cannot be opened, the form is still there with the error.
+      changeDraft(null);
     } catch (reason) {
       setError(errorText(reason));
     }

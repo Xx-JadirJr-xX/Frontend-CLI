@@ -121,7 +121,24 @@ try {
   await page.getByRole('radio', { name: 'Aceitos 1' }).waitFor();
   console.log('ok área ignorada, e as decisões continuam');
 
-  await page.getByRole('button', { name: 'Protótipo e aplicação' }).click();
+  // With the open screen taken out, the icon of the screens still leads to one.
+  const [toScreens, toReference] = ['Telas', 'Protótipo e aplicação'].map((name) => page.getByRole('button', { name, exact: true }));
+  const seal = page.locator('.boards > li', { has: page.getByText('Selo', { exact: true }) });
+  await page.locator('.screen-name', { hasText: 'Selo' }).click();
+  await page.getByRole('heading', { name: 'Selo' }).waitFor();
+  await toReference.click();
+  await seal.getByRole('button', { name: 'Tirar da revisão' }).click();
+  await seal.getByRole('button', { name: 'Pôr na revisão' }).waitFor();
+  await toScreens.click();
+  await page.getByRole('heading', { name: 'Lista de pedidos' }).waitFor({ timeout: 10_000 });
+  assert.equal(await toScreens.getAttribute('aria-current'), 'page');
+  await toReference.click();
+  await seal.getByRole('button', { name: 'Pôr na revisão' }).click();
+  // A screen that is added opens by itself.
+  await page.getByRole('heading', { name: 'Selo' }).waitFor();
+  await toReference.click();
+  console.log('ok a tela aberta sai da revisão, e o ícone leva a outra');
+
   // Each one is only drawn once it comes into view, and the last ones start below a small window.
   await page.locator('.board-picture').last().scrollIntoViewIfNeeded();
   await page.getByRole('img', { name: 'Tela Pedidos no celular' }).waitFor();
@@ -136,6 +153,20 @@ try {
   assert.ok(await page.evaluate(() => document.querySelector('.titlebar-search').getBoundingClientRect().right <= document.querySelector('.titlebar').getBoundingClientRect().right));
   await page.getByRole('button', { name: 'Todas as revisões' }).click();
   await page.getByText('4 telas').waitFor();
+
+  // A review that was made and could not be opened leaves the form as it was. Nothing opens after this.
+  await page.getByRole('button', { name: 'Nova revisão' }).click();
+  assert.equal(await page.getByLabel('Nome da revisão').inputValue(), '');
+  await page.getByRole('radio', { name: /Pasta/ }).check({ force: true });
+  await page.getByRole('button', { name: 'Escolher pasta' }).click();
+  await page.getByLabel('Endereço da aplicação').fill(site.address);
+  await page.getByLabel('Nome da revisão').fill('Outra loja');
+  await app.evaluate(({ ipcMain }) => ipcMain.removeHandler('designer-review:open-project'));
+  await page.getByRole('button', { name: 'Criar revisão' }).click();
+  await page.getByRole('alert').waitFor();
+  assert.equal(await page.getByLabel('Nome da revisão').inputValue(), 'Outra loja');
+  assert.equal(await page.getByLabel('Endereço da aplicação').inputValue(), site.address);
+  console.log('ok o formulário continua preenchido se a revisão não abrir');
   assert.deepEqual(errors, []);
 } catch (error) {
   await failed(error, 'review');

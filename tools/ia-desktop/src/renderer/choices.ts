@@ -1,3 +1,4 @@
+import { useSyncExternalStore } from 'react';
 import type { ProviderId } from '@platform/shared/provider';
 import type { SettingsChange } from '@platform/shared/settings';
 
@@ -22,7 +23,16 @@ export function loadChoices(): Choices {
 
 export function saveChoices(choices: Choices): void {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(choices));
+  for (const listener of listeners) listener();
 }
+
+const listeners = new Set<() => void>();
+const subscribe = (listener: () => void) => {
+  listeners.add(listener);
+  return () => void listeners.delete(listener);
+};
+/** The folder of the next conversation, for what is outside the screen where it is chosen. */
+export const useChosenFolder = () => useSyncExternalStore(subscribe, () => loadChoices().cwd);
 
 /** What version 0.1.0 kept here about models and permissions, once. */
 export function takeOldDefaults(): SettingsChange['defaults'] | null {
