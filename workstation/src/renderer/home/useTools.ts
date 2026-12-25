@@ -1,11 +1,11 @@
 import { create } from 'zustand';
-import type { ToolList, WorkstationEvent } from '@tool/shared/ipc';
+import type { RunningTools, WorkstationEvent } from '@tool/shared/ipc';
 
-export const useTools = create<ToolList>()(() => ({ tools: [], problem: null }));
+export const useTools = create<{ running: RunningTools }>()(() => ({ running: {} }));
 
 export async function followTools(): Promise<void> {
   window.app.onEvent<WorkstationEvent>((event) => {
-    if (event.type === 'tools') useTools.setState(event.list);
+    if (event.type === 'tools') useTools.setState({ running: event.running });
   });
-  useTools.setState(await window.app.listTools());
+  useTools.setState({ running: await window.app.runningTools() });
 }

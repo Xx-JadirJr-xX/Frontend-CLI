@@ -1,6 +1,6 @@
 # Dev Workstation
 
-A estação de trabalho do desenvolvedor, para Windows e Ubuntu. Você instala um programa, e ele baixa, atualiza e abre as ferramentas que você escolher, no mesmo espírito da suíte da Adobe. Cada ferramenta é um aplicativo separado.
+A estação de trabalho do desenvolvedor, para Windows e Ubuntu. Você instala um programa, e as sete ferramentas vêm com ele, prontas para abrir. Cada uma tem a própria janela e o próprio processo.
 
 | Ferramenta | O que faz | Situação |
 |---|---|---|
@@ -12,7 +12,7 @@ A estação de trabalho do desenvolvedor, para Windows e Ubuntu. Você instala u
 | [AI Test Generator](tools/ai-test-generator/README.md) | Cenários de teste gerados a partir do seu projeto | Primeira versão |
 | [SVG e ícones](tools/svg-icons/README.md) | Criação de SVGs e de ícones nos tamanhos que cada sistema pede | Primeira versão |
 
-> A partir da 0.3.0 o programa é a central, e cada ferramenta é baixada por ela. A 0.2.0 trazia só o IA Desktop, embutido.
+> Até a 0.4.0, cada ferramenta era baixada pela central. A partir da 0.5.0 todas vêm juntas, e a central remove o que as versões anteriores baixaram. O que você fez nas ferramentas continua.
 
 ## Baixar e testar
 
@@ -22,7 +22,9 @@ A estação de trabalho do desenvolvedor, para Windows e Ubuntu. Você instala u
 2. Abra o programa.
    - No Windows ele não é assinado, então pode aparecer um aviso: **Mais informações → Executar assim mesmo**.
    - No Ubuntu, instale pelo terminal, na pasta do arquivo: `sudo apt install ./Dev-Workstation-*-ubuntu.deb`. O `apt` traz junto o FFmpeg e o Git, se faltarem. Depois, o programa aparece no menu de aplicativos.
-3. Na central, clique em **Baixar** na ferramenta que quiser usar.
+3. Na central, clique em **Abrir** na ferramenta que quiser usar.
+
+Para atualizar, baixe a versão nova nessa mesma página. O programa não procura atualizações sozinho. A versão portátil guarda uma cópia de si, de cerca de 630 MB, para as ferramentas continuarem abertas quando a central fecha.
 
 ### O que muda no Ubuntu
 
@@ -45,16 +47,16 @@ Requisitos: Windows 10 ou 11, ou Ubuntu 22.04 ou mais novo, com Node 24, Git e p
 | `npm run dev` | Abre a workstation. Com `-- ai-compare`, abre só a ferramenta |
 | `npm run check` | Tipos, testes e build de tudo, ou só do que for citado |
 | `npm run e2e` | Abre os programas compilados e testa a interface com CLIs simulados |
-| `npm run pack` | Cria os pacotes das ferramentas em `release/tools`, para o sistema em que roda |
+| `npm run pack` | Junta em `release/bundled` o que cada ferramenta precisa para rodar, para o sistema em que roda |
 | `npm run new-tool` | Começa uma ferramenta nova |
 | `npm run test:live` | Testa com os CLIs reais nos modelos mais baratos. Consome tokens |
-| `npm run dist` | Gera a workstation em `release`: o instalador e a versão portátil no Windows, o `.deb` no Ubuntu |
+| `npm run dist` | Gera em `release` o programa completo, com as ferramentas: o instalador e a versão portátil no Windows, o `.deb` no Ubuntu |
 
-Na workstation aberta por `npm run dev`, as ferramentas já compiladas neste computador aparecem como instaladas.
+A workstation aberta por `npm run dev` abre as ferramentas compiladas neste computador. Antes da primeira vez, rode `npm run build`.
 
 ## Documentação
 
-- [Arquitetura](docs/arquitetura.md): como as ferramentas são baixadas e abertas, e as regras do código
+- [Arquitetura](docs/arquitetura.md): como as ferramentas vão no programa e são abertas, e as regras do código
 - [Criar uma ferramenta](docs/nova-ferramenta.md): do começo à publicação
 - [Ferramentas](docs/ferramentas.md): a situação e o plano de cada uma
 - [Testes](docs/testes.md): o que cada bateria cobre

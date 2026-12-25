@@ -57,8 +57,8 @@ Cada mudança é guardada na hora. Ao abrir o editor, as imagens editadas estão
 - "Manter os dados da foto" grava os campos mais usados, e não o bloco inteiro. Isso evita levar a miniatura embutida, que mostraria a foto antes da edição. Acentos nesses campos viram letras simples
 - O tamanho dos arquivos do editor é medido antes de salvar, e pode levar alguns segundos em imagens grandes
 
-## Pacote
+## O que vai no programa
 
-9,1 MB no Windows e 4 MB no Ubuntu, quase tudo do [sharp](https://sharp.pixelplumbing.com), a biblioteca que lê e grava os formatos. Aberto, ocupa 22 MB. As licenças estão em [licenses](licenses/AVISOS.txt).
+Cerca de 22 MB no Windows, quase tudo do [sharp](https://sharp.pixelplumbing.com), a biblioteca que lê e grava os formatos. As licenças estão em [licenses](licenses/AVISOS.txt).
 
-As decisões do projeto estão em [PLANO.md](PLANO.md). `node tools/image/e2e/package.mjs` testa o pacote real, depois de `npm run pack -- image`.
+As decisões do projeto estão em [PLANO.md](PLANO.md). `node tools/image/e2e/package.mjs` testa a ferramenta como vai no programa, depois de `npm run pack`.

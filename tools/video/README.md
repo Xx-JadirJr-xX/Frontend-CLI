@@ -74,11 +74,11 @@ No editor, quando nada está sendo digitado:
 
 ## FFmpeg
 
-No Ubuntu, a ferramenta usa o FFmpeg do sistema, que o pacote da Dev Workstation instala. Se ele faltar, ela diz o comando: `sudo apt install ffmpeg`. O pacote da ferramenta fica com poucos MB. O resto desta parte é sobre o Windows.
+No Ubuntu, a ferramenta usa o FFmpeg do sistema, que o pacote da Dev Workstation instala. Se ele faltar, ela diz o comando: `sudo apt install ffmpeg`. O resto desta parte é sobre o Windows.
 
-A ferramenta traz o [FFmpeg](https://ffmpeg.org) 9.1, na compilação "essentials" do [gyan.dev](https://www.gyan.dev/ffmpeg/builds/), sem alterações. Ele é distribuído sob a **GNU GPL, versão 3**, e roda como um programa separado. A pasta `ffmpeg` do pacote leva o texto da licença, as versões das bibliotecas e os endereços do código-fonte. Por que essa compilação: [PLANO.md](PLANO.md#qual-ffmpeg-distribuir).
+A ferramenta traz o [FFmpeg](https://ffmpeg.org) 9.1, na compilação "essentials" do [gyan.dev](https://www.gyan.dev/ffmpeg/builds/), sem alterações. Ele é distribuído sob a **GNU GPL, versão 3**, e roda como um programa separado. A pasta `ffmpeg` da ferramenta, no programa instalado, leva o texto da licença, as versões das bibliotecas e os endereços do código-fonte. Por que essa compilação: [PLANO.md](PLANO.md#qual-ffmpeg-distribuir).
 
-O pacote tem **83 MB** e ocupa cerca de 225 MB depois de instalado. Quase tudo é o FFmpeg.
+O FFmpeg ocupa cerca de 220 MB no programa instalado, e 80 MB no arquivo que se baixa.
 
 ## Desenvolver
 
@@ -93,4 +93,4 @@ O FFmpeg não está no Git. `npm install` nesta pasta o baixa (119 MB), confere 
 | `src/main/media` | Os arquivos escolhidos, o protocolo que os entrega à página e as cópias leves |
 | `src/renderer/editor` | O editor. `player.ts` é a prévia |
 
-`e2e/package.mjs` testa o pacote de verdade, depois de `npm run build -- workstation` e `npm run pack -- video`. Ele não roda junto dos outros.
+`e2e/package.mjs` testa a ferramenta como vai no programa, depois de `npm run build -- workstation` e `npm run pack`. Ele não roda junto dos outros.

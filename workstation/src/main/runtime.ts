@@ -1,7 +1,8 @@
 import * as nodeFs from 'node:fs';
 import { basename, dirname, join } from 'node:path';
-import { version } from './catalog';
 
+/** The name of a copy: the version, and since 0.5.0 also the build. */
+const COPY = /^\d+\.\d+\.\d+(?:-[a-z0-9]+)?$/;
 /** Electron makes its own `app.asar` look like a folder, which could then not be copied as the file that it is. */
 const { cp, mkdir, readdir, rename, rm } = (process.versions.electron ? (module.require('original-fs') as typeof nodeFs) : nodeFs).promises;
 
@@ -10,7 +11,7 @@ export const isPortable = (env: NodeJS.ProcessEnv = process.env) => Boolean(env.
 
 /**
  * What runs the tools has to stay after the workstation closes. The portable version keeps a copy
- * of itself for that, made once. The installed one already has a place of its own.
+ * of itself for that, with the tools, made once. The installed one already has a place of its own.
  */
 export class Runtime {
   private making: Promise<string> | null = null;
@@ -37,13 +38,20 @@ export class Runtime {
 
   /** Removes the copies made by older versions. Those in use are refused by Windows, and stay for the next time. */
   async tidy(): Promise<void> {
+    await this.sweep();
     for (const name of await readdir(this.folder).catch(() => [] as string[])) {
       const own = join(this.folder, name) === dirname(this.executable);
-      if (name === this.current || own || !version.safeParse(name).success) continue;
+      if (name === this.current || own || !COPY.test(name)) continue;
       // Renamed first: that fails as a whole when something in it is in use, so a running tool never loses half of it.
       const leaving = join(this.folder, `${name}.old`);
       await rename(join(this.folder, name), leaving).then(() => rm(leaving, { recursive: true, force: true }), () => {});
     }
+  }
+
+  /** What was being copied or removed when the program was closed. There is only one workstation at a time. */
+  private async sweep(): Promise<void> {
+    const left = (await readdir(this.folder).catch(() => [] as string[])).filter((name) => /\.(?:partial|old)$/.test(name));
+    for (const name of left) await rm(join(this.folder, name), { recursive: true, force: true }).catch(() => {});
   }
 
   private async make(): Promise<string> {
@@ -51,6 +59,7 @@ export class Runtime {
     const program = join(target, basename(this.executable));
     // The folder only gets this name once it is complete.
     if ((await readdir(target).catch(() => [] as string[])).includes(basename(this.executable))) return program;
+    await this.sweep();
     const partial = join(this.folder, `${this.current}.${process.pid}.partial`);
     await mkdir(this.folder, { recursive: true });
     try {

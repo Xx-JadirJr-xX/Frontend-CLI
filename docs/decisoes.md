@@ -2,7 +2,19 @@
 
 As escolhas que moldam o projeto, da mais recente para a mais antiga.
 
+## As ferramentas vêm todas no programa (dezembro de 2026)
+
+Pedido do usuário: abrir a workstation e já ter tudo, sem instalar nem desinstalar ferramentas. Substitui a decisão seguinte na parte de baixar.
+
+- **Cada ferramenta continua um aplicativo separado**, com pasta, processo, janela e dados próprios. Mudou só como ela chega ao computador.
+- **Uma versão para tudo.** Com um pacote só, versões diferentes por ferramenta não diriam nada a quem usa.
+- **O custo é o tamanho.** No Windows, o instalador passa a ter cerca de 200 MB e a versão portátil 260 MB, dos quais 80 são o FFmpeg. A portátil demora uns segundos a mais para abrir, porque se extrai a cada vez.
+- **Uma correção em uma ferramenta pede uma versão nova de tudo**, que o usuário baixa à mão.
+- **O catálogo e os pacotes já publicados continuam no GitHub.** As workstations 0.3 e 0.4 ainda os usam.
+
 ## Cada ferramenta é um aplicativo que a workstation baixa (dezembro de 2026)
+
+Substituída em parte pela decisão acima.
 
 Pedido do usuário: cada ferramenta com pasta, arquivos e instalação próprios, como na Adobe.
 
@@ -42,7 +54,7 @@ O Claude Code e o Codex usam as ferramentas por MCP, o único protocolo que os d
 
 Desde a versão 24.04, o Ubuntu só deixa o Chromium isolar as páginas em programas com um perfil do AppArmor, que é instalado pelo pacote. Um AppImage teria de rodar sem esse isolamento, em um programa que mostra textos e páginas de terceiros. Por isso ele não é oferecido, e quem quiser rodar sem instalar tem o código.
 
-O FFmpeg vem do sistema, que já cuida das atualizações dele e das obrigações da licença. O catálogo do Ubuntu é separado, para as workstations antigas do Windows não oferecerem pacotes que não abrem nelas.
+O FFmpeg vem do sistema, que já cuida das atualizações dele e das obrigações da licença.
 
 ## Revisão de cada entrega por uma IA
 

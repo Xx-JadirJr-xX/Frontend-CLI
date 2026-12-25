@@ -9,14 +9,13 @@ const isWindows = process.platform === 'win32';
 export const programFile = (name: 'ffmpeg' | 'ffprobe') => (isWindows ? `${name}.exe` : name);
 
 /**
- * Where the programs are. On Windows they come along: next to the code in a package, and one folder up
- * when built here. On Linux they are the ones of the system, which it keeps up to date.
+ * Where the programs are. On Windows they come along: in the folder of the tool. On Linux they are the ones of the system, which it keeps up to date.
  */
 export function findPrograms(folder: string, path = process.env.PATH ?? ''): string {
-  const places = isWindows ? [join(folder, '../ffmpeg'), join(folder, '../../ffmpeg')] : path.split(delimiter).filter((place) => isAbsolute(place));
+  const places = isWindows ? [join(folder, '../../ffmpeg')] : path.split(delimiter).filter((place) => isAbsolute(place));
   const place = places.find((candidate) => existsSync(join(candidate, programFile('ffmpeg'))) && existsSync(join(candidate, programFile('ffprobe'))));
   if (place) return place;
-  throw new Error(isWindows ? 'O FFmpeg não veio junto com a ferramenta. Instale-a de novo pela Dev Workstation.' : 'A Vídeo usa o FFmpeg, que não está instalado. No terminal, rode: sudo apt install ffmpeg');
+  throw new Error(isWindows ? 'Falta o FFmpeg, que vem com a Dev Workstation. O antivírus pode tê-lo removido. Baixe o programa de novo.' : 'A Vídeo usa o FFmpeg, que não está instalado. No terminal, rode: sudo apt install ffmpeg');
 }
 
 /** Holds back a group of processes and lets them go on. */

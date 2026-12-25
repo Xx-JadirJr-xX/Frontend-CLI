@@ -1,10 +1,10 @@
 # Situação do projeto
 
-Atualizado em 23/12/2026.
+Atualizado em 24/12/2026.
 
 ## Resumo
 
-- Versão pública: [a mais recente](https://github.com/Xx-JadirJr-xX/Frontend-CLI/releases/latest). A workstation baixa as ferramentas, e as sete estão no catálogo
+- Versão pública: [a mais recente](https://github.com/Xx-JadirJr-xX/Frontend-CLI/releases/latest). Até a 0.4.0 ela baixa as ferramentas. A partir da 0.5.0, as sete vêm nela
 - As seis ferramentas novas estão na primeira versão, ainda sem uso no dia a dia. A situação de cada uma está em [Ferramentas](ferramentas.md)
 
 ## Entregas e revisões
@@ -43,4 +43,4 @@ As decisões, uma a uma, estão nos comentários de cada PR.
 
 ## O que depende de uma decisão
 
-- Assinar os pacotes com uma chave guardada fora do GitHub, antes de distribuir para mais gente. Veja o limite em [Arquitetura](arquitetura.md)
+- Assinar o programa com uma chave guardada fora do GitHub, antes de distribuir para mais gente. Veja o limite em [Arquitetura](arquitetura.md)

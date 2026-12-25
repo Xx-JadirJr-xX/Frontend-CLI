@@ -69,9 +69,8 @@ interface Job {
 }
 
 export interface Workstation {
-  root: string;
-  /** The folder with the tools built from the source code, in development. */
-  local: string | null;
+  /** The folder with all of them. */
+  tools: string;
   /** Opens a tool, or brings it to the front. */
   openTool(id: ToolId): void;
   /** Where a tool that is open can be reached. */
@@ -95,11 +94,11 @@ export class Link implements McpHandler {
     this.agent = PROGRAMS[client] ?? client;
   }
 
-  private offers = () => readOffers(this.workstation.root, this.workstation.local);
+  private offers = () => readOffers(this.workstation.tools);
 
   instructions(): string {
     const offers = [...this.offers()];
-    if (!offers.length) return 'Nenhuma ferramenta instalada na Dev Workstation atende a agentes ainda. O usuário pode baixar a Designer Review na Dev Workstation.';
+    if (!offers.length) return 'As ferramentas da Dev Workstation não foram encontradas. Peça ao usuário para abrir a Dev Workstation, que refaz esta ligação.';
     return [
       'Ferramentas da Dev Workstation, no computador do usuário. Cada uma abre sozinha quando é usada, e o usuário vê o que acontece. Use estas ações, e nunca o mouse e o teclado do computador, para mexer nelas.',
       `O que demora devolve um número de espera: chame \`${WAIT}\` com ele até vir o resultado.`,

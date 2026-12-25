@@ -11,7 +11,7 @@ import { Ffmpeg, findPrograms, Gate, programFile } from '@tool/main/ffmpeg/run';
 import { Partials } from '@tool/main/jobs/partial';
 import type { JobContext } from '@tool/main/jobs/queue';
 
-export const programs = findPrograms(join(__dirname, '..', 'out'));
+export const programs = findPrograms(join(__dirname, '..', 'out', 'main'));
 export const ffmpeg = new Ffmpeg(programs);
 
 /** A folder for the tests of a file, gone at the end. */

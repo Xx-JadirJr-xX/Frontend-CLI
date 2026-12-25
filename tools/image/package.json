@@ -1,7 +1,6 @@
 {
   "name": "image",
   "productName": "Imagem",
-  "version": "0.1.1",
   "private": true,
   "description": "Edição e conversão de imagens.",
   "main": "out/main/index.js",

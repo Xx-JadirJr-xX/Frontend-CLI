@@ -1,7 +1,6 @@
 {
   "name": "video",
   "productName": "Vídeo",
-  "version": "0.1.1",
   "private": true,
   "description": "Corte, edição e conversão de vídeos.",
   "main": "out/main/index.js",

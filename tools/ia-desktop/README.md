@@ -39,5 +39,3 @@ Reúne o Claude Code e o Codex em uma única interface, usando os CLIs oficiais 
 - A prévia do site abre endereços da internet, mas foi feita para o servidor do seu projeto: nega permissões e downloads, e links de nova janela abrem no navegador.
 - Ao sair do programa, o texto não enviado fica guardado, mas os anexos precisam ser adicionados de novo.
 - Na lista de servidores MCP, chaves e senhas são escondidas pelo formato. Uma que não pareça uma pode aparecer. Servidores que pedem chave devem ser adicionados pelo terminal.
-
-O pacote tem cerca de 3 MB.

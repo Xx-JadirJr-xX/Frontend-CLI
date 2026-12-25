@@ -1,42 +1,16 @@
-// The real package, installed as the workstation does it. Needs `npm run build -- workstation` and `npm run pack -- video`.
+// The tool as users get it, inside the workstation, with the programs that came along. Needs `npm run pack`.
 import assert from 'node:assert/strict';
-import { createReadStream, existsSync, readFileSync } from 'node:fs';
-import { createServer } from 'node:http';
+import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { fakeProfile } from '../../../testing/fake-clis.mjs';
-import { launchApp, root } from '../../../testing/launch.mjs';
+import { folderOfPackaged, launchPackaged } from '../../../testing/packaged.mjs';
 import { choose, probe, sample, workFolder } from './support/samples.mjs';
 
-const { version } = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
-const isWindows = process.platform === 'win32';
-const file = join(root, 'release', 'tools', `video-${version}${isWindows ? '' : '-linux'}`);
-const item = JSON.parse(readFileSync(`${file}.json`, 'utf8'));
-const server = createServer((request, response) => {
-  if (request.url === '/catalog.json') response.end(JSON.stringify({ v: 1, packages: [{ ...item, url: `http://127.0.0.1:${server.address().port}/pacote.zip` }] }));
-  else createReadStream(`${file}.zip`).pipe(response);
-});
-await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
-/** A packaged workstation, in place of the one that was built. */
-const options = { executablePath: process.env.WORKSTATION_EXE };
-const catalog = `--catalog=http://127.0.0.1:${server.address().port}/catalog.json`;
-const profile = fakeProfile({});
-
-const hub = await launchApp('workstation', profile, [catalog], options);
-try {
-  hub.page.setDefaultTimeout(60_000);
-  await hub.page.getByRole('button', { name: 'Baixar Vídeo' }).click();
-  await hub.page.getByRole('button', { name: 'Abrir Vídeo' }).waitFor();
-  const installed = join(profile.root, 'tools', 'video', version);
-  // On Linux FFmpeg is the one of the system.
-  if (isWindows) for (const name of ['ffmpeg/LICENSE.txt', 'ffmpeg/README.txt', 'ffmpeg/LEIA-ME.txt', 'licencas/koffi.txt']) assert.ok(existsSync(join(installed, name)), name);
-  console.log(`ok instala com as licenças (${Math.round(item.size / 1_000_000)} MB)`);
-} finally {
-  server.close();
-  await hub.close();
-}
+// On Linux FFmpeg is the one of the system.
+if (process.platform === 'win32') for (const name of ['ffmpeg/LICENSE.txt', 'ffmpeg/README.txt', 'ffmpeg/LEIA-ME.txt', 'licencas/koffi.txt']) assert.ok(existsSync(join(folderOfPackaged('video'), name)), name);
 
 const folder = workFolder();
-const { app, page, errors, close } = await launchApp('workstation', profile, [catalog, '--tool=video'], options);
+const { app, page, errors, close } = await launchPackaged(fakeProfile({}), 'video');
 try {
   page.setDefaultTimeout(60_000);
   assert.equal(await page.title(), 'Vídeo');

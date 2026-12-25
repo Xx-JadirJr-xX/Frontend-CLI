@@ -9,7 +9,6 @@ import { showSoon } from '@platform/main/app/show-soon';
 import { Folders } from '@platform/main/folders';
 import { replaceFile } from '@platform/main/replace-file';
 import { SettingsFile } from '@platform/main/settings';
-import { compareVersions } from '@platform/shared/package';
 
 vi.mock('electron', () => ({ app: {}, dialog: {} }));
 
@@ -126,10 +125,4 @@ it('insiste quando o Windows segura o arquivo por um instante', () => {
   const missing = failing(1, 'ENOENT');
   expect(() => replaceFile('a', 'b', missing)).toThrow('ENOENT');
   expect(missing).toHaveBeenCalledTimes(1);
-});
-
-it('compara versões por número', () => {
-  expect(compareVersions('0.10.0', '0.9.9')).toBeGreaterThan(0);
-  expect(compareVersions('1.0.0', '1.0.0')).toBe(0);
-  expect(compareVersions('1.0.2', '1.1.0')).toBeLessThan(0);
 });

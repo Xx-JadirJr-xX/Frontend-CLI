@@ -1,7 +1,7 @@
 import { spawn } from 'node:child_process';
 import { basename, dirname, join } from 'node:path';
 import { app } from 'electron';
-import { CATALOG_SWITCH, ROOT_SWITCH } from './places';
+import { ROOT_SWITCH, TOOLS_SWITCH } from './places';
 
 /** In development Electron needs to be told which program to run. A tool may have been started by itself. */
 function program(): string[] {
@@ -14,7 +14,7 @@ function program(): string[] {
 const OWN = /^(?:ELECTRON_RENDERER_URL|PORTABLE_EXECUTABLE_\w+)$/i;
 
 function start(args: string[], executable = process.execPath): void {
-  const passed = [ROOT_SWITCH, CATALOG_SWITCH].flatMap((name) => (app.commandLine.hasSwitch(name) ? [`--${name}=${app.commandLine.getSwitchValue(name)}`] : []));
+  const passed = [ROOT_SWITCH, TOOLS_SWITCH].flatMap((name) => (app.commandLine.hasSwitch(name) ? [`--${name}=${app.commandLine.getSwitchValue(name)}`] : []));
   // Independent of this one: closing the workstation leaves the tools open, and the other way around.
   const env = Object.fromEntries(Object.entries(process.env).filter(([name]) => !OWN.test(name)));
   spawn(executable, [...program(), ...args, ...passed], { env, detached: true, stdio: 'ignore', windowsHide: false }).unref();
