@@ -8,7 +8,7 @@ import { PROVIDER_IDS, isReady } from '@platform/shared/provider';
 import { EnvironmentScreen } from '@platform/renderer/agents/EnvironmentScreen';
 import { ExtensionsScreen } from './extensions/ExtensionsScreen';
 import { GitScreen } from './git/GitScreen';
-import { loadChoices } from './choices';
+import { useChosenFolder } from './choices';
 import { NewSessionScreen } from './NewSessionScreen';
 import { Sidebar } from './Sidebar';
 import { SettingsScreen } from '@platform/renderer/settings/SettingsScreen';
@@ -53,6 +53,7 @@ export function IaDesktop() {
   const pair = useApp((state) => state.pair);
   const projects = useApp((state) => state.projects);
   const welcomed = useSettings((state) => state.welcomed);
+  const chosenFolder = useChosenFolder();
   const greeted = useRef(false);
 
   // With no CLI ready there is nothing to start, so the first screen explains what is missing.
@@ -77,7 +78,7 @@ export function IaDesktop() {
   const conversation = useRef(view);
   if (view.screen === 'session' || view.screen === 'new') conversation.current = view;
   const inConversation = conversation.current === view;
-  const cwd = session?.cwd ?? (view.screen === 'git' ? view.cwd : (loadChoices().cwd ?? projects[0]?.path));
+  const cwd = session?.cwd ?? (view.screen === 'git' ? view.cwd : (chosenFolder ?? projects[0]?.path));
   const pending = PROVIDER_IDS.filter((id) => environment.statuses[id] && !isReady(environment.statuses[id])).length;
   const places: Place[] = [
     { id: 'conversations', label: 'Conversas', icon: MessagesSquare, isCurrent: inConversation, run: () => (inConversation ? toggle('sidebar') : show(stillOpen(conversation.current, sessions))) },

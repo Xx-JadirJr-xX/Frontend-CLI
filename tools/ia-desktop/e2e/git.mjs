@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 import { addGit, fakeProfile } from '../../../testing/fake-clis.mjs';
 import { clickUnder, launchApp, shots } from '../../../testing/launch.mjs';
 
@@ -40,12 +40,22 @@ const button = (name) => page.getByRole('button', { name });
 const idle = () => page.locator('.git-toolbar .working').waitFor({ state: 'detached' });
 
 try {
-  await app.evaluate(({ dialog }, folder) => {
-    dialog.showOpenDialog = async () => ({ filePaths: [folder] });
-    dialog.showMessageBox = async () => ({ response: 0 });
-  }, project);
   await page.getByRole('radio', { name: 'Codex' }).and(page.locator(':checked')).waitFor();
-  await button('Escolher pasta').click();
+  // The icon goes to the folder that was just chosen, and not to the one before it.
+  for (const folder of [colleague, project]) {
+    await app.evaluate(({ dialog }, path) => {
+      dialog.showOpenDialog = async () => ({ filePaths: [path] });
+      dialog.showMessageBox = async () => ({ response: 0 });
+    }, folder);
+    await page.locator('.new-session .prompt-row button:has(svg)').nth(1).click();
+    await page.locator('.new-session').getByRole('button', { name: basename(folder), exact: true }).waitFor();
+    await page.getByRole('button', { name: 'Git do projeto', exact: true }).click({ timeout: 10_000 });
+    await page.locator('.commit-subject').first().waitFor();
+    assert.equal(await page.locator('.commit-subject', { hasText: 'Correção da colega' }).count(), folder === colleague ? 1 : 0);
+    await page.getByRole('button', { name: 'Conversas', exact: true }).click();
+  }
+  console.log('ok o ícone do Git segue a pasta escolhida');
+
   await page.getByLabel('Tarefa').fill('Algo demorado');
   await page.keyboard.press('Enter');
   await page.locator('.session-status', { hasText: 'Trabalhando' }).waitFor();
