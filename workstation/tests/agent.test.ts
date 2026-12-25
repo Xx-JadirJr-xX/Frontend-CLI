@@ -3,36 +3,26 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { AgentDoor, type AgentCall } from '@platform/main/app/agent-door';
-import { RUNTIME } from '@platform/shared/package';
 import { Link } from '../src/main/agent/link';
 import { launcherText } from '../src/main/agent/launcher';
 import { McpServer } from '../src/main/agent/mcp';
 import { readOffers } from '../src/main/agent/offers';
 
 const offer = (name: string) => ({ v: 1, instructions: 'Com calma.', actions: [{ name, title: name, description: name, input: { type: 'object' }, readOnly: true }] });
-function install(root: string, version: string, { runtime = RUNTIME, agent }: { runtime?: number; agent?: unknown }) {
-  const folder = join(root, 'tools', 'image', version);
-  mkdirSync(folder, { recursive: true });
-  writeFileSync(join(folder, 'manifest.json'), JSON.stringify({ id: 'image', runtime }));
-  if (agent) writeFileSync(join(folder, 'agent.json'), JSON.stringify(agent));
+/** The folder with the tools, where only this one has something for agents. */
+function toolsWith(agent: unknown): string {
+  const tools = mkdtempSync(join(tmpdir(), 'agente-'));
+  mkdirSync(join(tools, 'image', 'out'), { recursive: true });
+  writeFileSync(join(tools, 'image', 'out', 'agent.json'), JSON.stringify(agent));
+  return tools;
 }
-const newRoot = () => mkdtempSync(join(tmpdir(), 'agente-'));
 
 describe('o que as ferramentas oferecem', () => {
-  it('vem da versão que abriria', () => {
-    const root = newRoot();
-    install(root, '1.9.0', { agent: offer('velha') });
-    install(root, '1.10.0', { agent: offer('nova') });
-    install(root, '2.0.0', { runtime: RUNTIME + 1, agent: offer('de_outro_motor') });
-    expect([...readOffers(root, null)].map(([id, { actions }]) => [id, actions[0]!.name])).toEqual([['image', 'nova']]);
+  it('vem de cada uma, e as outras não atrapalham', () => {
+    expect([...readOffers(toolsWith(offer('cortar')))].map(([id, { actions }]) => [id, actions[0]!.name])).toEqual([['image', 'cortar']]);
   });
-  it('de uma versão que não atende a agentes, nada, nem de um arquivo estragado', () => {
-    const root = newRoot();
-    install(root, '1.0.0', { agent: offer('velha') });
-    install(root, '1.1.0', {});
-    expect(readOffers(root, null).size).toBe(0);
-    install(root, '1.2.0', { agent: { ...offer('x'), actions: [{ name: '../x' }] } });
-    expect(readOffers(root, null).size).toBe(0);
+  it('de um arquivo estragado, nada', () => {
+    expect(readOffers(toolsWith({ ...offer('x'), actions: [{ name: '../x' }] })).size).toBe(0);
   });
 });
 
@@ -59,15 +49,13 @@ describe('o caminho de um pedido', () => {
   afterEach(() => doors.splice(0).forEach((door) => door.close()));
 
   async function connected(call: (call: AgentCall) => Promise<string>, patience = 5000) {
-    const root = newRoot();
-    install(root, '1.0.0', { agent: offer('cortar') });
     const onLeave = vi.fn();
     const door = new AgentDoor({ call: async (asked) => [{ type: 'text', text: await call(asked) }], onLeave });
     doors.push(door);
     await door.open();
     let address: AgentDoor['address'] | null = null;
     const openTool = vi.fn(() => void setTimeout(() => (address = door.address), 100));
-    const link = new Link({ root, local: null, openTool, doorOf: () => address, patience });
+    const link = new Link({ tools: toolsWith(offer('cortar')), openTool, doorOf: () => address, patience });
     const sent: { id?: unknown; result?: { content: { text: string }[]; isError?: boolean }; error?: { code: number } }[] = [];
     const server = new McpServer('1', link, (message) => void sent.push(message));
     const ask = (id: number, method: string, params: object = {}) => server.receive(JSON.stringify({ jsonrpc: '2.0', id, method, params }));

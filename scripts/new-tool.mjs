@@ -21,7 +21,7 @@ const splash = readFileSync(join(root, 'workstation', 'src', 'renderer', 'index.
 const copy = (file) => [file, readFileSync(join(model, file), 'utf8')];
 
 const files = Object.fromEntries([
-  ['package.json', `${JSON.stringify({ name: id, productName: name, version: '0.1.0', private: true, description: summary, main: 'out/main/index.js' }, null, 2)}\n`],
+  ['package.json', `${JSON.stringify({ name: id, productName: name, private: true, description: summary, main: 'out/main/index.js' }, null, 2)}\n`],
   copy('tsconfig.node.json'),
   copy('tsconfig.web.json'),
   copy('electron.vite.config.ts'),

@@ -52,4 +52,4 @@ npx vitest run --config tools/ai-compare/vitest.live.config.ts
 
 O último faz três perguntas ao Codex real, com o `gpt-6-luna`. Rode quando mudar a conversa com as IAs.
 
-O plano, com as decisões e o que fica para a segunda versão, está em [PLANO.md](PLANO.md). Pacote: 1,4 MB.
+O plano, com as decisões e o que fica para a segunda versão, está em [PLANO.md](PLANO.md).

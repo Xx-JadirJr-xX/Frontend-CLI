@@ -2,7 +2,7 @@ import { Cable, LayoutGrid, Settings } from 'lucide-react';
 import { create } from 'zustand';
 import { PROVIDER_IDS, isReady } from '@platform/shared/provider';
 import { attempt } from '@platform/renderer/notices';
-import { TOOLS } from '@platform/shared/tools';
+import { TOOL_IDS, TOOLS } from '@platform/shared/tools';
 import { PRODUCT_NAME } from '@platform/shared/product';
 import { EnvironmentScreen } from '@platform/renderer/agents/EnvironmentScreen';
 import { useEnvironment } from '@platform/renderer/agents/useEnvironment';
@@ -13,7 +13,6 @@ import { ToolFrame } from '@platform/renderer/shell/ToolFrame';
 import { Mark } from '../Mark';
 import { AgentLinks } from './AgentLink';
 import { ToolList } from './ToolList';
-import { useTools } from './useTools';
 
 type Page = 'tools' | 'environment' | 'settings';
 const usePage = create<{ page: Page }>()(() => ({ page: 'tools' }));
@@ -25,11 +24,11 @@ const PAGES: Command[] = [
   { id: 'settings', title: 'Configurações', shortcut: 'Ctrl+,', run: () => go('settings') },
 ];
 
+const COMMANDS: Command[] = [...TOOL_IDS.map((id) => ({ id: `open-${id}`, title: `Abrir ${TOOLS[id].name}`, run: () => attempt(window.app.openTool(id)) })), ...PAGES];
+
 /** Where the workstation opens: every tool, and what is common to all of them. */
 export function Home() {
   const page = usePage((state) => state.page);
-  const tools = useTools((state) => state.tools);
-  const commands = [...tools.filter(({ installed }) => installed).map(({ id }) => ({ id: `open-${id}`, title: `Abrir ${TOOLS[id].name}`, run: () => attempt(window.app.openTool(id)) })), ...PAGES];
   const environment = useEnvironment();
   const missing = environment.checking ? 0 : PROVIDER_IDS.filter((id) => !isReady(environment.statuses[id])).length;
   const places: Place[] = [
@@ -44,7 +43,7 @@ export function Home() {
           <Mark size={18} /> {PRODUCT_NAME}
         </>
       }
-      commands={commands}
+      commands={COMMANDS}
       searchLabel="Buscar ferramentas e comandos"
       places={places}
       home

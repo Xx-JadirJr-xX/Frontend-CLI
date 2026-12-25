@@ -57,5 +57,3 @@ Os conjuntos vão para uma pasta nova, que nunca substitui outra. Cada um traz u
 - `src/shared/svg/read.ts` é o filtro por onde passa todo desenho, e `allowed.ts` é a lista do que é permitido. O que não está na lista não passa. Uma mudança ali precisa de um teste em `tests/read.test.ts`.
 - O plano, com o motivo de cada decisão, está em [PLANO.md](PLANO.md).
 - `npx vitest run --config tools/svg-icons/vitest.live.config.ts` conversa com o Codex real, no modelo mais barato.
-
-O pacote tem 1,6 MB.

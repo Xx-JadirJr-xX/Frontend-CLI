@@ -4,13 +4,13 @@
 
 .catalog > .page-head {
   align-items: center;
-  margin-bottom: 0;
+  margin-bottom: 20px;
 }
 
-.catalog h2 {
-  margin: 32px 0 10px;
+.catalog-version {
   color: var(--muted);
   font-size: 13px;
+  font-variant-numeric: tabular-nums;
 }
 
 .catalog ul {
@@ -24,8 +24,9 @@
 
 .catalog li {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  gap: 4px 14px;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 14px;
+  align-items: center;
   padding: 16px;
   border: 1px solid var(--line);
   border-radius: 14px;
@@ -38,7 +39,7 @@
   box-shadow: var(--shadow);
 }
 
-.catalog h3 {
+.catalog h2 {
   font-size: 15px;
 }
 
@@ -64,41 +65,6 @@
 }
 
 .catalog-tool > .catalog-activity[data-tone='warn'] {
-  color: var(--warn);
-}
-
-/* At the foot of the card, so they are in line along the row. */
-.catalog-actions {
-  display: flex;
-  grid-column: 2;
-  align-items: center;
-  align-self: end;
-  gap: 8px;
-  min-height: 32px;
-  margin-top: 10px;
-}
-
-.catalog-actions:empty {
-  display: none;
-}
-
-.catalog-actions > .catalog-detail:first-child {
-  margin-right: auto;
-}
-
-.catalog-actions progress {
-  flex: 1;
-  height: 6px;
-}
-
-.catalog-detail {
-  color: var(--muted);
-  font-size: 13px;
-  font-variant-numeric: tabular-nums;
-}
-
-.catalog-problem {
-  margin-top: 16px;
   color: var(--warn);
 }
 

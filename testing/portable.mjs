@@ -1,9 +1,8 @@
-// The portable workstation, as a user runs it: opened twice, installs a tool, opens it and leaves. The tool has to go on.
-// Needs `npm run pack -- ia-desktop` and `npm run dist`. On GitHub it runs on every build. By hand: node testing/portable.mjs [file]
+// The portable workstation, as a user runs it: opened twice, opens a tool and leaves. The tool has to go on.
+// Needs `npm run dist`. On GitHub it runs on every build. By hand: node testing/portable.mjs [file]
 import assert from 'node:assert/strict';
 import { execFileSync, spawn } from 'node:child_process';
-import { createReadStream, existsSync, readdirSync, readFileSync } from 'node:fs';
-import { createServer } from 'node:http';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { chromium } from 'playwright-core';
@@ -11,19 +10,11 @@ import { fakeProfile } from './fake-clis.mjs';
 import { cleanEnv, root } from './launch.mjs';
 import { endTree } from './processes.mjs';
 
-const release = join(root, 'release');
 const { version } = JSON.parse(readFileSync(join(root, 'workstation', 'package.json'), 'utf8'));
-const portable = process.argv[2] ?? join(release, `Dev-Workstation-${version}-portatil.exe`);
-const description = readdirSync(join(release, 'tools')).filter((file) => /^ia-desktop-.*\.json$/.test(file)).sort().at(-1);
-const item = JSON.parse(readFileSync(join(release, 'tools', description), 'utf8'));
-const server = createServer((request, response) => {
-  if (request.url === '/catalog.json') response.end(JSON.stringify({ v: 1, packages: [{ ...item, url: `http://127.0.0.1:${server.address().port}/pacote.zip` }] }));
-  else createReadStream(join(release, 'tools', description.replace(/json$/, 'zip'))).pipe(response);
-});
-await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+const portable = process.argv[2] ?? join(root, 'release', `Dev-Workstation-${version}-portatil.exe`);
 const profile = fakeProfile({});
 const port = 9391;
-const open = (...args) => spawn(portable, [`--workstation-root=${profile.root}`, `--catalog=http://127.0.0.1:${server.address().port}/catalog.json`, ...args], { env: { ...cleanEnv(profile.env), TEMP: process.env.TEMP, TMP: process.env.TEMP }, stdio: 'ignore' });
+const open = (...args) => spawn(portable, [`--workstation-root=${profile.root}`, ...args], { env: { ...cleanEnv(profile.env), TEMP: process.env.TEMP, TMP: process.env.TEMP }, stdio: 'ignore' });
 const asked = Date.now();
 const wrapper = open(`--remote-debugging-port=${port}`);
 
@@ -69,7 +60,6 @@ try {
   await until('a janela que já existia voltar', () => !minimized(pid), 10);
   console.log('ok aberta de novo, não mexe na que já está aberta');
 
-  await page.getByRole('button', { name: 'Baixar IA Desktop' }).click();
   const started = Date.now();
   await page.getByRole('button', { name: 'Abrir IA Desktop' }).click();
   await until('a ferramenta', () => existsSync(presence));
@@ -85,7 +75,6 @@ try {
   assert.match(responding, /True\s+IA Desktop/);
   console.log('ok a ferramenta continua depois que a workstation fecha');
 } finally {
-  server.close();
   if (tool) endTree(tool);
   // With what they opened, which would go on without them.
   for (const child of [again, wrapper]) if (child?.exitCode === null) endTree(child.pid);

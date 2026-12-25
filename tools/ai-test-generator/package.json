@@ -1,7 +1,6 @@
 {
   "name": "ai-test-generator",
   "productName": "AI Test Generator",
-  "version": "0.1.1",
   "private": true,
   "description": "Cenários de teste gerados a partir do seu projeto.",
   "main": "out/main/index.js",

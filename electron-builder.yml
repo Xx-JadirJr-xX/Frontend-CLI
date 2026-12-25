@@ -8,6 +8,11 @@ files:
   - out/**
   - package.json
   - '!**/*.map'
+# The tools, made by `npm run pack`. Outside of the `app.asar`, because they bring programs that Windows and Linux have to run.
+extraResources:
+  - from: release/bundled
+    to: tools
+afterPack: scripts/after-pack.cjs
 win:
   icon: build/icon.png
   target:
@@ -45,7 +50,8 @@ portable:
   # A folder of its own each time it opens. A shared one would be emptied under a workstation that is already open.
   # Here `true` is what means that: any other value is the name of one folder for all.
   unpackDirName: true
-  # It unpacks itself each time it opens. This way takes 5 seconds instead of 15 to 25, for a download 48 MB bigger.
+  # It unpacks itself each time it opens. This way takes about 10 seconds with all the tools. Compressed
+  # like the installer, which is 60 MB smaller, it took three to five times as long before they came along.
   useZip: true
   splashImage: build/splash.bmp
   artifactName: Dev-Workstation-${version}-portatil.${ext}

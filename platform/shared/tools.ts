@@ -7,7 +7,7 @@ export interface ToolInfo {
   summary: string;
 }
 
-/** Every tool of the workstation, in the order they are shown. Which ones can be downloaded is in the catalogue. */
+/** Every tool of the workstation, in the order they are shown. */
 export const TOOLS: Record<ToolId, ToolInfo> = {
   'ia-desktop': { name: 'IA Desktop', summary: 'Claude Code e Codex trabalhando nos seus projetos, com editor, terminal e Git.' },
   'designer-review': { name: 'Designer Review', summary: 'Compara a aplicação de verdade com o protótipo e aponta o que ficou diferente.' },

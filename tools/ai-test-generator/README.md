@@ -69,8 +69,6 @@ Na tabela de cenários:
 - Ficam guardadas as 20 últimas execuções de cada conjunto, com o fim da saída de cada uma.
 - O caminho todo foi testado com o Codex real. Com o Claude, só com um CLI simulado: o da máquina de desenvolvimento está sem login.
 
-O pacote tem cerca de 1,3 MB.
-
 ## Para desenvolver
 
 Além de `check` e `e2e`, há um teste com o Codex real, no modelo mais barato. Ele usa a sua conta:

@@ -32,7 +32,7 @@ As oito janelas têm de parecer um programa só. O que é comum está em `platfo
 Uma ferramenta pode oferecer ações ao Claude Code e ao Codex. A Designer Review é o exemplo:
 
 1. Descreva as ações em `src/main/agent/actions.ts`, com zod, e crie delas um `AgentOffer`. A descrição é o que faz o agente escolher a ação certa.
-2. Em `electron.vite.config.ts`, chame `writeOffer(__dirname, offer)`. O `agent.json` vai no pacote.
+2. Em `electron.vite.config.ts`, chame `writeOffer(__dirname, offer)`. O `agent.json` vai no programa.
 3. No começo da ferramenta, chame `host.serveAgent({ call, onLeave })`. Valide a entrada, e peça ao usuário permissão para o que tem consequência.
 
 ## Bibliotecas
@@ -48,23 +48,23 @@ Uma ferramenta pode oferecer ações ao Claude Code e ao Codex. A Designer Revie
 ```
 npm run check -- minha-ferramenta
 npm run e2e -- minha-ferramenta
-npm run pack -- minha-ferramenta
+npm run pack
 ```
 
-O último cria o pacote em `release/tools`, o mesmo arquivo que o usuário vai baixar. Ele serve para o sistema em que foi feito. Os dois são feitos e testados no GitHub.
+O último junta em `release/bundled` o que vai no programa, para o sistema em que roda. Depois dele, `node workstation/e2e/package.mjs` abre cada ferramenta como o usuário a terá. O GitHub faz isso no Windows e no Ubuntu.
 
 ## Publicar
 
-1. Suba a versão no `package.json` da ferramenta e integre na `main`.
-2. No GitHub, em **Actions → Publicar ferramenta**, informe o nome da pasta.
+As ferramentas saem junto com a workstation, com a versão dela.
 
-Os pacotes do Windows e do Ubuntu são criados, testados e incluídos no catálogo de cada um. As workstations passam a oferecê-lo sem precisar de atualização.
+1. Suba a versão em `workstation/package.json` e integre na `main`.
+2. Na página de versões do GitHub, crie a versão e anexe os arquivos `Dev-Workstation` que o build da `main` deixou em **Artifacts**, os do Windows e o do Ubuntu.
 
-A workstation é publicada à mão: suba a versão dela, integre na `main` e, na página de versões, anexe os arquivos `Dev-Workstation` que o build da `main` deixou em **Artifacts**, o do Windows e o do Ubuntu. Ela vem depois das ferramentas, para já as encontrar no catálogo.
+As versões `catalogo` e `<ferramenta>-v…` do GitHub são de quando as ferramentas eram baixadas. As workstations 0.3 e 0.4 ainda precisam delas.
 
 ## Pronta de verdade
 
 - Testes unitários em `tests` e pelo menos um roteiro em `e2e`
 - README com recursos, atalhos e limites
 - `npm run check` e `npm run e2e` passando
-- O tamanho do pacote anotado no README
+- O nome da ferramenta em `TITLES`, no `workstation/e2e/package.mjs`

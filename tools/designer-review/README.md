@@ -71,4 +71,4 @@ Compara a aplicação de verdade com o protótipo e aponta o que ficou diferente
 - Uma revisão com a IA leva de meio minuto a um minuto por tela, e gasta do seu plano. Se ela parar no meio, as telas que faltam aparecem como não verificadas. Escreva para ela continuar.
 - As opiniões de IA e a navegação foram testadas com o Codex real. O Claude, só com um CLI simulado.
 
-O pacote tem cerca de 1,6 MB. O leitor de janelas, `window-reader.exe`, é feito do código em `reader`, com o compilador que vem no Windows.
+O leitor de janelas, `window-reader.exe`, é feito do código em `reader`, com o compilador que vem no Windows.

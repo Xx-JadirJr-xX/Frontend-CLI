@@ -24,7 +24,7 @@ export class WindowReader {
   constructor(private readonly signal?: AbortSignal) {
     signal?.throwIfAborted();
     if (process.platform !== 'win32') throw new Error('Só dá para comparar programas no Windows. Aqui, a aplicação é um site: informe o endereço dela.');
-    if (!existsSync(PROGRAM)) throw new Error('Falta o leitor de janelas desta ferramenta. Atualize a Designer Review na Dev Workstation.');
+    if (!existsSync(PROGRAM)) throw new Error('Falta o leitor de janelas, que vem com a Dev Workstation. O antivírus pode tê-lo removido. Baixe o programa de novo.');
     this.child = spawn(PROGRAM, [String(process.pid)], { windowsHide: true });
     this.child.on('error', (error) => this.fail(new Error(`O leitor de janelas não abriu. O antivírus pode ter bloqueado. (${error.message})`)));
     this.child.on('exit', () => this.fail(new Error('O leitor de janelas foi encerrado.')));

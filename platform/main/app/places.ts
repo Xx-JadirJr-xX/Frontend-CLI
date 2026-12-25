@@ -8,10 +8,11 @@ const NAME = 'Dev Workstation';
 
 /** Options that go on from the workstation to the tools it opens. */
 export const ROOT_SWITCH = 'workstation-root';
-export const CATALOG_SWITCH = 'catalog';
+/** Another folder with the tools, for tests. Only in development. */
+export const TOOLS_SWITCH = 'tools';
 
 export interface Places {
-  /** What is common to every tool: settings, trusted folders and the installed tools. */
+  /** What is common to every tool: settings and trusted folders. */
   root: string;
   /** Only of one app. Also where Chromium keeps its own things, so two apps can never share it. */
   data: string;

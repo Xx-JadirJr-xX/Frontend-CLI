@@ -1,7 +1,6 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { RUNTIME } from '@platform/shared/package';
 import { TOOL_IDS } from '@platform/shared/tools';
 
 const root = resolve(__dirname, '..');
@@ -47,17 +46,12 @@ describe('arquitetura', () => {
   });
 
   it('toda ferramenta tem os próprios arquivos e está na lista', () => {
-    const known: readonly string[] = TOOL_IDS;
+    // Also the other way around: the workstation shows all that are in the list.
+    expect([...tools].sort()).toEqual([...TOOL_IDS].sort());
     for (const id of tools) {
-      expect(known).toContain(id);
       const missing = ['package.json', 'README.md', 'assets/icon.png', 'src/main/index.ts', 'src/preload/index.ts', 'src/renderer/index.html'].filter((file) => !existsSync(join(root, 'tools', id, file)));
       expect({ id, missing }).toEqual({ id, missing: [] });
       expect(readFileSync(join(root, 'tools', id, 'src', 'main', 'index.ts'), 'utf8')).toContain(`id: '${id}'`);
     }
-  });
-
-  it('o motor declarado é o do Electron usado', () => {
-    const { version } = JSON.parse(readFileSync(join(root, 'node_modules', 'electron', 'package.json'), 'utf8')) as { version: string };
-    expect(RUNTIME).toBe(Number(version.split('.')[0]));
   });
 });

@@ -8,13 +8,14 @@ import { fakeProfile } from '../../testing/fake-clis.mjs';
 import { cleanEnv, launchApp, shots } from '../../testing/launch.mjs';
 
 const source = (file) => readFileSync(new URL(`../../${file}`, import.meta.url), 'utf8');
-const RUNTIME = Number(/RUNTIME = (\d+)/.exec(source('platform/shared/package.ts'))[1]);
 
-/** A tool that answers agents, installed as if it had been downloaded. */
+/** A tool that answers agents. */
 const tool = `
   const { app } = require('electron');
   const { mkdirSync, writeFileSync } = require('node:fs');
   const root = app.commandLine.getSwitchValue('workstation-root');
+  // As every tool does. The usual place does not exist in the profile of a test.
+  app.setPath('userData', root + '/data/ai-compare');
   const pipe = '\\\\\\\\.\\\\pipe\\\\prova-' + process.pid;
   app.whenReady().then(() => {
     require('node:net').createServer((socket) => {
@@ -39,13 +40,13 @@ const action = (name) => ({ name, title: name, description: `Faz ${name}.`, inpu
 // With an accent and a space, as in the folders of many people.
 const profile = fakeProfile({ codex: source('testing/fake-codex.cjs'), claude: source('testing/fake-claude.cjs') });
 const root = join(profile.root, 'João da Silva');
-const folder = join(root, 'tools', 'ai-compare', '1.0.0');
+const tools = join(profile.root, 'ferramentas de João');
+const folder = join(tools, 'ai-compare', 'out');
 mkdirSync(join(folder, 'main'), { recursive: true });
 writeFileSync(join(folder, 'main', 'index.js'), tool);
-writeFileSync(join(folder, 'manifest.json'), JSON.stringify({ id: 'ai-compare', name: 'AI Compare', version: '1.0.0', runtime: RUNTIME }));
 writeFileSync(join(folder, 'agent.json'), JSON.stringify({ v: 1, instructions: 'Use com calma.', actions: ['say', 'fail', 'leave'].map(action) }));
 
-const { page, errors, close } = await launchApp('workstation', { ...profile, root }, ['--catalog=http://127.0.0.1:9/catalog.json']);
+const { page, errors, close } = await launchApp('workstation', { ...profile, root }, [`--tools=${tools}`]);
 try {
   await page.getByRole('button', { name: 'Ambiente' }).click();
   for (const [id, name] of [['claude', 'Claude'], ['codex', 'Codex']]) {
@@ -79,8 +80,8 @@ try {
   assert.equal(hello.protocolVersion, '2025-06-18');
   assert.match(hello.instructions, /## AI Compare\nUse com calma\./);
   bridge.stdin.write('{"jsonrpc":"2.0","method":"notifications/initialized"}\n');
-  const { result: { tools } } = await ask('tools/list');
-  assert.deepEqual(tools.map(({ name, annotations }) => [name, annotations.readOnlyHint]), [['ai_compare_say', true], ['ai_compare_fail', false], ['ai_compare_leave', false], ['wait', true]]);
+  const { result: { tools: offered } } = await ask('tools/list');
+  assert.deepEqual(offered.map(({ name, annotations }) => [name, annotations.readOnlyHint]), [['ai_compare_say', true], ['ai_compare_fail', false], ['ai_compare_leave', false], ['wait', true]]);
   // The tool was closed until now, and opens as Electron.
   assert.deepEqual(await use('ai_compare_say', { words: 'olá' }), { content: [{ type: 'text', text: 'Claude Code disse olá em undefined' }] });
   assert.deepEqual(await use('ai_compare_fail'), { content: [{ type: 'text', text: 'Não deu.' }], isError: true });

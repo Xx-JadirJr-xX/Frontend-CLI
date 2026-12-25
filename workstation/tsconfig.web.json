@@ -6,5 +6,5 @@
     "types": ["vite/client"],
     "paths": { "@platform/*": ["../platform/*"], "@tool/*": ["./src/*"] }
   },
-  "include": ["src/renderer", "src/shared", "../platform/renderer/global.d.ts"]
+  "include": ["src/renderer", "src/shared", "../platform/main/env.d.ts", "../platform/renderer/global.d.ts"]
 }

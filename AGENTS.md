@@ -1,6 +1,6 @@
 # Guia para quem altera este projeto
 
-Dev Workstation: um programa que baixa e abre ferramentas, cada uma um aplicativo separado, em Electron, TypeScript e React. Leia [docs/arquitetura.md](docs/arquitetura.md) antes de mudar a estrutura e [docs/nova-ferramenta.md](docs/nova-ferramenta.md) antes de mexer em uma ferramenta.
+Dev Workstation: um programa que traz e abre ferramentas, cada uma um aplicativo separado, em Electron, TypeScript e React. Leia [docs/arquitetura.md](docs/arquitetura.md) antes de mudar a estrutura e [docs/nova-ferramenta.md](docs/nova-ferramenta.md) antes de mexer em uma ferramenta.
 
 ## Regras
 
