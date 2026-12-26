@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Configurações</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body { margin: 0; background: #141414; font-family: "Segoe UI", sans-serif; }
+a[href]:hover, button:hover { opacity: 0.85; }
+</style>
+</helmet>
+<div style="min-height: 800px; background: #141414; color: #FFFFFF">
+  <div style="display: flex; align-items: center; height: 32px; padding-left: 12px; background: #0B0B0B; font-size: 12px; color: #B3B3B3"><span>Cinevia</span><div style="display: flex; margin-left: auto"><button aria-label="Minimizar" style="width: 46px; height: 32px; padding: 0; border: 0; background: #0B0B0B; color: #FFFFFF; font: 14px 'Segoe UI', sans-serif">–</button><button aria-label="Maximizar" style="width: 46px; height: 32px; padding: 0; border: 0; background: #0B0B0B; color: #FFFFFF; font: 14px 'Segoe UI', sans-serif">□</button><button aria-label="Fechar" style="width: 46px; height: 32px; padding: 0; border: 0; background: #0B0B0B; color: #FFFFFF; font: 14px 'Segoe UI', sans-serif">×</button></div></div>
+  <nav style="display: flex; align-items: center; gap: 28px; height: 56px; padding: 0 48px; background: #141414; font-size: 14px"><span style="margin-right: 12px; font-size: 24px; font-weight: 700; color: #E50914; text-decoration: none">CINEVIA</span><a href="Main.dc.html" style="color: #B3B3B3; text-decoration: none">Início</a><a href="Catalogo.dc.html" style="color: #B3B3B3; text-decoration: none">Catálogo</a><a href="Configuracoes.dc.html" style="color: #FFFFFF; font-weight: 600; text-decoration: none">Configurações</a><a href="Perfis.dc.html" style="margin-left: auto; color: #FFFFFF; text-decoration: none">Trocar perfil</a></nav>
+  <main style="padding: 32px 48px">
+    <h1 style="margin: 0; font-size: 32px; font-weight: 700; line-height: 44px">Configurações</h1>
+    <div style="box-sizing: border-box; width: 720px; margin-top: 24px; padding: 8px 24px; border: 1px solid #333333; border-radius: 8px; background: #1F1F1F"><div style="display: flex; align-items: center; justify-content: space-between; height: 72px; font-size: 16px"><span>Reproduzir o próximo episódio</span><button role="switch" aria-checked="true" aria-label="Reproduzir o próximo episódio" style="position: relative; width: 44px; height: 24px; padding: 0; border: 0; border-radius: 12px; background: #E50914"><span style="position: absolute; top: 3px; left: 23px; width: 18px; height: 18px; border-radius: 9px; background: #FFFFFF"></span></button></div><div style="display: flex; align-items: center; justify-content: space-between; height: 72px; font-size: 16px"><span>Baixar só no Wi-Fi</span><button role="switch" aria-checked="true" aria-label="Baixar só no Wi-Fi" style="position: relative; width: 44px; height: 24px; padding: 0; border: 0; border-radius: 12px; background: #E50914"><span style="position: absolute; top: 3px; left: 23px; width: 18px; height: 18px; border-radius: 9px; background: #FFFFFF"></span></button></div><div style="display: flex; align-items: center; justify-content: space-between; height: 72px; font-size: 16px"><span>Notificações do Windows</span><button role="switch" aria-checked="false" aria-label="Notificações do Windows" style="position: relative; width: 44px; height: 24px; padding: 0; border: 0; border-radius: 12px; background: #666666"><span style="position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 9px; background: #FFFFFF"></span></button></div></div>
+    <div style="display: flex; justify-content: flex-end; gap: 12px; width: 720px; margin-top: 24px"><button style="box-sizing: border-box; width: 120px; height: 40px; padding: 0; border: 1px solid #808080; border-radius: 6px; background: #141414; color: #FFFFFF; font: 14px 'Segoe UI', sans-serif">Cancelar</button><button disabled style="box-sizing: border-box; width: 160px; height: 40px; padding: 0; border: 0; border-radius: 6px; background: #4D4D4D; color: #8C8C8C; font: 600 14px 'Segoe UI', sans-serif">Salvar alterações</button></div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":800}}'>
+class Component extends DCLogic {}
+</script>
+</body>
+</html>

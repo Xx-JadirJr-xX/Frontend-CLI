@@ -65,6 +65,19 @@ describe('elementos', () => {
     expect(told(rows(4), rows(3))).toEqual(['missing | Texto “Pedido 3”', 'missing | Link “Editar”']);
   });
 
+  it('chaves sem texto não se perdem quando o que está perto delas mudou de lugar', () => {
+    const settings = (footer: number, last: Parameters<typeof box>[1] = {}) => [
+      page(),
+      ...['Wi-Fi', 'Notificações'].flatMap((name, index) => [text(name, [72, 300 + index * 72, 120, 21]), box([700, 298 + index * 72, 44, 24], { role: 'switch', name, box: { background: '#E50914' }, ...(index && last) })]),
+      box([footer, 450, 120, 40], { role: 'button', name: 'Cancelar', box: { background: '#333333' } }),
+      text('Cancelar', [footer + 32, 460, 56, 21], { parent: 5, role: 'button', name: 'Cancelar' }),
+    ];
+    const moved = 'space-left | Botão “Cancelar” | 640 px | 48 px';
+    expect(told(settings(640), settings(48))).toEqual([moved]);
+    // One that is no longer a switch is still found, by its place.
+    expect(told(settings(640), settings(48, { role: 'generic', name: '' }))).toEqual(['role | Chave “Notificações” | chave | elemento comum', moved]);
+  });
+
   it('um botão que cresce no centro não muda de lugar', () => {
     const centred = (width: number) => [page(), box([(1280 - width) / 2, 300, width, 40], { role: 'button', name: 'Ir' }), text('Ir', [634, 310, 12, 21], { parent: 1, role: 'button' })];
     expect(told(centred(100), centred(140)).filter((line) => line.startsWith('space-left | Botão “Ir” | 590'))).toEqual([]);

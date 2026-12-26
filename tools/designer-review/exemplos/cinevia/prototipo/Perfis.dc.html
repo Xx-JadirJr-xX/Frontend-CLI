@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Quem está assistindo</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body { margin: 0; background: #141414; font-family: "Segoe UI", sans-serif; }
+a[href]:hover, button:hover { opacity: 0.85; }
+</style>
+</helmet>
+<div style="min-height: 800px; background: #141414; color: #FFFFFF">
+  <div style="display: flex; align-items: center; height: 32px; padding-left: 12px; background: #0B0B0B; font-size: 12px; color: #B3B3B3"><span>Cinevia</span><div style="display: flex; margin-left: auto"><button aria-label="Minimizar" style="width: 46px; height: 32px; padding: 0; border: 0; background: #0B0B0B; color: #FFFFFF; font: 14px 'Segoe UI', sans-serif">–</button><button aria-label="Maximizar" style="width: 46px; height: 32px; padding: 0; border: 0; background: #0B0B0B; color: #FFFFFF; font: 14px 'Segoe UI', sans-serif">□</button><button aria-label="Fechar" style="width: 46px; height: 32px; padding: 0; border: 0; background: #0B0B0B; color: #FFFFFF; font: 14px 'Segoe UI', sans-serif">×</button></div></div>
+  <main style="display: flex; flex-direction: column; align-items: center; padding-top: 168px">
+    <h1 style="margin: 0; font-size: 40px; font-weight: 600; line-height: 52px">Quem está assistindo?</h1>
+    <div style="display: flex; gap: 32px; margin: 40px 0 56px"><a href="Main.dc.html" style="width: 140px; color: #B3B3B3; font-size: 16px; line-height: 24px; text-align: center; text-decoration: none"><div style="height: 140px; margin-bottom: 12px; border-radius: 8px; color: #FFFFFF; font-size: 56px; font-weight: 600; line-height: 140px; background: #E50914">A</div>Ana</a><a href="Main.dc.html" style="width: 140px; color: #B3B3B3; font-size: 16px; line-height: 24px; text-align: center; text-decoration: none"><div style="height: 140px; margin-bottom: 12px; border-radius: 8px; color: #FFFFFF; font-size: 56px; font-weight: 600; line-height: 140px; background: #24476B">B</div>Bruno</a><a href="Main.dc.html" style="width: 140px; color: #B3B3B3; font-size: 16px; line-height: 24px; text-align: center; text-decoration: none"><div style="height: 140px; margin-bottom: 12px; border-radius: 8px; color: #FFFFFF; font-size: 56px; font-weight: 600; line-height: 140px; background: #1F5F46">C</div>Clara</a><a href="Main.dc.html" style="width: 140px; color: #B3B3B3; font-size: 16px; line-height: 24px; text-align: center; text-decoration: none"><div style="height: 140px; margin-bottom: 12px; border-radius: 8px; color: #FFFFFF; font-size: 56px; font-weight: 600; line-height: 140px; background: #6B4A24">I</div>Infantil</a></div>
+    <button style="box-sizing: border-box; width: 200px; height: 44px; padding: 0; border: 1px solid #808080; border-radius: 6px; background: #141414; color: #E5E5E5; font: 16px 'Segoe UI', sans-serif">Gerenciar perfis</button>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":800}}'>
+class Component extends DCLogic {}
+</script>
+</body>
+</html>
