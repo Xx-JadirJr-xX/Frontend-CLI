@@ -5,7 +5,7 @@ A estação de trabalho do desenvolvedor, para Windows e Ubuntu. Você instala u
 | Ferramenta | O que faz | Situação |
 |---|---|---|
 | [IA Desktop](tools/ia-desktop/README.md) | Claude Code e Codex trabalhando nos seus projetos, com editor, terminal e Git | Pronta |
-| [Designer Review](tools/designer-review/README.md) | Compara a aplicação de verdade com o protótipo e aponta o que ficou diferente | Primeira versão |
+| [Designer Review](tools/designer-review/README.md) | Compara a aplicação de verdade com o protótipo e aponta o que ficou diferente. Também revisa pull requests | Primeira versão |
 | [Vídeo](tools/video/README.md) | Corte, edição e conversão de vídeos | Primeira versão |
 | [Imagem](tools/image/README.md) | Edição e conversão de imagens | Primeira versão |
 | [AI Compare](tools/ai-compare/README.md) | O mesmo pedido em vários modelos, com os resultados lado a lado | Primeira versão |

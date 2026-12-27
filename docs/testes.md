@@ -29,5 +29,5 @@ Em um Linux sem tela, os roteiros rodam em uma que ninguém vê: `bash testing/t
 ## Bom saber
 
 - Os roteiros abrem janelas de verdade. Eles usam um perfil temporário e não tocam nos dados do usuário.
-- Só o Codex real foi testado até agora. O CLI do Claude da máquina de desenvolvimento está sem login, e os testes dele são pulados.
+- `npm run test:live` usa o Claude e o Codex reais, e pula o que estiver sem login. AI Compare, AI Test Generator e SVG e ícones têm testes próprios, só com o Codex: `npx vitest run --config tools/<ferramenta>/vitest.live.config.ts`.
 - A ferramenta que controla o Electron às vezes segura o processo depois que o programa saiu. `background` separa as duas coisas, e `shutdown` mede a saída sem ela.

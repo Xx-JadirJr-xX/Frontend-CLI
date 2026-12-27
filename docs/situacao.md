@@ -1,10 +1,11 @@
 # Situação do projeto
 
-Atualizado em 24/12/2026.
+Atualizado em 27/12/2026.
 
 ## Resumo
 
 - Versão pública: [a mais recente](https://github.com/Xx-JadirJr-xX/Frontend-CLI/releases/latest). Até a 0.4.0 ela baixa as ferramentas. A partir da 0.5.0, as sete vêm nela
+- Na `main`, ainda sem versão publicada: as PRs 31 a 34. A principal novidade é a revisão de pull requests na Designer Review
 - As seis ferramentas novas estão na primeira versão, ainda sem uso no dia a dia. A situação de cada uma está em [Ferramentas](ferramentas.md)
 
 ## Entregas e revisões
@@ -29,11 +30,33 @@ Atualizado em 24/12/2026.
 | [17](https://github.com/Xx-JadirJr-xX/Frontend-CLI/pull/17) | Imagem | 13 | 1 |
 | [18](https://github.com/Xx-JadirJr-xX/Frontend-CLI/pull/18) | Designer Review | 8 | 0 |
 
-As decisões, uma a uma, estão nos comentários de cada PR.
+Da 19 em diante, sem a contagem:
+
+| PR | Entrega |
+|---|---|
+| [19](https://github.com/Xx-JadirJr-xX/Frontend-CLI/pull/19) | Configurações que acompanham as outras ferramentas |
+| [20](https://github.com/Xx-JadirJr-xX/Frontend-CLI/pull/20) | Documentação da 0.3.0 e código-fonte do FFmpeg |
+| [21](https://github.com/Xx-JadirJr-xX/Frontend-CLI/pull/21) | Roteiros a cada build |
+| [22](https://github.com/Xx-JadirJr-xX/Frontend-CLI/pull/22) | Designer Review: cliques certos em telas pequenas |
+| [23](https://github.com/Xx-JadirJr-xX/Frontend-CLI/pull/23) | 0.3.1: abertura do programa |
+| [24](https://github.com/Xx-JadirJr-xX/Frontend-CLI/pull/24) | Designer Review: programas do Windows |
+| [25](https://github.com/Xx-JadirJr-xX/Frontend-CLI/pull/25) | Ligação dos agentes com as ferramentas |
+| [26](https://github.com/Xx-JadirJr-xX/Frontend-CLI/pull/26) | Designer Review: revisão conduzida pela IA |
+| [27](https://github.com/Xx-JadirJr-xX/Frontend-CLI/pull/27) | Designer Review: letras de outra versão da mesma fonte |
+| [28](https://github.com/Xx-JadirJr-xX/Frontend-CLI/pull/28) | Visual novo em todas as telas |
+| [29](https://github.com/Xx-JadirJr-xX/Frontend-CLI/pull/29) | Ubuntu: pacote `.deb` |
+| [30](https://github.com/Xx-JadirJr-xX/Frontend-CLI/pull/30) | As sete ferramentas vêm no programa |
+| [31](https://github.com/Xx-JadirJr-xX/Frontend-CLI/pull/31) | Correções do visual novo e do salvamento no Windows |
+| [32](https://github.com/Xx-JadirJr-xX/Frontend-CLI/pull/32) | Designer Review: chaves sem texto e o exemplo Cinevia |
+| [33](https://github.com/Xx-JadirJr-xX/Frontend-CLI/pull/33) | Roadmap e roteiro de transferência |
+| [34](https://github.com/Xx-JadirJr-xX/Frontend-CLI/pull/34) | Designer Review: revisão de pull requests |
+
+As decisões, quando houve revisão, estão nos comentários de cada PR.
 
 ## O que ainda não foi testado
 
-- **Claude real:** o CLI da máquina de desenvolvimento está sem login. Tudo foi testado com um CLI simulado. A ligação dos agentes foi testada com o Codex real.
+- **Claude real:** testado no IA Desktop e na Designer Review, no modelo mais barato. No AI Compare, no AI Test Generator e no SVG e ícones, só o Codex real. A ligação dos agentes no terminal, também só com o Codex.
+- **Revisão de pull requests:** lida do GitHub e feita com as duas IAs reais, mas o comentário na PR nunca foi publicado pela ferramenta. Nos modelos mais baratos, a IA pode deixar passar defeitos.
 - **Programas do Windows na Designer Review:** só os de exemplo, em WPF e WinForms, e alguns do próprio Windows. Falta um programa grande, um que rode como administrador e a tela em outra escala.
 - **Ferramentas novas com material de verdade:** Imagem e Vídeo só com arquivos gerados pelos testes, os ícones fora do Xcode e do Android Studio, e a Designer Review sem um ZIP exportado pelo Claude Design.
 - **Instalador:** é gerado a cada build, mas ninguém o executou, nem para atualizar a 0.1.0. O programa empacotado, sem instalar, é testado no GitHub.
