@@ -10,7 +10,8 @@ textarea.field {
   font-weight: 600;
 }
 
-.form-row :is(input, select, div) {
+.form-row :is(input, select, div),
+.form-row .hint {
   font-size: var(--text-size, 14px);
   font-weight: 400;
 }
@@ -995,4 +996,102 @@ fieldset > .source-options:has(> label:nth-child(2):last-child) {
 
 :is([data-verdict='different'], [data-verdict='unverified']) .verdict {
   color: var(--warn);
+}
+
+/* Pull requests */
+
+.home-pulls {
+  display: grid;
+  gap: 10px;
+  margin-top: 28px;
+}
+
+.home-pulls h2 {
+  font-size: 16px;
+}
+
+.pull section > h2 {
+  margin-bottom: 8px;
+}
+
+.pull header .muted svg {
+  vertical-align: -2px;
+}
+
+.pull-verdict {
+  padding: 16px 20px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--raised);
+}
+
+.pull-verdict ul {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding-left: 18px;
+  overflow-wrap: anywhere;
+}
+
+.pull .pull-verdict h2 {
+  font-size: 20px;
+  color: var(--warn);
+}
+
+.pull .pull-verdict[data-pull='approve'] h2 {
+  color: var(--ok);
+}
+
+.pull .pull-verdict[data-pull='reject'] h2,
+.verdict:is([data-severity='critical'], [data-severity='high']) {
+  color: var(--danger);
+}
+
+.verdict[data-severity='medium'] {
+  color: var(--warn);
+}
+
+.pull-stages {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow-wrap: anywhere;
+}
+
+.pull-stages svg {
+  margin-right: 4px;
+  vertical-align: -2px;
+}
+
+.pull details {
+  min-width: 0;
+}
+
+.pull summary {
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+
+.pull summary > .muted {
+  display: block;
+  font-size: 13px;
+}
+
+.pull dl {
+  display: grid;
+  gap: 10px;
+  margin: 12px 0 4px;
+}
+
+.pull dt {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.pull dd {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }

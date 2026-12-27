@@ -19,6 +19,8 @@ import { follow } from '../review';
 import type { Target } from '../target';
 import type { OpenWindow } from '../windows/schema';
 import { ACTIONS, type ActionName, type InputOf } from './actions';
+import { READING, readCode } from '../pull/reading';
+import type { Repository } from '../pull/repository';
 
 /** Someone who left the agent with a window open gets it back after this. */
 const IDLE = 10 * 60_000;
@@ -85,12 +87,17 @@ export class AgentService implements AgentHandler {
   private readonly allowed = new WeakMap<object, Set<string>>();
   /** The reviews that this tool itself gave to an agent, by the ticket it has. */
   private readonly tickets = new Map<string, string>();
+  /** The code that a conversation of this tool may read, by the ticket it has. It can do nothing else. */
+  private readonly readers = new Map<string, { id: string; code: Repository }>();
   private queue: Promise<unknown> = Promise.resolve();
   private idle: NodeJS.Timeout | undefined;
 
   constructor(private readonly tools: AgentTools) {}
 
   call = (by: AgentCall): Promise<AgentContent[]> => {
+    const reader = by.ticket === undefined ? undefined : this.readers.get(by.ticket);
+    // Several read at once, and none of them touches what is open.
+    if (reader || Object.hasOwn(READING, by.action)) return this.readFor(reader, by);
     const next = this.queue.then(async () => {
       by.signal.throwIfAborted();
       clearTimeout(this.idle);
@@ -110,7 +117,25 @@ export class AgentService implements AgentHandler {
     this.tickets.set(ticket, projectId);
     return ticket;
   }
-  dismiss = (ticket: string): void => void this.tickets.delete(ticket);
+  dismiss = (ticket: string): void => {
+    this.tickets.delete(ticket);
+    this.readers.delete(ticket);
+  };
+
+  /** Lets a conversation read the code of a pull request, and do nothing else: what it reads may try to give it orders. */
+  inviteReader(id: string, code: Repository): string {
+    const ticket = randomUUID();
+    this.readers.set(ticket, { id, code });
+    return ticket;
+  }
+  private async readFor(reader: { id: string; code: Repository } | undefined, { action, input: raw }: AgentCall): Promise<AgentContent[]> {
+    if (!reader) throw new Error('Esta ação só existe na revisão de uma PR, que o usuário começa na Designer Review.');
+    if (!Object.hasOwn(READING, action)) throw new Error('Na revisão de uma PR, use só as ações que começam com `code_`.');
+    const name = action as keyof typeof READING;
+    const input = this.check(name, raw);
+    if (input.pull !== reader.id) throw new Error('Esta não é a PR que você está revisando.');
+    return readCode(name, input, reader.code);
+  }
 
   onLeave = (connection: object): void => {
     this.allowed.delete(connection);
@@ -124,11 +149,15 @@ export class AgentService implements AgentHandler {
   private answer(by: AgentCall): Promise<AgentContent[]> {
     const { action, input: raw } = by;
     if (!Object.hasOwn(ACTIONS, action)) throw new Error(`Não existe a ação ${action}.`);
-    const name = action as ActionName;
+    // The ones that read code were answered before.
+    const name = action as Exclude<ActionName, keyof typeof READING>;
+    // Each one takes what its own schema says.
+    return (this[name] as (input: unknown, by: AgentCall) => Promise<AgentContent[]>)(this.check(name, raw), by);
+  }
+  private check<N extends ActionName>(name: N, raw: unknown): InputOf<N> {
     const { success, data, error } = ACTIONS[name].input.safeParse(raw);
     if (!success) throw new Error(`O pedido está errado. ${error.issues.map(({ path, message }) => `${path.join('.')}: ${message}`).join('; ')}`);
-    // Each one takes what its own schema says.
-    return (this[name] as (input: unknown, by: AgentCall) => Promise<AgentContent[]>)(data, by);
+    return data as InputOf<N>;
   }
 
   private async read(id: string, by: AgentCall): Promise<Project> {

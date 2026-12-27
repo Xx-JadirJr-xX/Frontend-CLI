@@ -1,0 +1,124 @@
+import { z } from 'zod';
+import type { CodeFinding, PullInfo, StageId, StageStatus, Understanding } from '@tool/shared/pull';
+import { parseReply } from '../ai/reply';
+import { LENSES, lensPrompt, understandPrompt, verifyPrompt } from './prompts';
+
+const text = z.string().trim().max(4000).catch('');
+const texts = z.array(z.string().max(1000)).max(100).catch([]);
+const severity = z.enum(['critical', 'high', 'medium', 'low']);
+const understanding: z.ZodType<Understanding> = z.object({ summary: text, impact: z.enum(['none', 'low', 'high']), behaviors: texts, screens: texts, risks: texts });
+const found = z.object({
+  findings: z.array(z.object({ severity, title: z.string().trim().min(1).max(500), file: z.string().max(1000).catch(''), line: z.number().int().min(0).catch(0), scenario: text, evidence: text, fix: text })).max(100),
+  unreviewed: z.array(z.object({ file: z.string().max(1000), reason: text })).catch([]),
+});
+const verified = z.object({ results: z.array(z.object({ id: z.string(), verdict: z.enum(['confirmed', 'refuted', 'uncertain']), severity: severity.optional().catch(undefined), reason: text, duplicate_of: z.string().catch('') })) });
+
+/** Asked at the same time. More, and the plan of the user hits its limits. */
+const AT_ONCE = 3;
+
+export interface CodeReview {
+  id: string;
+  info: PullInfo;
+  diff: string;
+  /** Asks who reviews, or who checks, which is always another conversation. */
+  ask(who: 'reviewer' | 'verifier', prompt: string): Promise<string>;
+  stage(id: StageId, status: StageStatus, detail?: string): void;
+  tell(change: { understanding?: Understanding; findings?: CodeFinding[]; gap?: string }): void;
+  signal: AbortSignal;
+}
+
+const messageOf = (error: unknown) => (error instanceof Error ? error.message : String(error));
+const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;
+
+/** The path as Git writes it. */
+const tidy = (file: string) => file.trim().replaceAll('\\', '/').replace(/^(\.\/|\/)+/, '');
+
+/** Takes out the copies of a finding. The one that stays keeps the worst severity and the names of all the lenses. */
+export function mergeCopies(findings: CodeFinding[], copies: Map<string, string>): CodeFinding[] {
+  const kept = new Map(findings.map((finding) => [finding.id, { ...finding }]));
+  for (const [id, of] of copies) {
+    const [copy, main] = [kept.get(id), kept.get(of)];
+    // One that is a copy of something refuted, or of another copy, stays: it may be all that is left of it.
+    if (!copy || !main || copy === main || copies.has(of) || (main.status === 'refuted' && copy.status !== 'refuted')) continue;
+    const order = severity.options;
+    if (copy.status === 'confirmed' && order.indexOf(copy.severity) < order.indexOf(main.severity)) main.severity = copy.severity;
+    if (!main.lens.includes(copy.lens)) main.lens += `, ${copy.lens}`;
+    kept.delete(id);
+  }
+  return [...kept.values()];
+}
+
+/** Understands the change, looks at it through each lens, and has everything that was found checked by another conversation. */
+export async function reviewCode({ id, info, diff, ask, stage, tell, signal }: CodeReview): Promise<void> {
+  /** An answer in the wrong form is asked for once more. What the user stopped is not. */
+  async function answer<T>(who: 'reviewer' | 'verifier', prompt: string, schema: z.ZodType<T>): Promise<T> {
+    try {
+      return parseReply(await ask(who, prompt), schema);
+    } catch {
+      signal.throwIfAborted();
+      return parseReply(await ask(who, prompt), schema);
+    }
+  }
+  /** A part that fails does not stop the others. It is told, and the pull request cannot be approved. */
+  async function attempt(name: StageId, work: () => Promise<string>): Promise<void> {
+    signal.throwIfAborted();
+    stage(name, 'running');
+    try {
+      stage(name, 'done', await work());
+    } catch (error) {
+      signal.throwIfAborted();
+      stage(name, 'failed', messageOf(error));
+    }
+  }
+
+  let known: Understanding | null = null;
+  await attempt('understand', async () => {
+    known = await answer('reviewer', understandPrompt({ id, info, diff, understanding: null }), understanding);
+    tell({ understanding: known });
+    return known.summary;
+  });
+  const material = { id, info, diff, understanding: known };
+
+  let findings: CodeFinding[] = [];
+  await attempt('code', async () => {
+    const unread: Map<string, string>[] = [];
+    const waiting = [...LENSES];
+    let done = 0;
+    let lastError = '';
+    const next = async (): Promise<void> => {
+      for (let lens = waiting.shift(); lens; lens = waiting.shift()) {
+        try {
+          const reply = await answer('reviewer', lensPrompt(material, lens), found);
+          findings = [...findings, ...reply.findings.map((finding, index): CodeFinding => ({ ...finding, id: `A${String(findings.length + index + 1).padStart(2, '0')}`, lens: lens!.name, file: tidy(finding.file), status: 'pending', note: '' }))];
+          unread.push(new Map(reply.unreviewed.map(({ file, reason }) => [tidy(file), reason])));
+          tell({ findings });
+        } catch (error) {
+          signal.throwIfAborted();
+          lastError = messageOf(error);
+          tell({ gap: `A lente “${lens.name}” não rodou: ${lastError}` });
+        }
+        stage('code', 'running', `${(done += 1)} de ${LENSES.length} lentes`);
+      }
+    };
+    await Promise.all(Array.from({ length: AT_ONCE }, next));
+    if (!unread.length) throw new Error(`Nenhuma lente rodou. ${lastError}`);
+    // Each lens reads what matters to it. Only what none of them read was left out.
+    const skipped = info.files.filter((file) => unread.every((list) => list.has(file)));
+    if (skipped.length) tell({ gap: `${plural(skipped.length, 'arquivo não foi lido', 'arquivos não foram lidos')} por completo: ${skipped.slice(0, 5).join(', ')}${skipped.length > 5 ? ' e outros' : ''}.` });
+    return plural(findings.length, 'achado', 'achados');
+  });
+
+  if (!findings.length) return stage('verify', 'skipped', 'Nada para conferir');
+  await attempt('verify', async () => {
+    const { results } = await answer('verifier', verifyPrompt(material, findings), verified);
+    const opinions = new Map(results.map((result) => [result.id, result]));
+    const checked = findings.map((finding): CodeFinding => {
+      const opinion = opinions.get(finding.id);
+      return opinion ? { ...finding, status: opinion.verdict, severity: opinion.severity ?? finding.severity, note: opinion.reason } : finding;
+    });
+    findings = mergeCopies(checked, new Map(results.filter(({ duplicate_of: of }) => of).map((result) => [result.id, result.duplicate_of])));
+    tell({ findings });
+    const count = (status: CodeFinding['status']) => findings.filter((finding) => finding.status === status).length;
+    return `${plural(count('confirmed'), 'confirmado', 'confirmados')}, ${plural(count('refuted'), 'refutado', 'refutados')}, ${plural(count('uncertain') + count('pending'), 'sem certeza', 'sem certeza')}`;
+  });
+}

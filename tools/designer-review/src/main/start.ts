@@ -8,8 +8,9 @@ import type { AppHost, RunningApp } from '@platform/main/app/run';
 import { launcherOf } from '@platform/main/app/agent-launcher';
 import type { Attachment } from '@platform/shared/session';
 import { DESIGNER_REVIEW_CHANNELS, type AiChoice, type DesignerReviewApi, type DesignerReviewEvent, type TargetChoice } from '@tool/shared/ipc';
-import { decisionKey, type Board, type Project, type Reference, type Run, type Screen, type ScreenResult, type Step, type Target as Application } from '@tool/shared/model';
+import { decisionKey, statusOf, type Board, type Project, type Reference, type Run, type Screen, type ScreenResult, type Step, type Target as Application } from '@tool/shared/model';
 import { coverageOf, type BoardVerdict, type Latest } from '@tool/shared/coverage';
+import { decide, nameOfSource, parsePull, type VisualScreen } from '@tool/shared/pull';
 import { withRisk } from '@tool/shared/risk';
 import { newId, screenFor, sideOf, windowHeight } from '@tool/shared/screens';
 import { addStep, describeStep, inSentence } from '@tool/shared/steps';
@@ -24,7 +25,10 @@ import { copyFolder } from './reference/files';
 import { PAGE_SIZE, readReference } from './reference/read';
 import { unpack } from './reference/unpack';
 import { fixedSize, ReferenceView } from './reference/view';
-import { toHtml, toMarkdown } from './report';
+import { comment } from './pull/repository';
+import { pullComment, pullHtml, pullMarkdown } from './pull/report';
+import { PullService } from './pull/service';
+import { screenParts, toHtml, toMarkdown } from './report';
 import { review } from './review';
 import { Store } from './store';
 import { openSite, targetOf, type Target } from './target';
@@ -285,7 +289,71 @@ export function startDesignerReview({ register, serveAgent, broadcast, showWindo
     return { run: { id: 'all', at: project.audit?.endedAt ?? Date.now(), screens }, folders, coverage: coverageOf(project, latest) };
   }
 
+  /** Asks the AI about what was measured in one screen, and keeps what it says. */
+  async function judgeScreen(id: string, runId: string, screenId: string, choice: AiChoice, outer?: AbortSignal): Promise<Run> {
+    const run = await store.readRun(id, runId);
+    const result = run.screens.find((candidate) => candidate.screenId === screenId);
+    if (!result?.images) throw new Error('Esta tela não foi comparada.');
+    const { reference, target } = result.images;
+    return busy(`A IA está olhando “${result.title}”`, async (signal) => {
+      const judged = await judge(result, (prompt) => question(choice, prompt, [reference, target].map((file) => join(store.runFolder(id, runId), valid.pictureName.parse(file))), signal));
+      const next = { ...run, screens: run.screens.map((candidate) => (candidate === result ? judged : candidate)) };
+      await store.saveRun(id, next);
+      return next;
+    }, outer);
+  }
+
   let service: AgentService;
+  const pulls = new PullService({
+    folder: data,
+    newFolder: () => join(data, 'ai', newId()),
+    launcher: launcherOf(root),
+    providers,
+    invite: (id, code) => service.inviteReader(id, code),
+    dismiss: (ticket) => service.dismiss(ticket),
+    async look(projectId, choice, signal, say) {
+      const project = await store.read(projectId);
+      say('Comparando as telas');
+      const run = await compare(projectId, project.screens.map(({ id }) => id), { links: false }, signal);
+      signal.throwIfAborted();
+      if (!run) throw new Error('A comparação foi interrompida.');
+      tell({ type: 'review-changed', id: projectId });
+      const gaps: string[] = [];
+      for (const result of run.screens) {
+        if (!result.images || !result.findings.length) continue;
+        say(`A IA está olhando “${result.title}”`);
+        try {
+          await judgeScreen(projectId, run.id, result.screenId, choice, signal);
+        } catch (error) {
+          signal.throwIfAborted();
+          // What was measured stays, and all of it counts as different.
+          gaps.push(`A IA não olhou a tela “${result.title}”: ${error instanceof Error ? error.message : String(error)}`);
+        }
+      }
+      tell({ type: 'review-changed', id: projectId });
+      return { runId: run.id, gaps };
+    },
+    async see(projectId, runId) {
+      // Only what was measured that time, whatever the review of the prototype has been through.
+      const { audit: _, ...project } = await store.read(projectId);
+      const run = await store.readRun(projectId, runId);
+      const latest = Object.fromEntries(run.screens.map((result) => [result.screenId, { at: run.at, result }]));
+      const screens = coverageOf(project, latest).map(({ board, verdict, why, screens: compared }): VisualScreen => {
+        const found = compared.flatMap((id) => (latest[id]?.result.findings ?? []).filter((finding) => statusOf(id, finding, project.decisions) !== 'ignored'));
+        return { title: board.title, verdict, why, defects: found.filter(({ opinion }) => !opinion || opinion.verdict === 'defect').length };
+      });
+      return { runId, name: project.name, screens };
+    },
+    changed: (pull) => tell({ type: 'review-pull', pull }),
+  });
+  /** Where the user wants to save a report. null when they give up. */
+  async function placeFor(title: string, format: 'html' | 'markdown'): Promise<string | null> {
+    const extension = format === 'markdown' ? 'md' : 'html';
+    const parent = window();
+    const options = { title: 'Salvar o relatório', defaultPath: `${title.replace(/[\\/:*?"<>|\u0000-\u001f]/g, '-')}.${extension}`, filters: [{ name: format === 'markdown' ? 'Markdown' : 'Página', extensions: [extension] }] };
+    const { filePath } = await (parent ? dialog.showSaveDialog(parent, options) : dialog.showSaveDialog(options));
+    return filePath || null;
+  }
   let chat: { talk: ReviewChat; ticket: string } | null = null;
   const closeChat = async () => {
     const closing = chat;
@@ -579,17 +647,7 @@ export function startDesignerReview({ register, serveAgent, broadcast, showWindo
     runPicture: async (id, runId, file) => pictureOf(join(store.runFolder(id, runId), valid.pictureName.parse(file))),
 
     async judge(id, runId, screenId, rawAi) {
-      const choice = valid.ai.parse(rawAi);
-      const run = await store.readRun(id, runId);
-      const result = run.screens.find((candidate) => candidate.screenId === screenId);
-      if (!result?.images) throw new Error('Esta tela não foi comparada.');
-      const { reference, target } = result.images;
-      return busy(`A IA está olhando “${result.title}”`, async (signal) => {
-        const judged = await judge(result, (prompt) => question(choice, prompt, [reference, target].map((file) => join(store.runFolder(id, runId), valid.pictureName.parse(file))), signal));
-        const next = { ...run, screens: run.screens.map((candidate) => (candidate === result ? judged : candidate)) };
-        await store.saveRun(id, next);
-        return next;
-      });
+      return judgeScreen(id, runId, screenId, valid.ai.parse(rawAi));
     },
 
     async startAgent(id, rawAi, rawNote) {
@@ -628,14 +686,71 @@ export function startDesignerReview({ register, serveAgent, broadcast, showWindo
     async saveReport(id, runId, format) {
       const project = await store.read(id);
       const { run, folders, coverage } = await toReport(project, runId);
-      const extension = format === 'markdown' ? 'md' : 'html';
-      const name = `Revisão ${project.name} ${new Date(run.at).toISOString().slice(0, 10)}`.replace(/[\\/:*?"<>|\u0000-\u001f]/g, '-');
-      const parent = window();
-      const options = { title: 'Salvar o relatório', defaultPath: `${name}.${extension}`, filters: [{ name: format === 'markdown' ? 'Markdown' : 'Página', extensions: [extension] }] };
-      const { filePath } = await (parent ? dialog.showSaveDialog(parent, options) : dialog.showSaveDialog(options));
+      const filePath = await placeFor(`Revisão ${project.name} ${new Date(run.at).toISOString().slice(0, 10)}`, format);
       if (!filePath) return null;
       await writeFile(filePath, format === 'markdown' ? toMarkdown(project, run, coverage) : await toHtml(project, run, (screenId, file) => pictureOf(join(folders.get(screenId)!, valid.pictureName.parse(file))), coverage));
       return filePath;
+    },
+
+    listPulls: async () => (await pulls.list()).map((pull) => ({ id: pull.id, source: pull.source, title: pull.info?.title ?? '', running: pulls.isRunning(pull.id), verdict: decide(pull)?.verdict ?? null, updatedAt: pull.updatedAt })),
+    async chooseRepository() {
+      const parent = window();
+      const options: OpenDialogOptions = { title: 'Escolher a pasta do repositório', properties: ['openDirectory'] };
+      const { filePaths: [path] } = await (parent ? dialog.showOpenDialog(parent, options) : dialog.showOpenDialog(options));
+      return path ? { id: choose(chosen, path), name: basename(path) } : null;
+    },
+    async createPull(value) {
+      const { source, projectId } = valid.newPull.parse(value);
+      if (projectId) await store.read(projectId);
+      if ('address' in source) return pulls.create({ kind: 'github', ...parsePull(source.address)! }, projectId);
+      const path = chosen.get(source.choice);
+      if (!path) throw new Error('Escolha a pasta de novo.');
+      return pulls.create({ kind: 'local', path, base: source.base, head: source.head }, projectId);
+    },
+    openPull: (id) => pulls.open(id),
+    async linkPull(id, projectId) {
+      if (projectId !== null) await store.read(projectId);
+      return pulls.link(id, projectId);
+    },
+    startPull: (id, ai, verifier) => pulls.start(id, valid.ai.parse(ai), valid.ai.parse(verifier)),
+    stopPull: () => pulls.stop(),
+    async deletePull(id) {
+      if (pulls.isRunning(id)) throw new Error('Interrompa a revisão antes.');
+      await pulls.store.read(id);
+      await shell.trashItem(pulls.store.folderOf(id));
+    },
+    async savePullReport(id, format) {
+      const pull = await pulls.open(id);
+      const markdown = pullMarkdown(pull);
+      const filePath = await placeFor(`Revisão da PR ${nameOfSource(pull.source)}`, format);
+      if (!filePath) return null;
+      if (format === 'markdown') await writeFile(filePath, markdown);
+      else {
+        let screens: string[] = [];
+        if (pull.visual && pull.projectId) {
+          const [project, run] = await Promise.all([store.read(pull.projectId), store.readRun(pull.projectId, pull.visual.runId)]).catch(() => [null, null] as const);
+          if (project) screens = await screenParts(project, run, (_screenId, file) => pictureOf(join(store.runFolder(project.id, run.id), valid.pictureName.parse(file))));
+        }
+        await writeFile(filePath, pullHtml(pull, screens));
+      }
+      return filePath;
+    },
+    async commentPull(id) {
+      const pull = await pulls.open(id);
+      if (pull.source.kind !== 'github') throw new Error('Só uma PR do GitHub recebe comentários.');
+      const markdown = pullComment(pull);
+      // The limit of GitHub.
+      if (markdown.length > 65_000) throw new Error('O relatório é grande demais para um comentário. Salve-o em Markdown.');
+      if (!(await confirm(`Comentar em ${nameOfSource(pull.source)}?`, 'O relatório inteiro, sem as imagens, vai para a PR com a sua conta do GitHub. Quem vê a PR vai poder ler.', 'Comentar'))) return false;
+      const folder = join(data, 'ai', newId());
+      await mkdir(folder, { recursive: true });
+      try {
+        await writeFile(join(folder, 'relatorio.md'), markdown);
+        await comment(pull.source, join(folder, 'relatorio.md'));
+      } finally {
+        await rm(folder, { recursive: true, force: true }).catch(() => {});
+      }
+      return true;
     },
   };
   register<DesignerReviewApi>(DESIGNER_REVIEW_CHANNELS, api);
@@ -700,7 +815,7 @@ export function startDesignerReview({ register, serveAgent, broadcast, showWindo
 
   return {
     dispose: async () => {
-      await closeChat().catch(() => {});
+      await Promise.all([closeChat().catch(() => {}), pulls.stop().catch(() => {})]);
       work?.controller.abort();
       await endRecording(true).catch(() => {});
     },

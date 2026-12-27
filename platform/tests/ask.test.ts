@@ -32,6 +32,10 @@ describe('uma pergunta', () => {
     expect(session.close).toHaveBeenCalled();
     await ask(provider, { cwd: '.', prompt: 'x', tools: false });
     expect(options().tools).toBe(false);
+    expect(options()).not.toHaveProperty('servers');
+    const servers = { app: { command: 'link', args: [] } };
+    await ask(provider, { cwd: '.', prompt: 'x', tools: false, servers });
+    expect(options()).toMatchObject({ tools: false, servers });
   });
 
   it('recusa o que a IA pedir no caminho', async () => {

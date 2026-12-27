@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { attempt, tell } from '@platform/renderer/notices';
-import type { AgentChat, AiChoice, Choice, DesignerReviewEvent, ProjectSummary } from '@tool/shared/ipc';
+import type { AgentChat, AiChoice, Choice, DesignerReviewEvent, NewPull, ProjectSummary, PullSummary } from '@tool/shared/ipc';
+import type { Pull } from '@tool/shared/pull';
 import { measured, type DecisionStatus, type Finding, type Project, type Run, type RunSummary, type Screen, type ScreenResult, type Step } from '@tool/shared/model';
 
 export type Tab = 'result' | 'steps' | 'setup';
@@ -15,14 +16,28 @@ export interface NewReviewDraft {
   program: Choice | null;
 }
 const EMPTY_DRAFT: NewReviewDraft = { source: 'file', choice: null, referenceUrl: '', name: '', kind: 'site', target: '', program: null };
+/** What was filled in for the review of a pull request. */
+export interface NewPullDraft {
+  from: 'github' | 'folder';
+  address: string;
+  choice: Choice | null;
+  base: string;
+  head: string;
+  projectId: string | null;
+}
+const EMPTY_PULL: NewPullDraft = { from: 'github', address: '', choice: null, base: 'main', head: '', projectId: null };
 /** What is shown in place of a screen. */
 export type Panel = 'coverage' | 'reference';
 
 interface State {
   projects: ProjectSummary[] | null;
-  creating: boolean;
+  pulls: PullSummary[] | null;
+  /** The pull request that is open. Never at the same time as a project. */
+  pull: Pull | null;
+  creating: 'review' | 'pull' | null;
   /** Stays while the user goes somewhere else, until the review is made or given up. */
   draft: NewReviewDraft;
+  pullDraft: NewPullDraft;
   project: Project | null;
   runs: RunSummary[];
   /** The latest result of each screen, wherever it came from. */
@@ -43,11 +58,12 @@ interface State {
   recording: { screenId: string; side: 'reference' | 'target'; steps: Step[] } | null;
 }
 
-export const useReview = create<State>()(() => ({ projects: null, creating: false, draft: EMPTY_DRAFT, project: null, runs: [], results: {}, screenId: null, panel: null, tab: 'result', selected: null, work: null, links: true, recording: null, chat: null, drafts: {} }));
+export const useReview = create<State>()(() => ({ projects: null, pulls: null, pull: null, creating: null, draft: EMPTY_DRAFT, pullDraft: EMPTY_PULL, project: null, runs: [], results: {}, screenId: null, panel: null, tab: 'result', selected: null, work: null, links: true, recording: null, chat: null, drafts: {} }));
 const { getState: get, setState: set } = useReview;
 
 export async function loadProjects(): Promise<void> {
-  set({ projects: await window.app.listProjects() });
+  const [projects, pulls] = await Promise.all([window.app.listProjects(), window.app.listPulls()]);
+  set({ projects, pulls });
 }
 
 /** `stay` keeps the screen that was open. */
@@ -64,7 +80,7 @@ export async function openProject(id: string, stay = false): Promise<void> {
     if (get().project?.id === id) set({ project, runs, results });
     return;
   }
-  set({ project, runs, results, screenId: project.screens[0]?.id ?? null, panel: null, tab: 'result', selected: null, creating: false });
+  set({ project, runs, results, screenId: project.screens[0]?.id ?? null, panel: null, tab: 'result', selected: null, creating: null, pull: null });
 }
 
 /** A field is saved when it loses the focus, and one that disappears from the page never tells that it did. */
@@ -72,7 +88,7 @@ const leaveField = () => document.activeElement instanceof HTMLElement && docume
 
 export function goHome(): void {
   leaveField();
-  set({ project: null, creating: false, selected: null });
+  set({ project: null, pull: null, creating: null, selected: null });
   attempt(loadProjects());
 }
 
@@ -88,9 +104,25 @@ export function openPanel(panel: Panel | null): void {
 export const openTab = (tab: Tab) => set({ tab });
 export const setLinks = (links: boolean) => set({ links });
 export const select = (selected: string | null) => set({ selected });
-export function startCreating(): void {
+export function startCreating(creating: 'review' | 'pull' = 'review'): void {
   leaveField();
-  set({ creating: true, project: null });
+  set({ creating, project: null, pull: null });
+}
+
+// ---- Pull requests
+
+export const changePullDraft = (change: Partial<NewPullDraft>) => set(({ pullDraft }) => ({ pullDraft: { ...pullDraft, ...change } }));
+export async function openPull(id: string): Promise<void> {
+  set({ pull: await window.app.openPull(id), project: null, creating: null, selected: null });
+}
+export async function createPull(value: NewPull): Promise<void> {
+  const pull = await window.app.createPull(value);
+  set({ pull, project: null, creating: null, pullDraft: EMPTY_PULL });
+}
+/** Shows a pull request that changed, unless the user already went to another one or what is shown is newer. */
+export function showPull(pull: Pull): void {
+  const shown = get().pull;
+  if (shown?.id === pull.id && shown.updatedAt <= pull.updatedAt) set({ pull });
 }
 
 /** `null` gives up on it. */
@@ -174,7 +206,14 @@ export function followReview(): void {
     if (event.type === 'review-work') set({ work: event.work });
     else if (event.type === 'review-recorded') set(({ recording }) => ({ recording: recording && { ...recording, steps: event.steps } }));
     else if (event.type === 'review-chat') set({ chat: event.chat });
-    else if (event.type === 'review-changed') {
+    else if (event.type === 'review-pull') {
+      showPull(event.pull);
+      const { project, pull, projects } = get();
+      if (event.pull.endedAt) {
+        if (pull?.id !== event.pull.id) tell('A revisão da PR terminou.');
+        if (!project && !pull && projects) attempt(loadProjects());
+      }
+    } else if (event.type === 'review-changed') {
       const { project } = get();
       if (project?.id === event.id) attempt(openProject(event.id, true));
       else if (!project) attempt(loadProjects());

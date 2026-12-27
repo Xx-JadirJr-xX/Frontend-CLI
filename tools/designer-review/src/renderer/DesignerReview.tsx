@@ -5,9 +5,12 @@ import { ToolFrame } from '@platform/renderer/shell/ToolFrame';
 import { useActivity } from '@platform/renderer/useActivity';
 import { House, Link2, ListChecks, LoaderCircle, Monitor } from 'lucide-react';
 import { statusOf } from '@tool/shared/model';
+import { nameOfSource } from '@tool/shared/pull';
 import { HomeScreen } from './home/HomeScreen';
 import { NewReview } from './home/NewReview';
 import { useAiStatuses } from './project/AiPicker';
+import { NewPull } from './pull/NewPull';
+import { PullScreen } from './pull/PullScreen';
 import { ProjectScreen } from './project/ProjectScreen';
 import { goHome, openPanel, openScreen, runScreens, select, startCreating, useReview } from './store';
 
@@ -21,11 +24,13 @@ function step(direction: 1 | -1): void {
 }
 
 export function DesignerReview() {
-  const { project, creating, work, screenId, panel, recording, links, chat } = useReview();
+  const { project, pull, creating, work, screenId, panel, recording, links, chat } = useReview();
   useAiStatuses();
   useActivity(work ? { text: work.text.slice(0, 200), tone: work.waits ? 'warn' : 'info' } : recording ? { text: 'Gravando os passos', tone: 'info' } : null);
   const commands: Command[] = [
-    { id: 'new', title: 'Nova revisão', shortcut: 'Ctrl+N', run: startCreating },
+    { id: 'new', title: 'Nova revisão', shortcut: 'Ctrl+N', run: () => startCreating() },
+    { id: 'new-pull', title: 'Revisar um pull request', shortcut: 'Ctrl+Shift+N', run: () => startCreating('pull') },
+    ...(pull ? [{ id: 'home', title: 'Todas as revisões', shortcut: 'Alt+Home', run: goHome }] : []),
     ...(project
       ? [
           { id: 'home', title: 'Todas as revisões', shortcut: 'Alt+Home', run: goHome },
@@ -41,7 +46,7 @@ export function DesignerReview() {
   // Without screens, the prototype is what there is to see.
   const shown = project && !project.screens.length && panel === null ? 'reference' : panel;
   const places: Place[] = [
-    { id: 'home', label: 'Todas as revisões', icon: House, isCurrent: !project, shortcut: 'Alt+Home', run: goHome },
+    { id: 'home', label: 'Todas as revisões', icon: House, isCurrent: !project && !pull, shortcut: 'Alt+Home', run: goHome },
     ...(project
       ? [
           { id: 'screens', label: 'Telas', icon: Monitor, isCurrent: shown === null, run: () => openPanel(null) },
@@ -52,12 +57,12 @@ export function DesignerReview() {
   ];
   return (
     <ToolFrame
-      name={project ? project.name : 'Designer Review'}
+      name={project ? project.name : pull ? pull.info?.title || nameOfSource(pull.source) : 'Designer Review'}
       commands={commands}
       searchLabel="Buscar comandos e telas"
       places={places}
     >
-      {project ? <ProjectScreen project={project} /> : <div className="shell">{creating ? <NewReview /> : <HomeScreen />}</div>}
+      {project ? <ProjectScreen project={project} /> : <div className="shell">{pull ? <PullScreen key={pull.id} pull={pull} /> : creating === 'pull' ? <NewPull /> : creating ? <NewReview /> : <HomeScreen />}</div>}
       <WorkBar />
     </ToolFrame>
   );

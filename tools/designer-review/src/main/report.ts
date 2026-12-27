@@ -20,7 +20,7 @@ const place = ({ target, reference }: Finding) => {
 };
 
 /** Text from the pages must not turn into markup. */
-const plain = (text: string) => text.replace(/[\\`*_{}[\]<>|#!]/g, '\\$&').replace(/\s*\n\s*/g, ' ');
+export const plain = (text: string) => text.replace(/[\\`*_{}[\]<>|#!]/g, '\\$&').replace(/\s*\n\s*/g, ' ');
 
 /** `coverage` is given when the report is of the whole prototype, and goes first. */
 export function toMarkdown(project: Project, run: Run, coverage?: BoardVerdict[]): string {
@@ -51,7 +51,7 @@ export function toMarkdown(project: Project, run: Run, coverage?: BoardVerdict[]
   return `${lines.join('\n').trimEnd()}\n`;
 }
 
-const escape = (text: string) => text.replace(/[&<>"']/g, (char) => `&#${char.charCodeAt(0)};`);
+export const escape = (text: string) => text.replace(/[&<>"']/g, (char) => `&#${char.charCodeAt(0)};`);
 
 const STYLE = `
 body { margin: 0 auto; max-width: 1200px; padding: 40px 24px; background: #f3f4f7; color: #1c2029; font: 15px/1.5 'Segoe UI', system-ui, sans-serif; }
@@ -66,6 +66,11 @@ td:first-child { width: 28px; color: #596073; } td:last-child { width: 80px; } s
 
 /** One file with everything in it, to send to someone. `picture` gives an image as a `data:` address. */
 export async function toHtml(project: Project, run: Run, picture: (screenId: string, file: string) => Promise<string>, coverage?: BoardVerdict[]): Promise<string> {
+  return pageOf(project.name, `${date.format(run.at)}. Aplicação: ${nameOfTarget(project.target)}`, await screenParts(project, run, picture, coverage));
+}
+
+/** The screens, side by side, with what is different in each. */
+export async function screenParts(project: Project, run: Run, picture: (screenId: string, file: string) => Promise<string>, coverage?: BoardVerdict[]): Promise<string[]> {
   const parts: string[] = [];
   if (coverage) {
     const rows = coverage.map(({ board, verdict, why }) => `<tr><td></td><td><strong>${escape(board.title)}</strong><small>${escape(why)}</small></td><td class="${{ same: 'good', different: 'medium', missing: 'high', unverified: 'medium' }[verdict]}">${VERDICTS[verdict]}</td></tr>`);
@@ -101,18 +106,22 @@ export async function toHtml(project: Project, run: Run, picture: (screenId: str
     }
     if (result.notes.length) parts.push(`<p class="muted">${result.notes.map(escape).join('<br>')}</p>`);
   }
+  return parts;
+}
+
+export function pageOf(title: string, subtitle: string, parts: string[]): string {
   return `<!doctype html>
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'">
 <meta name="viewport" content="width=device-width">
-<title>${escape(`Revisão: ${project.name}`)}</title>
+<title>${escape(`Revisão: ${title}`)}</title>
 <style>${STYLE}</style>
 </head>
 <body>
-<h1>${escape(project.name)}</h1>
-<p class="muted">${date.format(run.at)}. Aplicação: ${escape(nameOfTarget(project.target))}</p>
+<h1>${escape(title)}</h1>
+<p class="muted">${escape(subtitle)}</p>
 ${parts.join('\n')}
 </body>
 </html>
