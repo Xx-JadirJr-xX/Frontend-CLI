@@ -55,8 +55,9 @@ export function contents(looks: Look[]): Set<number>[] {
 }
 
 /**
- * Finds what stands for what. First by what is written, which hardly ever leaves room for doubt. Then
- * boxes by what they hold, and at last the rest by where it should be, judging by what was already found.
+ * Finds what stands for what. First by what is written, which hardly ever leaves room for doubt, and
+ * by the name of each control. Then boxes by what they hold, and at last the rest by where it should be,
+ * judging by what was already found.
  */
 export function match(reference: Look[], target: Look[]): Pairs {
   const pairs: Pairs = new Map();
@@ -103,6 +104,15 @@ export function match(reference: Look[], target: Look[]): Pairs {
       const places = new Map(mine.map((a) => [a, expected(a)]));
       choose(mine.flatMap((a) => theirs.map((b) => ({ a, b, score: -distance(places.get(a)!, target[b]!.rect) }))), pair);
     }
+  }
+
+  // Controls that say what they are. A switch has no words inside, and what is near it may have moved without it.
+  const controls = (looks: Look[], used: Pairs) => Map.groupBy(free(looks, used, 'box').filter((at) => looks[at]!.role !== 'generic' && normal(looks[at]!.name)), (at) => `${looks[at]!.role}|${normal(looks[at]!.name)}`);
+  const theirControls = controls(target, back);
+  for (const [name, mine] of controls(reference, pairs)) {
+    const theirs = theirControls.get(name);
+    // With one missing, only what is around them tells which.
+    if (theirs?.length === mine.length) mine.forEach((a, index) => pair(a, theirs[index]!));
   }
 
   const [insideA, insideB] = [contents(reference), contents(target)];

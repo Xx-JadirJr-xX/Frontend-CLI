@@ -1,0 +1,64 @@
+{
+  "v": 3,
+  "title": "Cinevia para Windows",
+  "launch": {
+    "view": "canvas"
+  },
+  "pages": [
+    {
+      "id": "windows",
+      "name": "Windows"
+    }
+  ],
+  "boards": {
+    "Perfis.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 1280,
+      "h": 800,
+      "title": "Quem está assistindo",
+      "page": "windows"
+    },
+    "Main.dc.html": {
+      "x": 1360,
+      "y": 0,
+      "w": 1280,
+      "h": 800,
+      "title": "Início",
+      "page": "windows"
+    },
+    "Detalhe.dc.html": {
+      "x": 2720,
+      "y": 0,
+      "w": 1280,
+      "h": 800,
+      "title": "Detalhes do título",
+      "page": "windows"
+    },
+    "Catalogo.dc.html": {
+      "x": 0,
+      "y": 880,
+      "w": 1280,
+      "h": 800,
+      "title": "Catálogo",
+      "page": "windows"
+    },
+    "Configuracoes.dc.html": {
+      "x": 1360,
+      "y": 880,
+      "w": 1280,
+      "h": 800,
+      "title": "Configurações",
+      "page": "windows"
+    }
+  },
+  "order": [
+    "Perfis.dc.html",
+    "Main.dc.html",
+    "Detalhe.dc.html",
+    "Catalogo.dc.html",
+    "Configuracoes.dc.html"
+  ],
+  "notes": {},
+  "designSystems": []
+}
