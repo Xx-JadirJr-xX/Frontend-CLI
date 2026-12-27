@@ -3,7 +3,8 @@ import { appendFileSync, cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, w
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 
-const IDENTITY = '[user]\n\tname = Teste\n\temail = t@t\n[core]\n\tautocrlf = false\n';
+/** Without the maintenance that Git leaves running after a commit, whose files come and go while the folder is copied. */
+const IDENTITY = '[user]\n\tname = Teste\n\temail = t@t\n[core]\n\tautocrlf = false\n[maintenance]\n\tauto = false\n[gc]\n\tauto = 0\n';
 
 /** Starting a program is slow on Windows, so every test starts from a copy of these. */
 const templates = new Map<string, string>();
