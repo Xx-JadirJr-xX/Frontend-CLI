@@ -32,7 +32,7 @@ O veredito segue regras fixas, e não a opinião da IA:
 
 O relatório sai em HTML, em Markdown ou como comentário na PR, depois que você confirma.
 
-O que cada revisor procura está em `src/main/pull/skills`.
+O que cada revisor procura está em `platform/main/pull/skills`.
 
 ## Recursos
 
@@ -88,13 +88,14 @@ O que cada revisor procura está em `src/main/pull/skills`.
 - Nos programas do Windows:
   - Quase nenhum conta a cor e a fonte. A cor, o tamanho e a espessura das letras são medidos na imagem e dados como "cerca de". O nome da fonte só é comparado quando o programa o diz. Sombras, degradês, transparência e altura da linha não são comparados.
   - Só entra o que cabe na janela. Para o resto, crie outra tela com o passo de rolar.
+  - A tela do computador precisa estar ligada e desbloqueada. Com ela apagada, alguns programas param de se desenhar, e a comparação é recusada.
   - A janela não pode estar minimizada. Um programa que roda como administrador não pode ser lido.
   - Programas feitos com Electron só dizem o que mostram quando a ferramenta os abre. Feche-o antes e escolha o arquivo dele.
   - Programas que desenham os próprios controles dão só a imagem.
   - Passar o mouse, pôr o foco e apertar teclas trazem a janela para a frente. As ligações entre telas não são testadas.
   - Foram testados WPF, WinForms, Win32 e Electron, com o Windows em 100% de escala.
 - Nas PRs:
-  - A ferramenta não compila nem abre o código da PR, e não executa cenários de teste. Quem abre a aplicação na versão certa é você, e nenhuma medida confirma que é ela.
+  - A ferramenta não compila nem abre o código da PR, e não executa cenários de teste. Quem abre a aplicação na versão certa é você, e nenhuma medida confirma que é ela. Para isso existe o [Revisor de PR](../pr-reviewer/README.md).
   - Uma diferença do protótipo pode já existir antes da PR.
   - Precisa do Git e, para o GitHub, do GitHub CLI com login. Repositórios de outros serviços só pela pasta.
   - Uma PR por vez. A revisão da mesma PR pode trazer achados diferentes a cada vez.

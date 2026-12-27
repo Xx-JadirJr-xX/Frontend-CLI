@@ -63,6 +63,7 @@ O `.deb` é feito no Ubuntu 22.04, para abrir também nos mais novos. Não há A
 | `platform/main/app` | `runApp`: janela, uma instância só, configurações, atalho, bandeja e saída sem deixar processos |
 | `platform/main/providers`, `agents.ts` | O Claude Code e o Codex pela mesma interface |
 | `platform/main/ask.ts` | Uma pergunta e a resposta, para ferramentas que não precisam de uma conversa |
+| `platform/main/pull` | Um pull request: ler o repositório sem tocar na pasta do usuário e revisar o código. Para a Designer Review e o Revisor de PR |
 | `platform/main/app/agent-door.ts` | A porta por onde um agente usa uma ferramenta aberta |
 | `platform/main/folders.ts` | As pastas em que o usuário confia. Confiar em uma ferramenta vale para todas |
 | `platform/main/settings.ts` | As configurações, em um arquivo que todas leem e acompanham |

@@ -1,11 +1,12 @@
 # Dev Workstation
 
-A estação de trabalho do desenvolvedor, para Windows e Ubuntu. Você instala um programa, e as sete ferramentas vêm com ele, prontas para abrir. Cada uma tem a própria janela e o próprio processo.
+A estação de trabalho do desenvolvedor, para Windows e Ubuntu. Você instala um programa, e as oito ferramentas vêm com ele, prontas para abrir. Cada uma tem a própria janela e o próprio processo.
 
 | Ferramenta | O que faz | Situação |
 |---|---|---|
 | [IA Desktop](tools/ia-desktop/README.md) | Claude Code e Codex trabalhando nos seus projetos, com editor, terminal e Git | Pronta |
 | [Designer Review](tools/designer-review/README.md) | Compara a aplicação de verdade com o protótipo e aponta o que ficou diferente. Também revisa pull requests | Primeira versão |
+| [Revisor de PR](tools/pr-reviewer/README.md) | Lê a mudança, compila e testa o aplicativo na tela, e diz se a PR pode entrar | Primeira versão |
 | [Vídeo](tools/video/README.md) | Corte, edição e conversão de vídeos | Primeira versão |
 | [Imagem](tools/image/README.md) | Edição e conversão de imagens | Primeira versão |
 | [AI Compare](tools/ai-compare/README.md) | O mesmo pedido em vários modelos, com os resultados lado a lado | Primeira versão |

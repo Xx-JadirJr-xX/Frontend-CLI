@@ -4,7 +4,8 @@ import { Check, CircleDashed, FileDown, GitPullRequest, LoaderCircle, Minus, Pla
 import { useState } from 'react';
 import { VERDICTS } from '@tool/shared/coverage';
 import type { ReportFormat } from '@tool/shared/ipc';
-import { CODE_SEVERITIES, decide, FINDING_STATUS, nameOfSource, PULL_VERDICTS, relevant, STAGES, type CodeFinding, type Pull, type Stage, type StageId } from '@tool/shared/pull';
+import { CODE_SEVERITIES, FINDING_STATUS, nameOfSource, relevant, type CodeFinding, type Stage, PULL_VERDICTS } from '@platform/shared/pull';
+import { decide, STAGES, type Pull, type StageId } from '@tool/shared/pull';
 import { AiPicker, useAi, useAiReady } from '../project/AiPicker';
 import { openProject, showPull, useReview } from '../store';
 import { ProjectPicker } from './ProjectPicker';

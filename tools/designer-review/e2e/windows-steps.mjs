@@ -62,7 +62,8 @@ try {
 
   // Closed and opened again by the tool, which then comes up as the other kind.
   const again = compare({ url: 'program:again', steps: [step({ do: 'click', on: at('button', 'Novo pedido') }), step({ do: 'click', on: at('checkbox', 'Entregar em casa') }), step({ do: 'type', on: at('textbox', '', '#Senha'), text: 'nunca', secret: true })] });
-  await page.getByText(/^Digite em “campo de senha” na janela da aplicação e continue/).waitFor();
+  // Ending before it asks is a failure of its own, which would otherwise look like a long wait.
+  await Promise.race([page.getByText(/^Digite em “campo de senha” na janela da aplicação e continue/).waitFor(), again.then(({ error }) => assert.fail(`Terminou sem pedir a senha: ${error}`))]);
   await gone;
   await call('goOn');
   const fresh = await again;

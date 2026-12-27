@@ -1,6 +1,6 @@
 import type { AgentContent } from '@platform/shared/agent';
-import type { ActionName, InputOf } from '../agent/actions';
-import { fence } from '../ai/reply';
+import { fence } from '@platform/main/reply';
+import type { CodeAction, CodeInput } from './actions';
 import type { Repository } from './repository';
 
 /** What fits in one answer without filling the conversation. */
@@ -38,7 +38,7 @@ export const READING = {
     const files = await code.files(folder);
     return [...files.slice(0, MAX_FILES), ...(files.length > MAX_FILES ? [`… e mais ${files.length - MAX_FILES}. Peça uma pasta.`] : [])].join('\n') || 'Pasta vazia, ou que não existe.';
   },
-} satisfies { [N in Extract<ActionName, `code_${string}`>]: (input: InputOf<N>, code: Repository) => Promise<string> };
+} satisfies { [N in CodeAction]: (input: CodeInput<N>, code: Repository) => Promise<string> };
 
 export async function readCode(name: keyof typeof READING, input: unknown, code: Repository): Promise<AgentContent[]> {
   // Each one takes what its own schema says.

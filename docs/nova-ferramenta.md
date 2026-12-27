@@ -19,7 +19,7 @@ Do lado da página, use o que é comum: `attempt` e `tell` para avisos, `reportU
 
 ## A aparência
 
-As oito janelas têm de parecer um programa só. O que é comum está em `platform/renderer/styles`, e o CSS da ferramenta fica só com o que é dela.
+As nove janelas têm de parecer um programa só. O que é comum está em `platform/renderer/styles`, e o CSS da ferramenta fica só com o que é dela.
 
 - **Trilha de ícones**: os lugares da ferramenta entram em `places`, no `ToolFrame`. O que vale para o programa todo, como Ambiente e Configurações, vai no fim, com `atEnd`.
 - **Área principal**: um `.shell`, com `data-sidebar` quando há uma lista à esquerda (`.side-list`). Uma tela de texto ou formulário é uma `.page`, com `.page-head` no alto.

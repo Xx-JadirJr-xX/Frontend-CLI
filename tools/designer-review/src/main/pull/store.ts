@@ -1,7 +1,7 @@
 import { mkdir, readdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { Pull } from '@tool/shared/pull';
-import { replaceFile } from '../replace-file';
+import { replaceFile } from '@platform/main/patient-file';
 import * as valid from '../validation';
 
 /** The pull requests as folders, each one with a `pull.json`. */

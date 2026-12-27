@@ -4,7 +4,7 @@ import { withRisk } from '@tool/shared/risk';
 import { describeStep } from '@tool/shared/steps';
 import type { Control } from '../browser/schema';
 import type { Target } from '../target';
-import { fence, parseReply } from './reply';
+import { fence, parseReply } from '@platform/main/reply';
 import { needsConsent } from './risk';
 
 const MAX_STEPS = 20;

@@ -6,7 +6,7 @@ import { Menu } from '@platform/renderer/ui/Menu';
 import { GitPullRequest, Plus, ScanEye } from 'lucide-react';
 import { useState } from 'react';
 import type { ProjectSummary, PullSummary } from '@tool/shared/ipc';
-import { nameOfSource, PULL_VERDICTS } from '@tool/shared/pull';
+import { nameOfSource, PULL_VERDICTS } from '@platform/shared/pull';
 import { loadProjects, openProject, openPull, startCreating, useReview } from '../store';
 
 export function HomeScreen() {

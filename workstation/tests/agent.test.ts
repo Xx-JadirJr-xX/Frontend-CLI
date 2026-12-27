@@ -48,14 +48,14 @@ describe('o caminho de um pedido', () => {
   const doors: AgentDoor[] = [];
   afterEach(() => doors.splice(0).forEach((door) => door.close()));
 
-  async function connected(call: (call: AgentCall) => Promise<string>, patience = 5000) {
+  async function connected(call: (call: AgentCall) => Promise<string>, patience = 5000, only?: string) {
     const onLeave = vi.fn();
     const door = new AgentDoor({ call: async (asked) => [{ type: 'text', text: await call(asked) }], onLeave });
     doors.push(door);
     await door.open();
     let address: AgentDoor['address'] | null = null;
     const openTool = vi.fn(() => void setTimeout(() => (address = door.address), 100));
-    const link = new Link({ tools: toolsWith(offer('cortar')), openTool, doorOf: () => address, patience });
+    const link = new Link({ tools: toolsWith(offer('cortar')), openTool, doorOf: () => address, patience, ...(only && { only }) });
     const sent: { id?: unknown; result?: { content: { text: string }[]; isError?: boolean }; error?: { code: number } }[] = [];
     const server = new McpServer('1', link, (message) => void sent.push(message));
     const ask = (id: number, method: string, params: object = {}) => server.receive(JSON.stringify({ jsonrpc: '2.0', id, method, params }));
@@ -73,6 +73,13 @@ describe('o caminho de um pedido', () => {
     expect((await use(1, 'image_cortar', { x: 1 }))!.content[0]!.text).toBe('Codex cortar {"x":1}');
     await use(2, 'image_cortar');
     expect(openTool).toHaveBeenCalledTimes(1);
+  });
+
+  it('quem trabalha dentro de uma ferramenta não alcança as outras', async () => {
+    expect((await (await connected(async () => 'x', 5000, 'image')).use(1, 'image_cortar'))!.content[0]!.text).toBe('x');
+    const { use, openTool } = await connected(async () => 'x', 5000, 'video');
+    expect((await use(1, 'image_cortar'))!.isError).toBe(true);
+    expect(openTool).not.toHaveBeenCalled();
   });
 
   it('o que demora vira um número de espera, e o resultado não se perde', async () => {

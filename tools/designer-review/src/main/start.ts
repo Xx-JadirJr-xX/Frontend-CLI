@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import { copyFile, mkdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import { basename, join } from 'node:path';
-import { dialog, shell, type MessageBoxOptions, type OpenDialogOptions } from 'electron';
+import { dialog, powerSaveBlocker, shell, type MessageBoxOptions, type OpenDialogOptions } from 'electron';
 import { ask } from '@platform/main/ask';
 import type { AppHost, RunningApp } from '@platform/main/app/run';
 import { launcherOf } from '@platform/main/app/agent-launcher';
@@ -10,7 +10,8 @@ import type { Attachment } from '@platform/shared/session';
 import { DESIGNER_REVIEW_CHANNELS, type AiChoice, type DesignerReviewApi, type DesignerReviewEvent, type TargetChoice } from '@tool/shared/ipc';
 import { decisionKey, statusOf, type Board, type Project, type Reference, type Run, type Screen, type ScreenResult, type Step, type Target as Application } from '@tool/shared/model';
 import { coverageOf, type BoardVerdict, type Latest } from '@tool/shared/coverage';
-import { decide, nameOfSource, parsePull, type VisualScreen } from '@tool/shared/pull';
+import { nameOfSource, parsePull } from '@platform/shared/pull';
+import { decide, type VisualScreen } from '@tool/shared/pull';
 import { withRisk } from '@tool/shared/risk';
 import { newId, screenFor, sideOf, windowHeight } from '@tool/shared/screens';
 import { addStep, describeStep, inSentence } from '@tool/shared/steps';
@@ -25,7 +26,7 @@ import { copyFolder } from './reference/files';
 import { PAGE_SIZE, readReference } from './reference/read';
 import { unpack } from './reference/unpack';
 import { fixedSize, ReferenceView } from './reference/view';
-import { comment } from './pull/repository';
+import { comment } from '@platform/main/pull/repository';
 import { pullComment, pullHtml, pullMarkdown } from './pull/report';
 import { PullService } from './pull/service';
 import { screenParts, toHtml, toMarkdown } from './report';
@@ -71,12 +72,15 @@ export function startDesignerReview({ register, serveAgent, broadcast, showWindo
     outer?.addEventListener('abort', onClosed, { once: true });
     const say = (next: string) => tell({ type: 'review-work', work: { text: next, waits: false } });
     say(text);
+    // With the screen off, some programs stop drawing themselves, and there would be nothing to compare.
+    const awake = powerSaveBlocker.start('prevent-display-sleep');
     try {
       return await start(mine.controller.signal, say);
     } catch (error) {
       if (isStopped(error)) throw new Error('Você interrompeu.', { cause: error });
       throw error;
     } finally {
+      powerSaveBlocker.stop(awake);
       main?.off('closed', onClosed);
       outer?.removeEventListener('abort', onClosed);
       work = null;

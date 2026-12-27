@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
 import { judge } from '../src/main/ai/judge';
 import { navigate } from '../src/main/ai/navigate';
-import { fence, parseReply } from '../src/main/ai/reply';
+import { fence, parseReply } from '@platform/main/reply';
 import { needsConsent } from '../src/main/ai/risk';
 import { isSerious } from '../src/shared/risk';
 import type { Control } from '../src/main/browser/schema';

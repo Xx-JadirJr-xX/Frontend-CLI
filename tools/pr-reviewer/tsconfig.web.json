@@ -1,0 +1,10 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["ESNext", "DOM", "DOM.Iterable"],
+    "jsx": "react-jsx",
+    "types": ["vite/client"],
+    "paths": { "@platform/*": ["../../platform/*"], "@tool/*": ["./src/*"] }
+  },
+  "include": ["src/renderer", "src/shared", "../../platform/renderer/global.d.ts"]
+}

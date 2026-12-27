@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { mkdir, readdir, readFile, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { Project, Run, RunSummary } from '@tool/shared/model';
-import { patientRename, replaceFile } from './replace-file';
+import { patientRename, replaceFile } from '@platform/main/patient-file';
 import * as valid from './validation';
 
 /** More than enough to see what changed. The pictures of each one take a few MB. */

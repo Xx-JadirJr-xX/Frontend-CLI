@@ -7,7 +7,7 @@ Para levar o projeto para o GitHub corporativo, siga [docs/transferencia.md](doc
 ## Regras
 
 - Tudo que é de uma ferramenta fica em `tools/<ferramenta>`: código, testes, roteiros, ícone, documentação e bibliotecas próprias. Uma nunca importa outra.
-- `platform` é de todas. Uma mudança ali afeta as sete: faça pequena, compatível e com teste, e rode `npm run check` inteiro.
+- `platform` é de todas. Uma mudança ali afeta as oito: faça pequena, compatível e com teste, e rode `npm run check` inteiro.
 - `renderer` e `main` só se encontram em `shared`. `tests/architecture.test.ts` confere estas regras.
 - O programa nunca faz login e nunca lê, guarda ou mostra credenciais.
 - Tudo o que vem da página é validado com zod no processo principal.

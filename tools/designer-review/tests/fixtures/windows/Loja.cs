@@ -13,7 +13,8 @@ static class Loja {
   [STAThread]
   static void Main(string[] args) {
     wrong = Array.IndexOf(args, "defeitos") >= 0;
-    if (Array.IndexOf(args, "forms") >= 0) {
+    if (Array.IndexOf(args, "apagada") >= 0) Forms.Application.Run(new Apagada());
+    else if (Array.IndexOf(args, "forms") >= 0) {
       Forms.Application.EnableVisualStyles();
       Forms.Application.Run(new Janela(wrong));
     } else new Application().Run(Wpf());
@@ -76,6 +77,18 @@ static class Loja {
     };
     return window;
   }
+}
+
+/// <summary>Tells what it has and draws nothing, as WPF does with the screen off.</summary>
+class Apagada : Forms.Form {
+  class Mudo : Forms.Button { protected override void OnPaint(Forms.PaintEventArgs e) { e.Graphics.Clear(Draw.Color.White); } }
+  public Apagada() {
+    Text = "Loja de exemplo";
+    ClientSize = new Draw.Size(720, 480);
+    BackColor = Draw.Color.White;
+    Controls.AddRange(new Forms.Control[] { new Mudo { Text = "Novo pedido", Left = 556, Top = 10, Width = 140, Height = 36 }, new Mudo { Text = "Buscar cliente", Left = 48, Top = 100, Width = 140, Height = 36 } });
+  }
+  protected override bool ShowWithoutActivation { get { return true; } }
 }
 
 class Janela : Forms.Form {

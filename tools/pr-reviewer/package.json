@@ -1,0 +1,7 @@
+{
+  "name": "pr-reviewer",
+  "productName": "Revisor de PR",
+  "private": true,
+  "description": "Lê a mudança, compila e testa o aplicativo na tela, e diz se a PR pode entrar.",
+  "main": "out/main/index.js"
+}

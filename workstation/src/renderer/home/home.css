@@ -88,6 +88,11 @@
   color: #e7a6ff;
 }
 
+.tool-icon[data-tool='pr-reviewer'] {
+  background: #14324a;
+  color: #7fd1ff;
+}
+
 .tool-icon[data-tool='video'] {
   background: #4a1d24;
   color: #ff9d9d;
