@@ -81,8 +81,12 @@ export function openScreen(screenId: string, tab: Tab = get().tab): void {
   set({ screenId, tab, panel: null, selected: null });
 }
 
+/** `null` goes back to the screens: to the one that was open or, if it left the review, to the first. */
 export function openPanel(panel: Panel | null): void {
   leaveField();
+  const { project, screenId } = get();
+  const [first] = project?.screens ?? [];
+  if (panel === null && first && !project!.screens.some(({ id }) => id === screenId)) return openScreen(first.id);
   set({ panel });
 }
 export const openTab = (tab: Tab) => set({ tab });

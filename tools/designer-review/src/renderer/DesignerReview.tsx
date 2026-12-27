@@ -38,8 +38,8 @@ export function DesignerReview() {
       : []),
   ];
   const isReviewing = project !== null && chat?.projectId === project.id && chat.running && !chat.closed;
-  // Without screens, the prototype is what there is to see.
-  const shown = project && !project.screens.length && panel === null ? 'reference' : panel;
+  // Without a screen to show, the prototype is what there is to see.
+  const shown = project && panel === null && !project.screens.some(({ id }) => id === screenId) ? 'reference' : panel;
   const places: Place[] = [
     { id: 'home', label: 'Todas as revisões', icon: House, isCurrent: !project, shortcut: 'Alt+Home', run: goHome },
     ...(project

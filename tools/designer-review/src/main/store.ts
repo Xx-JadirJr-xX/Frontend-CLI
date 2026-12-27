@@ -1,17 +1,38 @@
 import { randomUUID } from 'node:crypto';
 import { mkdir, readdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { setTimeout as sleep } from 'node:timers/promises';
 import type { Project, Run, RunSummary } from '@tool/shared/model';
 import * as valid from './validation';
 
 /** More than enough to see what changed. The pictures of each one take a few MB. */
 const KEPT_RUNS = 20;
 
+const HELD = new Set(['EPERM', 'EACCES', 'EBUSY']);
+/** Milliseconds between the attempts, about two seconds in all. */
+const WAITS = [20, 40, 80, 160, 300, 400, 500, 500];
+
+/**
+ * Windows does not replace what is open, even if only to be read: by an antivirus, or by this tool when it
+ * lists the reviews. It waits without blocking, because a read of our own only ends if the process goes on.
+ */
+async function patientRename(from: string, to: string): Promise<void> {
+  for (const wait of WAITS) {
+    try {
+      return await rename(from, to);
+    } catch (error) {
+      if (!HELD.has((error as NodeJS.ErrnoException).code ?? '')) throw error;
+      await sleep(wait);
+    }
+  }
+  return rename(from, to);
+}
+
 /** Never leaves half a file behind: the old one stays until the new one is complete. */
 async function replaceFile(path: string, content: string): Promise<void> {
   const draft = `${path}.${randomUUID()}.tmp`;
   await writeFile(draft, content);
-  await rename(draft, path).catch(async (error: unknown) => {
+  await patientRename(draft, path).catch(async (error: unknown) => {
     await rm(draft, { force: true });
     throw error;
   });
@@ -69,14 +90,14 @@ export class Store {
   async replaceReference(id: string, draft: string, change: (project: Project) => Project): Promise<Project> {
     const current = this.referenceOf(id);
     const old = `${draft}-old`;
-    await rename(current, old);
+    await patientRename(current, old);
     let project: Project;
     try {
-      await rename(draft, current);
+      await patientRename(draft, current);
       project = await this.change(id, change);
     } catch (error) {
       await rm(current, { recursive: true, force: true });
-      await rename(old, current);
+      await patientRename(old, current);
       throw error;
     }
     await rm(old, { recursive: true, force: true }).catch(() => {});
