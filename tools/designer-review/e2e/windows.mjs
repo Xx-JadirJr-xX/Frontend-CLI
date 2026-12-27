@@ -69,6 +69,13 @@ try {
   // The window goes back to the size the user had.
   const { width, height } = (await call('listWindows')).find(({ program }) => program === 'Loja.exe');
   assert.deepEqual([width, height], [720, 480]);
+
+  // As WPF does when the screen is off: comparing with nothing would give only false differences.
+  await reopen('apagada');
+  await compare();
+  await page.getByText(/A imagem da janela saiu em branco/).first().waitFor();
+  assert.deepEqual(await findings(), []);
+  console.log('ok uma imagem em branco não é comparada');
   assert.deepEqual(errors, []);
 } catch (error) {
   await failed(error, 'windows');

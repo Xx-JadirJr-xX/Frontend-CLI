@@ -141,13 +141,56 @@ static class Program {
   }
 
   static object Look(Dictionary<string, object> request) {
+    for (var left = 4; ; left--) {
+      var seen = See((bool)request["picture"]);
+      if (seen != null) return seen;
+      // It may only be late.
+      if (left == 0) throw new Failure("A imagem da janela saiu em branco, mas o programa diz mostrar textos nela. A tela do computador pode estar apagada ou bloqueada. Deixe-a ligada e tente de novo.");
+      Thread.Sleep(500);
+    }
+  }
+
+  static readonly HashSet<string> Worded = new HashSet<string> { "text", "button", "checkbox", "radio", "link", "tab", "menuitem" };
+
+  /// <summary>
+  /// Whether a window tells what it has and shows nothing of it: with the screen off, some programs stop drawing.
+  /// One label may be hidden in some way that the program does not tell. All of them, no.
+  /// </summary>
+  static bool IsBlank(Bitmap picture, List<IntPtr> layers, List<Dictionary<string, object>> found, Native.Rect frame, double scale) {
+    var bytes = Subject.Bytes(picture);
+    for (var layer = 0; layer < layers.Count; layer++) {
+      var content = Native.ContentOf(layers[layer]);
+      var inside = Rectangle.Intersect(new Rectangle(Point.Empty, picture.Size), Rectangle.FromLTRB(content.Left - frame.Left, content.Top - frame.Top, content.Right - frame.Left, content.Bottom - frame.Top));
+      var above = layers.GetRange(layer + 1, layers.Count - layer - 1).ConvertAll(delegate(IntPtr window) { var rect = Native.RectOf(window); return Rectangle.FromLTRB(rect.Left - frame.Left, rect.Top - frame.Top, rect.Right - frame.Left, rect.Bottom - frame.Top); });
+      int words = 0, drawn = 0;
+      foreach (var element in found) {
+        if ((int)element["layer"] != layer || (bool)element["hidden"] || !Worded.Contains((string)element["kind"]) || ((string)element["name"]).Trim() == "") continue;
+        var area = new Rectangle((int)((double)element["x"] * scale), (int)((double)element["y"] * scale), (int)((double)element["width"] * scale), (int)((double)element["height"] * scale));
+        if (area.Width < 4 || area.Height < 4 || !inside.Contains(area) || above.Exists(delegate(Rectangle other) { return other.IntersectsWith(area); })) continue;
+        words++;
+        if (!IsFlat(bytes, picture.Width, area)) { drawn++; break; }
+      }
+      if (words > 1 && drawn == 0) return true;
+    }
+    return false;
+  }
+  static bool IsFlat(byte[] bytes, int width, Rectangle area) {
+    var first = (area.Top * width + area.Left) * 4;
+    for (var y = area.Top; y < area.Bottom; y++) for (var x = area.Left; x < area.Right; x++) for (var part = 0; part < 3; part++) if (bytes[(y * width + x) * 4 + part] != bytes[first + part]) return false;
+    return true;
+  }
+
+  /// <summary>null when a picture was asked for and there is nothing in it.</summary>
+  static object See(bool withPicture) {
     var quiet = Now.Settle(5000, whole);
     var frame = Now.Frame(whole);
     var scale = Now.Scale;
     using (var picture = Now.Picture(whole)) {
       var size = new Size(Math.Max(1, (int)Math.Round(picture.Width / scale)), Math.Max(1, (int)Math.Round(picture.Height / scale)));
-      var found = elements.Read(Now.Layers(), frame, scale);
-      return new Dictionary<string, object> { { "width", size.Width }, { "height", size.Height }, { "scale", scale }, { "quiet", quiet }, { "full", elements.Full }, { "title", Native.TitleOf(Now.Window) }, { "elements", found }, { "picture", (bool)request["picture"] ? Encode(picture, size) : "" } };
+      var layers = Now.Layers();
+      var found = elements.Read(layers, frame, scale);
+      if (withPicture && IsBlank(picture, layers, found, frame, scale)) return null;
+      return new Dictionary<string, object> { { "width", size.Width }, { "height", size.Height }, { "scale", scale }, { "quiet", quiet }, { "full", elements.Full }, { "title", Native.TitleOf(Now.Window) }, { "elements", found }, { "picture", withPicture ? Encode(picture, size) : "" } };
     }
   }
 

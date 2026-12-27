@@ -10,7 +10,7 @@ import { launchPackaged } from '../../testing/packaged.mjs';
 
 const isWindows = process.platform === 'win32';
 const profile = fakeProfile({ claude: readFileSync(new URL('../../testing/fake-claude.cjs', import.meta.url), 'utf8') });
-const TITLES = { 'designer-review': 'Designer Review', video: 'Vídeo', image: 'Imagem', 'ai-compare': 'AI Compare', 'ai-test-generator': 'AI Test Generator', 'svg-icons': 'SVG e ícones' };
+const TITLES = { 'designer-review': 'Designer Review', 'pr-reviewer': 'Revisor de PR', video: 'Vídeo', image: 'Imagem', 'ai-compare': 'AI Compare', 'ai-test-generator': 'AI Test Generator', 'svg-icons': 'SVG e ícones' };
 
 const hub = await launchPackaged(profile);
 try {
@@ -40,7 +40,7 @@ for (const [id, title] of Object.entries(TITLES)) {
     await tool.close();
   }
 }
-console.log('ok as outras seis abrem');
+console.log('ok as outras sete abrem');
 
 const { app, page, errors, close } = await launchPackaged(profile, 'ia-desktop');
 try {

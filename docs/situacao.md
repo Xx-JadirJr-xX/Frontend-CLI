@@ -5,8 +5,9 @@ Atualizado em 27/12/2026.
 ## Resumo
 
 - Versão pública: [a mais recente](https://github.com/Xx-JadirJr-xX/Frontend-CLI/releases/latest). Até a 0.4.0 ela baixa as ferramentas. A partir da 0.5.0, as sete vêm nela
-- Na `main`, ainda sem versão publicada: as PRs 31 a 34. A principal novidade é a revisão de pull requests na Designer Review
-- As seis ferramentas novas estão na primeira versão, ainda sem uso no dia a dia. A situação de cada uma está em [Ferramentas](ferramentas.md)
+- Na `main`, ainda sem versão publicada: as PRs 31 a 35, com a revisão de pull requests na Designer Review
+- Em andamento: o [Revisor de PR](../tools/pr-reviewer/README.md), oitava ferramenta, que compila e testa o aplicativo da PR
+- As sete ferramentas novas estão na primeira versão, ainda sem uso no dia a dia. A situação de cada uma está em [Ferramentas](ferramentas.md)
 
 ## Entregas e revisões
 

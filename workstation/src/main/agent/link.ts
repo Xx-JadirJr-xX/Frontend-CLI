@@ -77,6 +77,8 @@ export interface Workstation {
   doorOf(id: ToolId): DoorAddress | null;
   /** Given by the tool that started the agent, which knows it by this. */
   ticket?: string;
+  /** The only tool that the agent may use, for one that works inside of it. */
+  only?: string;
   /** How long to wait before telling the agent to come back later. */
   patience?: number;
 }
@@ -94,7 +96,7 @@ export class Link implements McpHandler {
     this.agent = PROGRAMS[client] ?? client;
   }
 
-  private offers = () => readOffers(this.workstation.tools);
+  private offers = () => [...readOffers(this.workstation.tools)].filter(([id]) => !this.workstation.only || id === this.workstation.only);
 
   instructions(): string {
     const offers = [...this.offers()];

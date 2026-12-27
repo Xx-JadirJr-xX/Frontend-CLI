@@ -1,7 +1,8 @@
 import { z } from 'zod';
 import type { AiChoice, NewProject, NewPull } from '@tool/shared/ipc';
 import type { Decision, Project, Run, Screen, Step } from '@tool/shared/model';
-import { parsePull, type Pull } from '@tool/shared/pull';
+import { parsePull } from '@platform/shared/pull';
+import type { Pull } from '@tool/shared/pull';
 import { MAX_SIDE } from '@tool/shared/screens';
 import { hasCredentials } from '@tool/shared/address';
 import { isStart } from '@tool/shared/target';
@@ -79,12 +80,12 @@ export const pull: z.ZodType<Pull> = z.object({
   id,
   source: z.discriminatedUnion('kind', [z.object({ kind: z.literal('github'), repo: z.string(), number: z.number().int().positive() }), z.object({ kind: z.literal('local'), path: z.string(), base: z.string(), head: z.string() })]),
   projectId: id.nullable(),
-  info: z.object({ title: z.string(), body: z.string(), author: z.string(), baseRef: z.string(), headRef: z.string(), baseSha: z.string(), headSha: z.string(), additions: z.number(), deletions: z.number(), files: texts, checks: z.array(z.object({ name: z.string(), state: z.string() })) }).nullable(),
+  info: z.object({ title: z.string(), body: z.string(), author: z.string(), baseRef: z.string(), headRef: z.string(), baseSha: z.string(), headSha: z.string(), additions: z.number(), deletions: z.number(), files: texts, checks: z.array(z.object({ name: z.string(), state: z.string() })), fork: z.boolean().optional() }).nullable(),
   startedAt: z.number().nullable(),
   endedAt: z.number().nullable(),
   stages: z.object({ collect: stage, understand: stage, code: stage, verify: stage, visual: stage }),
   understanding: z.object({ summary: z.string(), impact: z.enum(['none', 'low', 'high']), behaviors: texts, screens: texts, risks: texts }).nullable(),
-  findings: z.array(z.object({ id: z.string(), lens: z.string(), severity: z.enum(['critical', 'high', 'medium', 'low']), title: z.string(), file: z.string(), line: z.number(), scenario: z.string(), evidence: z.string(), fix: z.string(), status: z.enum(['pending', 'confirmed', 'refuted', 'uncertain']), note: z.string() })),
+  findings: z.array(z.object({ id: z.string(), lens: z.string(), severity: z.enum(['critical', 'high', 'medium', 'low']), title: z.string(), file: z.string(), line: z.number(), scenario: z.string(), evidence: z.string(), fix: z.string(), status: z.enum(['pending', 'confirmed', 'refuted', 'uncertain']), note: z.string(), by: z.string().optional(), checkedBy: z.string().optional() })),
   visual: z.object({ runId: id, name: z.string(), screens: z.array(z.object({ title: z.string(), verdict: z.enum(['same', 'different', 'missing', 'unverified']), why: z.string(), defects: z.number() })) }).nullable(),
   gaps: texts,
   by: texts,

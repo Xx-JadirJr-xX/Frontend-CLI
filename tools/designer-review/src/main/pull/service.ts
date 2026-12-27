@@ -8,9 +8,10 @@ import type { AgentProvider } from '@platform/main/providers/types';
 import { AGENT_SERVER } from '@platform/shared/agent';
 import { PROVIDERS, type ProviderId } from '@platform/shared/provider';
 import type { AiChoice } from '@tool/shared/ipc';
-import { STAGES, type Pull, type PullSource, type Stage, type StageId } from '@tool/shared/pull';
-import { Repository } from './repository';
-import { reviewCode } from './stages';
+import type { PullSource, Stage } from '@platform/shared/pull';
+import { STAGES, type Pull, type StageId } from '@tool/shared/pull';
+import { Repository } from '@platform/main/pull/repository';
+import { reviewCode } from '@platform/main/pull/stages';
 import { PullStore } from './store';
 
 /** An agent that says nothing for this long has stopped. */
@@ -162,7 +163,11 @@ export class PullService {
       id,
       info,
       diff: await code.diff(),
-      ask: (who, prompt) => this.ask(who === 'reviewer' ? ai : verifier, prompt, id, code, signal),
+      reviewers: [PROVIDERS[ai.provider].name],
+      ask: async (who, prompt) => {
+        const asked = who === 'reviewer' ? ai : verifier;
+        return { text: await this.ask(asked, prompt, id, code, signal), by: PROVIDERS[asked.provider].name };
+      },
       stage: this.stage,
       tell: ({ gap, ...change }) => this.change((pull) => ({ ...pull, ...change, gaps: gap ? [...pull.gaps, gap] : pull.gaps })),
       signal,
@@ -181,7 +186,7 @@ export class PullService {
         prompt,
         settings: { model, effort, permission: 'ask' },
         tools: false,
-        servers: { [AGENT_SERVER]: { command, args: [...args, '--ticket', ticket] } },
+        servers: { [AGENT_SERVER]: { command, args: [...args, '--ticket', ticket, '--only', 'designer-review'] } },
         signal: AbortSignal.any([signal, AbortSignal.timeout(LONGEST_ANSWER)]),
       });
       if (error) throw new Error(error);

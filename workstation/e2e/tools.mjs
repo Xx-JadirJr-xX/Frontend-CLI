@@ -31,13 +31,13 @@ const row = cards.filter({ hasText: 'AI Compare' });
 try {
   page.setDefaultTimeout(30_000);
   await page.getByRole('heading', { name: 'Ferramentas', level: 1 }).waitFor();
-  assert.equal(await cards.count(), 7);
-  assert.equal(await page.getByRole('button', { name: /^Abrir / }).count(), 7);
+  assert.equal(await cards.count(), 8);
+  assert.equal(await page.getByRole('button', { name: /^Abrir / }).count(), 8);
   assert.equal(await page.getByRole('button', { name: /baixar|instalar|atualiza/i }).count(), 0);
   const { version } = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
   await page.getByText(`Versão ${version}`, { exact: true }).waitFor();
   await page.screenshot({ path: join(shots, 'home.png') });
-  console.log('ok mostra as sete, prontas para abrir');
+  console.log('ok mostra as oito, prontas para abrir');
 
   await page.getByRole('button', { name: 'Abrir AI Compare' }).click();
   await row.getByText('comparando').waitFor();

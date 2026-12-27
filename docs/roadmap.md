@@ -6,7 +6,7 @@ O roadmap tem etapas, e não datas. Uma etapa só começa quando a anterior cump
 
 ## Onde estamos
 
-A versão 0.5.0 está publicada, com sete ferramentas em um programa, para Windows e Ubuntu. O IA Desktop está pronto. As outras seis estão na primeira versão, ainda sem uso no dia a dia.
+A versão 0.5.0 está publicada, com sete ferramentas em um programa, para Windows e Ubuntu. Na `main` há mais uma, o Revisor de PR. O IA Desktop está pronto. As outras sete estão na primeira versão, ainda sem uso no dia a dia.
 
 ## Etapa 1: fechar o que está aberto
 
@@ -65,7 +65,8 @@ Vem das listas já registradas no plano de cada uma, e de limites conhecidos. O 
 |---|---|
 | [AI Compare](../tools/ai-compare/PLANO.md) | Comparar trabalho em código, conjuntos de pedidos, voto sem ver os nomes, repetir um participante |
 | [AI Test Generator](../tools/ai-test-generator/README.md) | Branch inteiro como alvo, requisitos em PDF e Word, repositórios com vários projetos |
-| [Designer Review](../tools/designer-review/PLANO.md) | Partes de um site dentro de `iframe`. Nas PRs: compilar e abrir a aplicação, executar cenários de teste e avaliar o visual sem protótipo |
+| [Designer Review](../tools/designer-review/PLANO.md) | Partes de um site dentro de `iframe`. |
+| [Revisor de PR](../tools/pr-reviewer/PLANO.md) | Conferir em outra IA os problemas visuais, editar e repetir cenários, revisar só o que mudou |
 | [Imagem](../tools/image/PLANO.md) | HEIC, receitas para várias imagens, remover o fundo, camadas, saída em GIF |
 | [SVG e ícones](../tools/svg-icons/PLANO.md) | Mexer nos pontos com o mouse, ícones monocromático do Android e escuro do iOS |
 | [Vídeo](../tools/video/PLANO.md) | Transições, várias trilhas, legendas automáticas, gravação de tela, forma de onda, AV1 |

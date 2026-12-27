@@ -4,11 +4,12 @@ import { mkdtemp, open } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { decide, parsePull, type CodeFinding, type Pull, type Stage, type StageId } from '@tool/shared/pull';
+import { parsePull, type CodeFinding, type Stage } from '@platform/shared/pull';
+import { decide, type Pull, type StageId } from '@tool/shared/pull';
 import { AgentService, type AgentTools } from '../src/main/agent/service';
 import { pullComment, pullHtml, pullMarkdown } from '../src/main/pull/report';
-import { readView, Repository } from '../src/main/pull/repository';
-import { mergeCopies, reviewCode } from '../src/main/pull/stages';
+import { readView, Repository } from '@platform/main/pull/repository';
+import { mergeCopies, reviewCode } from '@platform/main/pull/stages';
 import { PullService, type PullTools } from '../src/main/pull/service';
 import { PullStore } from '../src/main/pull/store';
 
@@ -75,10 +76,10 @@ describe('etapas do código', () => {
     const gaps: string[] = [];
     let findings: CodeFinding[] = [];
     await reviewCode({
-      id: 'p', info: { ...info, files }, diff: '+ a - b', signal: new AbortController().signal,
+      id: 'p', info: { ...info, files }, diff: '+ a - b', reviewers: ['Claude'], signal: new AbortController().signal,
       ask: async (who, prompt) => {
         const said = answer(prompt, who);
-        return typeof said === 'string' ? said : json(said);
+        return { text: typeof said === 'string' ? said : json(said), by: who };
       },
       stage: (id, status) => (stages[id] = status),
       tell: (change) => {

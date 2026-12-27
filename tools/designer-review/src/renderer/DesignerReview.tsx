@@ -5,7 +5,7 @@ import { ToolFrame } from '@platform/renderer/shell/ToolFrame';
 import { useActivity } from '@platform/renderer/useActivity';
 import { House, Link2, ListChecks, LoaderCircle, Monitor } from 'lucide-react';
 import { statusOf } from '@tool/shared/model';
-import { nameOfSource } from '@tool/shared/pull';
+import { nameOfSource } from '@platform/shared/pull';
 import { HomeScreen } from './home/HomeScreen';
 import { NewReview } from './home/NewReview';
 import { useAiStatuses } from './project/AiPicker';

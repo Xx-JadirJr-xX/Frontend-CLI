@@ -11,7 +11,7 @@ import { describeStep, inSentence } from '@tool/shared/steps';
 import { coverageOf, inShort, VERDICTS, type Latest } from '@tool/shared/coverage';
 import { fileOf, nameOfTarget } from '@tool/shared/target';
 import { listControls, toStep } from '../ai/navigate';
-import { fence } from '../ai/reply';
+import { fence } from '@platform/main/reply';
 import { needsConsent } from '../ai/risk';
 import type { Control } from '../browser/schema';
 import { isSite } from '../browser/sessions';
@@ -19,8 +19,8 @@ import { follow } from '../review';
 import type { Target } from '../target';
 import type { OpenWindow } from '../windows/schema';
 import { ACTIONS, type ActionName, type InputOf } from './actions';
-import { READING, readCode } from '../pull/reading';
-import type { Repository } from '../pull/repository';
+import { READING, readCode } from '@platform/main/pull/reading';
+import type { Repository } from '@platform/main/pull/repository';
 
 /** Someone who left the agent with a window open gets it back after this. */
 const IDLE = 10 * 60_000;

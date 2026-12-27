@@ -1,5 +1,6 @@
 import type { ProviderId } from '@platform/shared/provider';
-import type { Pull, PullSource, PullVerdict } from './pull';
+import type { PullSource, PullVerdict } from '@platform/shared/pull';
+import type { Pull } from './pull';
 import type { Decision, Project, Run, RunSummary, Screen, Step } from './model';
 
 /** A reference the user picked in a window of the system. The page only gets a name for it. */

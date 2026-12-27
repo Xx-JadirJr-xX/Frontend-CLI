@@ -11,7 +11,7 @@ import { McpServer } from './mcp';
 declare const __VERSION__: string;
 
 /** `app` is only given in development, where the executable is an Electron that has to be told what to run. */
-const { values } = parseArgs({ options: { root: { type: 'string' }, tools: { type: 'string' }, app: { type: 'string' }, ticket: { type: 'string' } } });
+const { values } = parseArgs({ options: { root: { type: 'string' }, tools: { type: 'string' }, app: { type: 'string' }, ticket: { type: 'string' }, only: { type: 'string' } } });
 if (!values.root || !values.tools) throw new Error('Missing --root or --tools.');
 const { app, tools } = values;
 const root = resolve(values.root);
@@ -19,6 +19,7 @@ const root = resolve(values.root);
 const link = new Link({
   tools,
   ...(values.ticket && { ticket: values.ticket }),
+  ...(values.only && { only: values.only }),
   doorOf: (id) => readDoor(root, id),
   openTool(id) {
     // The tool runs in the same executable, working as Electron again.

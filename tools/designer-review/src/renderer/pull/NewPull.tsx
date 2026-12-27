@@ -1,7 +1,7 @@
 import { errorText } from '@platform/renderer/ui/format';
 import { Folder, GitPullRequest } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
-import { parsePull } from '@tool/shared/pull';
+import { parsePull } from '@platform/shared/pull';
 import { changePullDraft, createPull, goHome, useReview } from '../store';
 import { ProjectPicker } from './ProjectPicker';
 

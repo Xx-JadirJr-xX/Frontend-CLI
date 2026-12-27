@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import type { Finding, ScreenResult } from '@tool/shared/model';
-import { fence, parseReply } from './reply';
+import { fence, parseReply } from '@platform/main/reply';
 
 /** More than this in one question, and the answer gets worse. The most serious ones go first. */
 const MAX_FINDINGS = 80;

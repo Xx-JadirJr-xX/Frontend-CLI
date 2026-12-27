@@ -1,4 +1,5 @@
-import { CODE_SEVERITIES, decide, FINDING_STATUS, nameOfSource, PULL_VERDICTS, relevant, STAGES, type CodeFinding, type Pull, type StageId } from '@tool/shared/pull';
+import { CODE_SEVERITIES, FINDING_STATUS, nameOfSource, relevant, type CodeFinding, PULL_VERDICTS } from '@platform/shared/pull';
+import { decide, STAGES, type Pull, type StageId } from '@tool/shared/pull';
 import { VERDICTS } from '@tool/shared/coverage';
 import { escape, pageOf, plain } from '../report';
 

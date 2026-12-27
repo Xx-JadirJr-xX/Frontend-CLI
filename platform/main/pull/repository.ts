@@ -4,8 +4,8 @@ import { existsSync } from 'node:fs';
 import { mkdir, rm } from 'node:fs/promises';
 import { basename, join, resolve } from 'node:path';
 import { z } from 'zod';
-import type { PullInfo, PullSource } from '@tool/shared/pull';
-import { patientRename } from '../replace-file';
+import type { OpenPull, PullInfo, PullSource } from '@platform/shared/pull';
+import { patientRename } from '@platform/main/patient-file';
 
 /** The first clone of a large repository takes this long. */
 const LIMIT = 10 * 60_000;
@@ -23,7 +23,7 @@ function run(program: 'git' | 'gh', args: string[], { cwd, signal, allowExit = [
 }
 
 /** Nothing that the repository brings is executed: no hooks, no monitors, no programs that check signatures. */
-const git = (args: string[], options?: Parameters<typeof run>[2]) => run('git', ['-c', 'core.hooksPath=/dev/null', '-c', 'core.fsmonitor=false', '-c', 'log.showSignature=false', '-c', 'core.quotepath=false', '-c', 'color.ui=false', ...args], options);
+const git = (args: string[], options?: Parameters<typeof run>[2]) => run('git', ['-c', 'core.hooksPath=/dev/null', '-c', 'core.fsmonitor=false', '-c', 'log.showSignature=false', '-c', 'core.quotepath=false', '-c', 'core.longpaths=true', '-c', 'color.ui=false', ...args], options);
 
 const lines = (text: string) => text.split('\n').map((line) => line.trim()).filter(Boolean);
 /** Names of files, exactly as they are: with `-z` Git neither quotes nor escapes them. */
@@ -37,13 +37,14 @@ const view = z.object({
   headRefName: z.string(),
   baseRefOid: z.string(),
   headRefOid: z.string(),
+  isCrossRepository: z.boolean().nullish(),
   statusCheckRollup: z.array(z.looseObject({ name: z.string().nullish(), context: z.string().nullish(), conclusion: z.string().nullish(), state: z.string().nullish(), status: z.string().nullish() })).nullish(),
 });
-type Head = Pick<PullInfo, 'title' | 'body' | 'author' | 'baseRef' | 'headRef' | 'baseSha' | 'headSha' | 'checks'>;
+type Head = Pick<PullInfo, 'title' | 'body' | 'author' | 'baseRef' | 'headRef' | 'baseSha' | 'headSha' | 'checks' | 'fork'>;
 
 /** What `gh pr view` says. */
 export function readView(text: string): Head {
-  const { title, body, author, baseRefName, headRefName, baseRefOid, headRefOid, statusCheckRollup } = view.parse(JSON.parse(text));
+  const { title, body, author, baseRefName, headRefName, baseRefOid, headRefOid, isCrossRepository, statusCheckRollup } = view.parse(JSON.parse(text));
   return {
     title,
     body: body ?? '',
@@ -53,6 +54,7 @@ export function readView(text: string): Head {
     baseSha: baseRefOid,
     headSha: headRefOid,
     checks: (statusCheckRollup ?? []).map((check) => ({ name: check.name ?? check.context ?? '', state: check.conclusion || check.state || check.status || '' })),
+    ...(isCrossRepository && { fork: true }),
   };
 }
 
@@ -100,6 +102,17 @@ export class Repository {
 
   private readonly at = (before: boolean) => (before ? this.info.baseSha : this.info.headSha);
 
+  /**
+   * Puts the files of the pull request in a folder, to be compiled. Whoever asks for it deletes the folder
+   * afterwards. It is not interrupted halfway, so nothing is written there after that.
+   */
+  async checkout(folder: string): Promise<void> {
+    this.signal?.throwIfAborted();
+    // Git still knows the ones that were deleted.
+    await git(['worktree', 'prune'], { cwd: this.folder });
+    await git(['worktree', 'add', '--detach', '--force', folder, this.info.headSha], { cwd: this.folder });
+  }
+
   diff(file?: string): Promise<string> {
     return git(['--literal-pathspecs', 'diff', '--no-ext-diff', '--no-textconv', '-M', this.info.baseSha, this.info.headSha, ...(file ? ['--', file] : [])], { cwd: this.folder, signal: this.signal });
   }
@@ -127,9 +140,16 @@ export class Repository {
   }
 }
 
+const listed = z.array(z.object({ number: z.number(), title: z.string(), headRefName: z.string(), additions: z.number(), deletions: z.number() }));
+/** The pull requests of a repository of GitHub that wait for someone. */
+export async function openPulls(repo: string): Promise<OpenPull[]> {
+  const found = listed.parse(JSON.parse(await run('gh', ['pr', 'list', '-R', repo, '--limit', '50', '--json', 'number,title,headRefName,additions,deletions'])));
+  return found.map(({ headRefName, ...pull }) => ({ ...pull, branch: headRefName }));
+}
+
 async function fromGitHub({ repo, number }: Extract<PullSource, { kind: 'github' }>, clones: string, say: (text: string) => void, signal?: AbortSignal): Promise<{ folder: string; head: Head }> {
   say(`Lendo ${repo}#${number} no GitHub`);
-  const head = readView(await run('gh', ['pr', 'view', String(number), '-R', repo, '--json', 'title,body,author,baseRefName,headRefName,baseRefOid,headRefOid,statusCheckRollup'], { signal }));
+  const head = readView(await run('gh', ['pr', 'view', String(number), '-R', repo, '--json', 'title,body,author,baseRefName,headRefName,baseRefOid,headRefOid,isCrossRepository,statusCheckRollup'], { signal }));
   const folder = join(clones, folderOf(repo));
   await clone(folder, (draft) => {
     say('Copiando o repositório, só na primeira vez');

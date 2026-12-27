@@ -1,9 +1,10 @@
-import { Clapperboard, Columns2, Image, ListChecks, ScanEye, Shapes } from 'lucide-react';
+import { Clapperboard, Columns2, GitPullRequest, Image, ListChecks, ScanEye, Shapes } from 'lucide-react';
 import type { ReactNode } from 'react';
 import type { ToolId } from '@platform/shared/tools';
 
 const DRAWINGS: Record<Exclude<ToolId, 'ia-desktop'>, ReactNode> = {
   'designer-review': <ScanEye size={22} />,
+  'pr-reviewer': <GitPullRequest size={22} />,
   video: <Clapperboard size={22} />,
   image: <Image size={22} />,
   'ai-compare': <Columns2 size={22} />,

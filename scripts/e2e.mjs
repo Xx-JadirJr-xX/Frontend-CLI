@@ -6,7 +6,7 @@ import { chosenApps, folderOf, pool, root, run } from './apps.mjs';
 /** Needs the package of a tool to be made first. */
 const SEPARATE = new Set(['package.mjs']);
 /** Uses the real mouse, so no other window may come in front. */
-const ALONE = new Set(['windows-record.mjs']);
+const ALONE = new Set(['windows-record.mjs', 'windows-steps.mjs', 'windows-driver.mjs']);
 /** About the programs of Windows. */
 const isPossible = (file) => process.platform === 'win32' || !/^windows/.test(file);
 
