@@ -1,0 +1,3590 @@
+{
+  "ai": {
+    "provider": "claude",
+    "model": "haiku",
+    "effort": "low"
+  },
+  "seconds": 249,
+  "audit": {
+    "startedAt": 1798240592408,
+    "endedAt": 1798240808270,
+    "by": "Claude Code",
+    "summary": "Revisão completa do protótipo Cinevia contra a aplicação em http://127.0.0.1:59249, com links verificados. Cinco telas do protótipo e um estado extra (Início com mouse em Assistir) foram comparados. Não alterei o código: esta revisão só mede e opina.\n\nO que está pior:\n- Catálogo (26 defeitos): a grade tem 4 colunas e o protótipo tem 5, com os mesmos 15 títulos. Isso desloca todos os cards e muda a largura deles (224 px contra 284 px). O campo de busca tem 220 px contra 320 px e fica mais à esquerda. O filtro \"Todos\" não aparece como ativo.\n- Início (33 defeitos, contando o hover): o botão Assistir é laranja (#F97316) e o protótipo pede vermelho (#E50914). O título da linha diz \"Continue assistindo\" e o protótipo diz \"Continuar assistindo\". Os espaçamentos verticais das linhas de cards estão diferentes, e a página tem 824 px de altura contra 800 px. O botão Mais informações tem 36 px de altura (protótipo: 48 px) e leva ao Catálogo, quando deveria levar a Detalhes do título.\n- Detalhes do título (4 defeitos): falta o botão \"+ Minha lista\". O título está em peso normal e o protótipo pede negrito. A sinopse está em #4A4A4A, quase invisível, contra #E5E5E5 no protótipo. O link \"Voltar ao início\" leva a Quem está assistindo, e deveria levar a Início.\n- Quem está assistindo (9 defeitos): os avatares são círculos e o protótipo usa quadrados. O título tem 32 px contra 40 px. O botão Gerenciar perfis tem 150×32 px contra 200×44 px.\n- Configurações (6 medidas, 2 defeitos): Cancelar e Salvar estão alinhados à esquerda; o protótipo os alinha à direita. A medida indica que o botão Salvar está em estado diferente do protótipo, mas as duas imagens parecem iguais em cinza, então isso precisa de conferência visual.\n\nO que se repete: o botão Assistir laranja aparece em Início e no hover; o espaçamento vertical divergente aparece em todas as linhas de cards; o link Mais informações leva ao Catálogo e não aos Detalhes. A grade do catálogo causa vários dos defeitos de largura e posição.\n\nConteúdo e ruído: os títulos, a sinopse de exemplo e os nomes de perfil são iguais nas duas telas, então não há diferença de conteúdo que pese. As diferenças de identificação dos interruptores em Configurações são ruído: os três interruptores aparecem nas duas telas.\n\nNão verificado: não há tela sem comparação. Nenhuma tela ficou fora da revisão. Não testei estados além dos passos guardados (por exemplo, a busca digitada, a rolagem da página, o estado ativo de cada filtro).",
+    "notes": {}
+  },
+  "screens": [
+    {
+      "id": "bdcb7b12",
+      "title": "Quem está assistindo",
+      "boardId": "Perfis.dc.html",
+      "width": 1280,
+      "height": 800,
+      "referenceSteps": [],
+      "url": "http://127.0.0.1:59249",
+      "steps": [
+        {
+          "id": "a844ee2c",
+          "risky": false,
+          "do": "click",
+          "on": {
+            "role": "link",
+            "name": "Trocar perfil",
+            "text": "Trocar perfil",
+            "path": "body > div > nav > a:nth-of-type(4)",
+            "x": 1195.47,
+            "y": 60
+          }
+        }
+      ],
+      "ignored": []
+    },
+    {
+      "id": "ec9a44a3",
+      "title": "Início",
+      "boardId": "Main.dc.html",
+      "width": 1280,
+      "height": 800,
+      "referenceSteps": [],
+      "url": "http://127.0.0.1:59249",
+      "steps": [],
+      "ignored": []
+    },
+    {
+      "id": "c976d453",
+      "title": "Detalhes do título",
+      "boardId": "Detalhe.dc.html",
+      "width": 1280,
+      "height": 800,
+      "referenceSteps": [],
+      "url": "http://127.0.0.1:59249",
+      "steps": [
+        {
+          "id": "84369a43",
+          "risky": false,
+          "do": "click",
+          "on": {
+            "role": "link",
+            "name": "Assistir",
+            "text": "Assistir",
+            "path": "body > div > main > section:nth-of-type(1) > div > a:nth-of-type(1)",
+            "x": 128,
+            "y": 312
+          }
+        }
+      ],
+      "ignored": []
+    },
+    {
+      "id": "e02f0dbe",
+      "title": "Catálogo",
+      "boardId": "Catalogo.dc.html",
+      "width": 1280,
+      "height": 800,
+      "referenceSteps": [],
+      "url": "http://127.0.0.1:59249",
+      "steps": [
+        {
+          "id": "7dbbef27",
+          "risky": false,
+          "do": "click",
+          "on": {
+            "role": "link",
+            "name": "Catálogo",
+            "text": "Catálogo",
+            "path": "body > div > nav > a:nth-of-type(2)",
+            "x": 273.29,
+            "y": 60
+          }
+        }
+      ],
+      "ignored": []
+    },
+    {
+      "id": "aa76a17b",
+      "title": "Configurações",
+      "boardId": "Configuracoes.dc.html",
+      "width": 1280,
+      "height": 800,
+      "referenceSteps": [],
+      "url": "http://127.0.0.1:59249",
+      "steps": [
+        {
+          "id": "0d49dca0",
+          "risky": false,
+          "do": "click",
+          "on": {
+            "role": "link",
+            "name": "Configurações",
+            "text": "Configurações",
+            "path": "body > div > nav > a:nth-of-type(3)",
+            "x": 373.47,
+            "y": 60
+          }
+        }
+      ],
+      "ignored": []
+    },
+    {
+      "id": "hover001",
+      "title": "Início: mouse em cima de Assistir",
+      "boardId": "Main.dc.html",
+      "width": 1280,
+      "height": 800,
+      "referenceSteps": [
+        {
+          "id": "passo001",
+          "risky": false,
+          "do": "hover",
+          "on": {
+            "role": "link",
+            "name": "Assistir",
+            "text": "Assistir",
+            "path": "",
+            "x": 128,
+            "y": 300
+          }
+        }
+      ],
+      "url": "http://127.0.0.1:59249",
+      "steps": [
+        {
+          "id": "passo002",
+          "risky": false,
+          "do": "hover",
+          "on": {
+            "role": "link",
+            "name": "Assistir",
+            "text": "Assistir",
+            "path": "",
+            "x": 128,
+            "y": 300
+          }
+        }
+      ],
+      "ignored": []
+    }
+  ],
+  "asked": [],
+  "chat": {
+    "projectId": "b8b7d207-a01f-4473-9906-0237f0fe018b",
+    "running": false,
+    "closed": false,
+    "lines": [
+      {
+        "id": "toolu_01HC2TvDWdCybSp1NPFdCMEj",
+        "kind": "action",
+        "text": "Começar uma revisão completa",
+        "state": "ok"
+      },
+      {
+        "id": "toolu_01JyhhmqSSPhCXDrKCnumouv",
+        "kind": "action",
+        "text": "Ler uma revisão",
+        "state": "ok"
+      },
+      {
+        "id": "msg_011CiPJ8kHY2JqxRUL4nkS4C:0",
+        "kind": "assistant",
+        "text": "Vou abrir a aplicação na primeira tela, \"Quem está assistindo\", para ver em que estado ela está."
+      },
+      {
+        "id": "toolu_01UJtBXV8rwoE6yJBuG1gknd",
+        "kind": "action",
+        "text": "Abrir a aplicação ou o protótipo",
+        "state": "ok"
+      },
+      {
+        "id": "msg_011CiPJ951uxTRzf8Y3ZnHYJ:1",
+        "kind": "assistant",
+        "text": "A aplicação abriu na tela Início, não em \"Quem está assistindo\". Vou clicar em \"Trocar perfil\" para chegar à tela de perfis."
+      },
+      {
+        "id": "toolu_01HngcZWMfKq3962PFbV6zzV",
+        "kind": "action",
+        "text": "Fazer um passo",
+        "state": "ok"
+      },
+      {
+        "id": "toolu_019XMLabxmfJ2oEei6ntbwEZ",
+        "kind": "action",
+        "text": "Guardar os passos",
+        "state": "ok"
+      },
+      {
+        "id": "msg_011CiPJ9Ho7arcH9noeW8c4w:1",
+        "kind": "assistant",
+        "text": "A tela de perfis já tem passos. Agora vou preparar \"Detalhes do título\" a partir do início: abro a aplicação e clico em \"Assistir\"."
+      },
+      {
+        "id": "toolu_014AEqRBBEF3NHkojNja8ZzU",
+        "kind": "action",
+        "text": "Abrir a aplicação ou o protótipo",
+        "state": "ok"
+      },
+      {
+        "id": "toolu_014Lv9XU5iKNBLS9ZjD3qWCc",
+        "kind": "action",
+        "text": "Fazer um passo",
+        "state": "ok"
+      },
+      {
+        "id": "toolu_012jzo978VAHCj8ZYWy1NXYZ",
+        "kind": "action",
+        "text": "Guardar os passos",
+        "state": "ok"
+      },
+      {
+        "id": "toolu_01CahQfqmmM5kUTy7PtB7NFi",
+        "kind": "action",
+        "text": "Abrir a aplicação ou o protótipo",
+        "state": "ok"
+      },
+      {
+        "id": "msg_011CiPJ9wG7kqnyUf7pjvdJq:0",
+        "kind": "assistant",
+        "text": "Para \"Catálogo\", clico no link do menu superior."
+      },
+      {
+        "id": "toolu_01Xr8XWNTyh7UXdf6myFjm1f",
+        "kind": "action",
+        "text": "Fazer um passo",
+        "state": "ok"
+      },
+      {
+        "id": "toolu_018wNSVNDFsjSHdadiTQ7H5G",
+        "kind": "action",
+        "text": "Guardar os passos",
+        "state": "ok"
+      },
+      {
+        "id": "toolu_012zjyNrxZXPFqEp3pBmmsKJ",
+        "kind": "action",
+        "text": "Abrir a aplicação ou o protótipo",
+        "state": "ok"
+      },
+      {
+        "id": "toolu_015RQHHaGYUY4ivTbYwgZyzz",
+        "kind": "action",
+        "text": "Fazer um passo",
+        "state": "ok"
+      },
+      {
+        "id": "toolu_012sJ6yz7hSDazUVEvwyVMjz",
+        "kind": "action",
+        "text": "Guardar os passos",
+        "state": "ok"
+      },
+      {
+        "id": "toolu_01AVrGDB9srngTcnDUQmXFqW",
+        "kind": "action",
+        "text": "Abrir a aplicação ou o protótipo",
+        "state": "ok"
+      },
+      {
+        "id": "msg_011CiPJAbn8EAjzmjwqxjTdp:1",
+        "kind": "assistant",
+        "text": "A tela de hover já tem passos guardados que funcionam, então não vou substituí-los. Passo o mouse em \"Assistir\" só para confirmar o estado."
+      },
+      {
+        "id": "toolu_014yvTY7cT64qGAic2caYzvF",
+        "kind": "action",
+        "text": "Fazer um passo",
+        "state": "ok"
+      },
+      {
+        "id": "msg_011CiPJAoVaNscXeR6qyTk5F:1",
+        "kind": "assistant",
+        "text": "Agora abro a tela Início, que não precisa de passos, e comparo todas as telas prontas."
+      },
+      {
+        "id": "toolu_015VHPJ9MHBiyjRq3rTe5teL",
+        "kind": "action",
+        "text": "Abrir a aplicação ou o protótipo",
+        "state": "ok"
+      },
+      {
+        "id": "toolu_01VxiA2rvrgTo3VpGLP5L7oV",
+        "kind": "action",
+        "text": "Comparar",
+        "state": "ok"
+      },
+      {
+        "id": "toolu_01RTEt5ucSu2BcRoMtyEzMGF",
+        "kind": "action",
+        "text": "Esperar o resultado",
+        "state": "ok"
+      },
+      {
+        "id": "toolu_01LWvr7NcjAMnZnFmK2S3ncp",
+        "kind": "action",
+        "text": "Esperar o resultado",
+        "state": "ok"
+      },
+      {
+        "id": "toolu_01Eo2LB1kVT6LtZGWHkYbDbo",
+        "kind": "action",
+        "text": "Ler as diferenças",
+        "state": "ok"
+      },
+      {
+        "id": "toolu_01QuGHoKmn4iDHJid9UZoD24",
+        "kind": "action",
+        "text": "Ler as diferenças",
+        "state": "ok"
+      },
+      {
+        "id": "toolu_013Wqgaprj2kRfjLutyxxzhg",
+        "kind": "action",
+        "text": "Ler as diferenças",
+        "state": "ok"
+      },
+      {
+        "id": "toolu_01HhDhi96cvWGQ5WvCbUfP4L",
+        "kind": "action",
+        "text": "Ler as diferenças",
+        "state": "ok"
+      },
+      {
+        "id": "toolu_013os5sZmTP9cARtSFdFK2VW",
+        "kind": "action",
+        "text": "Ler as diferenças",
+        "state": "ok"
+      },
+      {
+        "id": "toolu_01S8KWWdAAbeeovSmzfpx3kD",
+        "kind": "action",
+        "text": "Ler as diferenças",
+        "state": "ok"
+      },
+      {
+        "id": "msg_011CiPJMBcdGdKyNEAiPM1Ez:1",
+        "kind": "assistant",
+        "text": "Tenho as medidas de todas as telas. Antes de opinar sobre o catálogo, que tem muitas diferenças, vou ver as duas imagens."
+      },
+      {
+        "id": "toolu_013PMXVs18k7cVHUEpKBmKnm",
+        "kind": "action",
+        "text": "Ver a imagem",
+        "state": "ok"
+      },
+      {
+        "id": "toolu_01Ng7asLZhetGokVQHrseS4b",
+        "kind": "action",
+        "text": "Ver a imagem",
+        "state": "ok"
+      },
+      {
+        "id": "msg_011CiPJMMHnhjKLA8iPVpR2e:1",
+        "kind": "assistant",
+        "text": "O catálogo do protótipo tem 5 colunas e a aplicação tem 4, com os mesmos 15 títulos. Agora vou ver o protótipo de Configurações, porque as diferenças dos interruptores se contradizem."
+      },
+      {
+        "id": "toolu_01T9jLR25WmJik36gnk7UqPZ",
+        "kind": "action",
+        "text": "Ver a imagem",
+        "state": "ok"
+      },
+      {
+        "id": "msg_011CiPJMnXLWhvdtoSiCoGin:1",
+        "kind": "assistant",
+        "text": "Na tela de Configurações, o protótipo alinha \"Cancelar\" e \"Salvar\" à direita, e a aplicação os deixa à esquerda. Falta conferir o protótipo de perfis, porque a medida de arredondamento dos avatares parece inverter o que vejo."
+      },
+      {
+        "id": "toolu_01WJ7gvodptoStrWXUKT6rU2",
+        "kind": "action",
+        "text": "Ver a imagem",
+        "state": "ok"
+      },
+      {
+        "id": "msg_011CiPJNPeT8Vqh5Xqf1qxzj:1",
+        "kind": "assistant",
+        "text": "Tenho o que preciso para opinar. A medida de arredondamento dos perfis estava invertida na minha leitura: a aplicação mostra círculos e o protótipo, quadrados. Vou registrar as opiniões das seis telas."
+      },
+      {
+        "id": "toolu_016Z1HXPt6GTz2Ysp1qjzvFe",
+        "kind": "action",
+        "text": "Opinar sobre as diferenças",
+        "state": "ok"
+      },
+      {
+        "id": "toolu_01EunSLGhbaH4o3nDktgTdJ4",
+        "kind": "action",
+        "text": "Opinar sobre as diferenças",
+        "state": "ok"
+      },
+      {
+        "id": "toolu_01YAWPcuVL9ySrukiLbxgAXY",
+        "kind": "action",
+        "text": "Opinar sobre as diferenças",
+        "state": "ok"
+      },
+      {
+        "id": "toolu_01Vw56kUWTbNkmCXJCEhWMyp",
+        "kind": "action",
+        "text": "Opinar sobre as diferenças",
+        "state": "ok"
+      },
+      {
+        "id": "toolu_01ML9aPfrNhTvk7NTk15C987",
+        "kind": "action",
+        "text": "Opinar sobre as diferenças",
+        "state": "ok"
+      },
+      {
+        "id": "toolu_01Jn2HkF2U7srES6X6HCkmzT",
+        "kind": "action",
+        "text": "Opinar sobre as diferenças",
+        "state": "ok"
+      },
+      {
+        "id": "msg_011CiPJQ3nRCEe4n7uoMhYY7:1",
+        "kind": "assistant",
+        "text": "Todas as seis telas comparadas têm opiniões. Agora confiro a cobertura para ver se falta alguma."
+      },
+      {
+        "id": "toolu_013SpaAG4QzP3giNpNiWLLBk",
+        "kind": "action",
+        "text": "Ver a cobertura",
+        "state": "ok"
+      },
+      {
+        "id": "toolu_019iea36mNLiZUAiwTiYPJfg",
+        "kind": "action",
+        "text": "Terminar a revisão completa",
+        "state": "ok"
+      },
+      {
+        "id": "msg_011CiPJQd3fUnarMhW7Q9y1b:0",
+        "kind": "assistant",
+        "text": "A revisão terminou. As cinco telas do protótipo foram comparadas, mais um estado extra (Início com o mouse em \"Assistir\"). Todas têm diferenças, e nenhuma está igual. Não alterei o código: usei só as ações da Designer Review, que medem e opinam.\n\n**Telas e defeitos (todos classificados como defeito, salvo indicação)**\n\n- **Catálogo (26):** a grade tem 4 colunas na aplicação e 5 no protótipo, com os mesmos 15 títulos. Isso desloca todos os cards e muda a largura deles (224 px contra 284 px). A busca tem 220 px contra 320 px. O filtro \"Todos\" não aparece como ativo. As medidas de \"espaço à esquerda\" com -1.184 px são consequência da grade.\n- **Início (33, contando o hover):** o botão Assistir é laranja (#F97316) e o protótipo pede vermelho (#E50914). A linha diz \"Continue assistindo\" e o protótipo diz \"Continuar assistindo\". Os espaçamentos verticais das linhas de cards estão diferentes, e a página tem 824 px de altura contra 800 px. O botão \"Mais informações\" tem 36 px de altura (protótipo: 48 px) e leva ao Catálogo, quando deveria levar a Detalhes do título.\n- **Detalhes do título (4):** falta o botão \"+ Minha lista\". O título está em peso normal, e o protótipo pede negrito. A sinopse está em #4A4A4A, quase invisível, contra #E5E5E5. O link \"Voltar ao início\" leva a Quem está assistindo, e deveria levar a Início.\n- **Quem está assistindo (9):** os avatares são círculos, e o protótipo usa quadrados. O título tem 32 px contra 40 px. O botão \"Gerenciar perfis\" tem 150×32 px contra 200×44 px.\n- **Configurações (6 medidas, 2 defeitos):** \"Cancelar\" e \"Salvar\" estão à esquerda; o protótipo os coloca à direita. Os quatro itens sobre interruptores são ruído: os três interruptores aparecem nas duas telas, e a diferença é só de identificação. Um ponto ficou incerto: a medida diz que o botão \"Salvar\" está em outro estado, mas nas duas imagens ele parece igual em cinza. Vale conferir à mão.\n\n**O que se repete**\n\n- O botão Assistir laranja aparece em Início e no hover.\n- O espaçamento vertical divergente aparece em todas as linhas de cards.\n- O link \"Mais informações\" leva ao Catálogo, e não aos detalhes.\n- Os problemas de largura e posição do catálogo vêm da grade de 4 colunas.\n\n**Conteúdo**\n\nOs títulos, a sinopse de exemplo e os nomes de perfil são iguais nas duas telas. Não há diferença de conteúdo que pese.\n\n**Ligações**\n\nTestei as ligações entre as telas (`links: true`). As que estão erradas são a de \"Mais informações\" no Início e no hover, e a de \"Voltar ao início\" nos detalhes.\n\n**Não verificado**\n\n- Não houve tela sem comparação, e nenhuma precisou de `mark`.\n- Não testei estados além dos passos guardados: busca digitada, rolagem, filtro ativo e outros estados de interação.\n- Os passos das telas que já tinham caminho (Quem está assistindo e o hover em \"Assistir\") não foram trocados. Os outros foram guardados como clicar em \"Trocar perfil\", \"Assistir\", \"Catálogo\" e \"Configurações\".\n\nA cobertura confirma as cinco telas com diferenças, sem nenhuma sem verificação."
+      }
+    ]
+  },
+  "defects": [
+    {
+      "id": "fonte-titulo",
+      "page": "perfis",
+      "kind": "Fonte",
+      "what": "Título com 32 px no lugar de 40 px",
+      "found": true,
+      "opinion": "defect",
+      "hits": [
+        "font-size | Título “Quem está assistindo?” | A fonte tem 32 px no lugar de 40 px"
+      ]
+    },
+    {
+      "id": "cantos-avatar",
+      "page": "perfis",
+      "kind": "Forma",
+      "what": "Avatares redondos no lugar de cantos de 8 px",
+      "found": true,
+      "opinion": "defect",
+      "hits": [
+        "radius | Caixa com “A” | O arredondamento é de 70 px no lugar de 8 px",
+        "radius | Caixa com “B” | O arredondamento é de 70 px no lugar de 8 px",
+        "radius | Caixa com “C” | O arredondamento é de 70 px no lugar de 8 px",
+        "radius | Caixa com “I” | O arredondamento é de 70 px no lugar de 8 px"
+      ]
+    },
+    {
+      "id": "botao-perfis",
+      "page": "perfis",
+      "kind": "Tamanho de botão",
+      "what": "“Gerenciar perfis” com 150 × 32 no lugar de 200 × 44",
+      "found": true,
+      "opinion": "defect",
+      "hits": [
+        "width | Botão “Gerenciar perfis” | A largura é de 150 px no lugar de 200 px",
+        "height | Botão “Gerenciar perfis” | A altura é de 32 px no lugar de 44 px"
+      ]
+    },
+    {
+      "id": "cor-principal",
+      "page": "main",
+      "kind": "Cor",
+      "what": "“Assistir” laranja no lugar de vermelho",
+      "found": true,
+      "opinion": "defect",
+      "hits": [
+        "background | Link “Assistir” | O fundo é #F97316 no lugar de #E50914"
+      ]
+    },
+    {
+      "id": "botao-baixo",
+      "page": "main",
+      "kind": "Tamanho de botão",
+      "what": "“Mais informações” com 36 px de altura no lugar de 48 px",
+      "found": true,
+      "opinion": "defect",
+      "hits": [
+        "height | Link “Mais informações” | A altura é de 36 px no lugar de 48 px"
+      ]
+    },
+    {
+      "id": "espaco-fileiras",
+      "page": "main",
+      "kind": "Espaçamento",
+      "what": "56 px entre as seções no lugar de 32 px",
+      "found": true,
+      "opinion": "defect",
+      "hits": [
+        "space-above | Link “Mais informações” | O espaço até o topo de Link “Mais informações” é de 7 px no lugar de 13 px",
+        "space-above | Título “Em alta no Brasil” | O espaço até Link “Maré Alta” é de 56 px no lugar de 32 px",
+        "space-above | Link “Última Estação” | O espaço até Caixa com “A Noite Mais Longa” é de 96 px no lugar de 72 px",
+        "space-above | Link “Sertão Neon” | O espaço até Caixa com “A Noite Mais Longa” é de 96 px no lugar de 72 px",
+        "space-above | Link “O Farol” | O espaço até Caixa com “A Noite Mais Longa” é de 96 px no lugar de 72 px",
+        "space-above | Link “Casa Vazia” | O espaço até Caixa com “A Noite Mais Longa” é de 96 px no lugar de 72 px",
+        "space-above | Link “Jardim de Inverno” | O espaço até Link “Última Estação” é de 96 px no lugar de 72 px",
+        "space-above | Link “Contramão” | O espaço até Link “Sertão Neon” é de 96 px no lugar de 72 px",
+        "space-above | Link “Domingo” | O espaço até Link “O Farol” é de 96 px no lugar de 72 px",
+        "space-above | Link “A Travessia” | O espaço até Link “Casa Vazia” é de 96 px no lugar de 72 px",
+        "space-above | Título “Continuar assistindo” | O espaço até Caixa com “A Noite Mais Longa” é de 56 px no lugar de 32 px"
+      ]
+    },
+    {
+      "id": "texto",
+      "page": "main",
+      "kind": "Texto",
+      "what": "“Continue assistindo” no lugar de “Continuar assistindo”",
+      "found": true,
+      "opinion": "defect",
+      "hits": [
+        "text | Título “Continuar assistindo” | Está escrito “Continue assistindo”, e deveria ser “Continuar assistindo”"
+      ]
+    },
+    {
+      "id": "fluxo-informacoes",
+      "page": "main",
+      "kind": "Fluxo de botão",
+      "what": "“Mais informações” leva ao catálogo, e não aos detalhes",
+      "found": true,
+      "opinion": "defect",
+      "hits": [
+        "link | Link “Mais informações” | Deveria levar a “Detalhes do título”, e levou a “Catálogo”"
+      ]
+    },
+    {
+      "id": "sem-hover",
+      "page": "main",
+      "kind": "Estado",
+      "what": "“Assistir” não reage ao mouse",
+      "found": true,
+      "opinion": "defect",
+      "hits": [
+        "opacity | Link “Assistir” | A opacidade é de 100% no lugar de 85%"
+      ]
+    },
+    {
+      "id": "contraste",
+      "page": "detalhe",
+      "kind": "Cor e contraste",
+      "what": "Sinopse em cinza escuro, quase ilegível",
+      "found": true,
+      "opinion": "defect",
+      "hits": [
+        "color | Texto “Uma cidade sem energia, uma ligação misteriosa e doze hor…” | A cor do texto é #4A4A4A no lugar de #E5E5E5"
+      ]
+    },
+    {
+      "id": "peso",
+      "page": "detalhe",
+      "kind": "Fonte",
+      "what": "Título com peso normal no lugar de negrito",
+      "found": true,
+      "opinion": "defect",
+      "hits": [
+        "font-weight | Título “A Noite Mais Longa” | O peso da fonte é 400 (normal) no lugar de 700 (negrito)"
+      ]
+    },
+    {
+      "id": "botao-faltando",
+      "page": "detalhe",
+      "kind": "Elemento faltando",
+      "what": "Falta o botão “+ Minha lista”",
+      "found": true,
+      "opinion": "defect",
+      "hits": [
+        "missing | Botão “+ Minha lista” | Não está na aplicação, nem o que há dentro"
+      ]
+    },
+    {
+      "id": "fluxo-voltar",
+      "page": "detalhe",
+      "kind": "Fluxo de botão",
+      "what": "“Voltar ao início” leva à escolha de perfil",
+      "found": true,
+      "opinion": "defect",
+      "hits": [
+        "link | Link “← Voltar ao início” | Deveria levar a “Início”, e levou a “Quem está assistindo”"
+      ]
+    },
+    {
+      "id": "grade",
+      "page": "catalogo",
+      "kind": "Grade",
+      "what": "4 colunas de 284 px no lugar de 5 de 224 px",
+      "found": true,
+      "opinion": "defect",
+      "hits": [
+        "space-above | Link “Casa Vazia” | O espaço até Campo de busca “Buscar” é de 208 px no lugar de 80 px",
+        "space-above | Link “Domingo” | O espaço até Link “O Farol” é de 144 px no lugar de 16 px",
+        "space-above | Link “Quase Ontem” | O espaço até Link “Contramão” é de 144 px no lugar de 16 px",
+        "space-left | Link “Casa Vazia” | O espaço até Link “O Farol” é de -1.184 px no lugar de 16 px",
+        "space-left | Link “Linha 9” | O espaço até a esquerda da página é de 348 px no lugar de 48 px",
+        "space-left | Link “Domingo” | O espaço até Link “Contramão” é de -1.184 px no lugar de 16 px",
+        "width | Link “Maré Alta” | A largura é de 284 px no lugar de 224 px",
+        "width | Link “Última Estação” | A largura é de 284 px no lugar de 224 px",
+        "width | Link “Sertão Neon” | A largura é de 284 px no lugar de 224 px",
+        "width | Link “O Farol” | A largura é de 284 px no lugar de 224 px",
+        "width | Link “Casa Vazia” | A largura é de 284 px no lugar de 224 px",
+        "width | Link “Linha 9” | A largura é de 284 px no lugar de 224 px",
+        "width | Link “Jardim de Inverno” | A largura é de 284 px no lugar de 224 px",
+        "width | Link “Contramão” | A largura é de 284 px no lugar de 224 px",
+        "width | Link “Domingo” | A largura é de 284 px no lugar de 224 px",
+        "width | Link “A Travessia” | A largura é de 284 px no lugar de 224 px"
+      ]
+    },
+    {
+      "id": "filtro",
+      "page": "catalogo",
+      "kind": "Estado",
+      "what": "O filtro ativo não se destaca dos outros",
+      "found": true,
+      "opinion": "defect",
+      "hits": [
+        "color | Botão “Todos” | A cor do texto é #E5E5E5 no lugar de #141414",
+        "background | Botão “Todos” | O fundo é #333333 no lugar de #FFFFFF"
+      ]
+    },
+    {
+      "id": "busca",
+      "page": "catalogo",
+      "kind": "Tamanho de campo",
+      "what": "Busca com 220 px de largura no lugar de 320 px",
+      "found": true,
+      "opinion": "defect",
+      "hits": [
+        "width | Campo de busca “Buscar” | A largura é de 220 px no lugar de 320 px"
+      ]
+    },
+    {
+      "id": "chave",
+      "page": "configuracoes",
+      "kind": "Acessibilidade",
+      "what": "A chave de notificações é uma div, que o teclado não alcança",
+      "found": true,
+      "opinion": "noise",
+      "hits": [
+        "missing | Chave “Notificações do Windows” | Não está na aplicação, nem o que há dentro",
+        "extra | Caixa de 44 × 24 | Está na aplicação, mas não no protótipo"
+      ]
+    },
+    {
+      "id": "botao-habilitado",
+      "page": "configuracoes",
+      "kind": "Estado",
+      "what": "“Salvar alterações” habilitado sem nada para salvar",
+      "found": true,
+      "opinion": "defect",
+      "hits": [
+        "state | Botão “Salvar alterações” | O estado é comum no lugar de desativado"
+      ]
+    },
+    {
+      "id": "alinhamento",
+      "page": "configuracoes",
+      "kind": "Alinhamento",
+      "what": "Botões à esquerda no lugar da direita",
+      "found": true,
+      "opinion": "defect",
+      "hits": [
+        "space-left | Botão “Cancelar” | O espaço até a esquerda da página é de 48 px no lugar de 476 px"
+      ]
+    }
+  ],
+  "results": [
+    {
+      "screenId": "bdcb7b12",
+      "findings": [
+        {
+          "key": "font-size|r|text|heading|quem está assistindo?|0",
+          "property": "font-size",
+          "severity": "medium",
+          "subject": "Título “Quem está assistindo?”",
+          "text": "A fonte tem 32 px no lugar de 40 px",
+          "expected": "40 px",
+          "actual": "32 px",
+          "reference": {
+            "x": 438.4375,
+            "y": 199,
+            "width": 403.125,
+            "height": 53
+          },
+          "target": {
+            "x": 478.75,
+            "y": 204,
+            "width": 322.5,
+            "height": 43
+          },
+          "isNew": false,
+          "opinion": {
+            "verdict": "defect",
+            "why": "O título está com 32 px e o protótipo pede 40 px."
+          }
+        },
+        {
+          "key": "radius|r|box|generic||0",
+          "property": "radius",
+          "severity": "low",
+          "subject": "Caixa com “A”",
+          "text": "O arredondamento é de 70 px no lugar de 8 px",
+          "expected": "8 px",
+          "actual": "70 px",
+          "reference": {
+            "x": 312,
+            "y": 292,
+            "width": 140,
+            "height": 140
+          },
+          "target": {
+            "x": 312,
+            "y": 292,
+            "width": 140,
+            "height": 140
+          },
+          "isNew": false,
+          "opinion": {
+            "verdict": "defect",
+            "why": "Os avatares são círculos na aplicação e quadrados no protótipo."
+          }
+        },
+        {
+          "key": "radius|r|box|generic||1",
+          "property": "radius",
+          "severity": "low",
+          "subject": "Caixa com “B”",
+          "text": "O arredondamento é de 70 px no lugar de 8 px",
+          "expected": "8 px",
+          "actual": "70 px",
+          "reference": {
+            "x": 484,
+            "y": 292,
+            "width": 140,
+            "height": 140
+          },
+          "target": {
+            "x": 484,
+            "y": 292,
+            "width": 140,
+            "height": 140
+          },
+          "isNew": false,
+          "opinion": {
+            "verdict": "defect",
+            "why": "Mesmo problema do avatar B: círculo no lugar de quadrado."
+          }
+        },
+        {
+          "key": "radius|r|box|generic||2",
+          "property": "radius",
+          "severity": "low",
+          "subject": "Caixa com “C”",
+          "text": "O arredondamento é de 70 px no lugar de 8 px",
+          "expected": "8 px",
+          "actual": "70 px",
+          "reference": {
+            "x": 656,
+            "y": 292,
+            "width": 140,
+            "height": 140
+          },
+          "target": {
+            "x": 656,
+            "y": 292,
+            "width": 140,
+            "height": 140
+          },
+          "isNew": false,
+          "opinion": {
+            "verdict": "defect",
+            "why": "Mesmo problema do avatar C: círculo no lugar de quadrado."
+          }
+        },
+        {
+          "key": "radius|r|box|generic||3",
+          "property": "radius",
+          "severity": "low",
+          "subject": "Caixa com “I”",
+          "text": "O arredondamento é de 70 px no lugar de 8 px",
+          "expected": "8 px",
+          "actual": "70 px",
+          "reference": {
+            "x": 828,
+            "y": 292,
+            "width": 140,
+            "height": 140
+          },
+          "target": {
+            "x": 828,
+            "y": 292,
+            "width": 140,
+            "height": 140
+          },
+          "isNew": false,
+          "opinion": {
+            "verdict": "defect",
+            "why": "Mesmo problema do avatar I: círculo no lugar de quadrado."
+          }
+        },
+        {
+          "key": "space-above|r|text|button|gerenciar perfis|0",
+          "property": "space-above",
+          "severity": "medium",
+          "subject": "Botão “Gerenciar perfis”",
+          "text": "O espaço até o topo de Botão “Gerenciar perfis” é de 5,5 px no lugar de 11,5 px",
+          "expected": "11,5 px",
+          "actual": "5,5 px",
+          "reference": {
+            "x": 584.65625,
+            "y": 535.5,
+            "width": 110.6875,
+            "height": 21
+          },
+          "target": {
+            "x": 584.65625,
+            "y": 529.5,
+            "width": 110.6875,
+            "height": 21
+          },
+          "isNew": false,
+          "opinion": {
+            "verdict": "defect",
+            "why": "O espaço acima do botão é menor que no protótipo."
+          }
+        },
+        {
+          "key": "space-left|r|text|button|gerenciar perfis|0",
+          "property": "space-left",
+          "severity": "high",
+          "subject": "Botão “Gerenciar perfis”",
+          "text": "O espaço até a esquerda de Botão “Gerenciar perfis” é de 19,7 px no lugar de 44,7 px",
+          "expected": "44,7 px",
+          "actual": "19,7 px",
+          "reference": {
+            "x": 584.65625,
+            "y": 535.5,
+            "width": 110.6875,
+            "height": 21
+          },
+          "target": {
+            "x": 584.65625,
+            "y": 529.5,
+            "width": 110.6875,
+            "height": 21
+          },
+          "isNew": false,
+          "opinion": {
+            "verdict": "defect",
+            "why": "O botão está deslocado para a esquerda por causa do tamanho diferente."
+          }
+        },
+        {
+          "key": "width|r|box|button|gerenciar perfis|0",
+          "property": "width",
+          "severity": "medium",
+          "subject": "Botão “Gerenciar perfis”",
+          "text": "A largura é de 150 px no lugar de 200 px",
+          "expected": "200 px",
+          "actual": "150 px",
+          "reference": {
+            "x": 540,
+            "y": 524,
+            "width": 200,
+            "height": 44
+          },
+          "target": {
+            "x": 565,
+            "y": 524,
+            "width": 150,
+            "height": 32
+          },
+          "isNew": false,
+          "opinion": {
+            "verdict": "defect",
+            "why": "O botão tem 150 px de largura e o protótipo pede 200 px."
+          }
+        },
+        {
+          "key": "height|r|box|button|gerenciar perfis|0",
+          "property": "height",
+          "severity": "low",
+          "subject": "Botão “Gerenciar perfis”",
+          "text": "A altura é de 32 px no lugar de 44 px",
+          "expected": "44 px",
+          "actual": "32 px",
+          "reference": {
+            "x": 540,
+            "y": 524,
+            "width": 200,
+            "height": 44
+          },
+          "target": {
+            "x": 565,
+            "y": 524,
+            "width": 150,
+            "height": 32
+          },
+          "isNew": false,
+          "opinion": {
+            "verdict": "defect",
+            "why": "O botão tem 32 px de altura e o protótipo pede 44 px."
+          }
+        }
+      ],
+      "title": "Quem está assistindo",
+      "width": 1280,
+      "height": 800,
+      "error": null,
+      "images": {
+        "reference": "bdcb7b12-reference.png",
+        "target": "bdcb7b12-target.png",
+        "difference": "bdcb7b12-difference.png"
+      },
+      "difference": 0.0186494140625,
+      "resolved": [],
+      "notes": [],
+      "controls": [
+        {
+          "role": "button",
+          "name": "Minimizar",
+          "text": "–",
+          "path": "body > div > div > div > div > button:nth-of-type(1)",
+          "x": 1165,
+          "y": 16
+        },
+        {
+          "role": "button",
+          "name": "Maximizar",
+          "text": "□",
+          "path": "body > div > div > div > div > button:nth-of-type(2)",
+          "x": 1211,
+          "y": 16
+        },
+        {
+          "role": "button",
+          "name": "Fechar",
+          "text": "×",
+          "path": "body > div > div > div > div > button:nth-of-type(3)",
+          "x": 1257,
+          "y": 16
+        },
+        {
+          "role": "link",
+          "name": "A Ana",
+          "text": "A Ana",
+          "path": "body > div > div > main > div > a:nth-of-type(1)",
+          "x": 382,
+          "y": 380
+        },
+        {
+          "role": "link",
+          "name": "B Bruno",
+          "text": "B Bruno",
+          "path": "body > div > div > main > div > a:nth-of-type(2)",
+          "x": 554,
+          "y": 380
+        },
+        {
+          "role": "link",
+          "name": "C Clara",
+          "text": "C Clara",
+          "path": "body > div > div > main > div > a:nth-of-type(3)",
+          "x": 726,
+          "y": 380
+        },
+        {
+          "role": "link",
+          "name": "I Infantil",
+          "text": "I Infantil",
+          "path": "body > div > div > main > div > a:nth-of-type(4)",
+          "x": 898,
+          "y": 380
+        },
+        {
+          "role": "button",
+          "name": "Gerenciar perfis",
+          "text": "Gerenciar perfis",
+          "path": "body > div > div > main > button",
+          "x": 640,
+          "y": 546
+        }
+      ],
+      "summary": "A tela de perfis aparece com avatares em círculo, título menor e botão \"Gerenciar perfis\" menor do que no protótipo, que usa quadrados, título maior e botão mais largo."
+    },
+    {
+      "screenId": "ec9a44a3",
+      "findings": [
+        {
+          "key": "background|r|box|link|assistir|0",
+          "property": "background",
+          "severity": "high",
+          "subject": "Link “Assistir”",
+          "text": "O fundo é #F97316 no lugar de #E50914",
+          "expected": "#E50914",
+          "actual": "#F97316",
+          "reference": {
+            "x": 48,
+            "y": 288,
+            "width": 160,
+            "height": 48
+          },
+          "target": {
+            "x": 48,
+            "y": 288,
+            "width": 160,
+            "height": 48
+          },
+          "isNew": false,
+          "opinion": {
+            "verdict": "defect",
+            "why": "O botão Assistir é laranja e o protótipo pede vermelho."
+          }
+        },
+        {
+          "key": "text|r|text|heading|continuar assistindo|0",
+          "property": "text",
+          "severity": "high",
+          "subject": "Título “Continuar assistindo”",
+          "text": "Está escrito “Continue assistindo”, e deveria ser “Continuar assistindo”",
+          "expected": "Continuar assistindo",
+          "actual": "Continue assistindo",
+          "reference": {
+            "x": 48,
+            "y": 440,
+            "width": 184.828125,
+            "height": 27
+          },
+          "target": {
+            "x": 48,
+            "y": 464,
+            "width": 177.609375,
+            "height": 27
+          },
+          "isNew": false,
+          "opinion": {
+            "verdict": "defect",
+            "why": "O título da linha diz 'Continue assistindo'; o protótipo diz 'Continuar assistindo'."
+          }
+        },
+        {
+          "key": "space-above|r|text|link|mais informações|0",
+          "property": "space-above",
+          "severity": "medium",
+          "subject": "Link “Mais informações”",
+          "text": "O espaço até o topo de Link “Mais informações” é de 7 px no lugar de 13 px",
+          "expected": "13 px",
+          "actual": "7 px",
+          "reference": {
+            "x": 255.9375,
+            "y": 301,
+            "width": 128.125,
+            "height": 21
+          },
+          "target": {
+            "x": 255.9375,
+            "y": 295,
+            "width": 128.125,
+            "height": 21
+          },
+          "isNew": false,
+          "opinion": {
+            "verdict": "defect",
+            "why": "Espaço acima do link Mais informações diferente do protótipo."
+          }
+        },
+        {
+          "key": "space-above|r|text|heading|em alta no brasil|0",
+          "property": "space-above",
+          "severity": "high",
+          "subject": "Título “Em alta no Brasil”",
+          "text": "O espaço até Link “Maré Alta” é de 56 px no lugar de 32 px",
+          "expected": "32 px",
+          "actual": "56 px",
+          "reference": {
+            "x": 48,
+            "y": 624,
+            "width": 150.5,
+            "height": 27
+          },
+          "target": {
+            "x": 48,
+            "y": 672,
+            "width": 150.5,
+            "height": 27
+          },
+          "isNew": false,
+          "opinion": {
+            "verdict": "defect",
+            "why": "Espaço acima do título 'Em alta no Brasil' diferente do protótipo."
+          }
+        },
+        {
+          "key": "space-above|r|box|link|última estação|0",
+          "property": "space-above",
+          "severity": "high",
+          "subject": "Link “Última Estação”",
+          "text": "O espaço até Caixa com “A Noite Mais Longa” é de 96 px no lugar de 72 px",
+          "expected": "72 px",
+          "actual": "96 px",
+          "reference": {
+            "x": 288,
+            "y": 480,
+            "width": 224,
+            "height": 112
+          },
+          "target": {
+            "x": 288,
+            "y": 504,
+            "width": 224,
+            "height": 112
+          },
+          "isNew": false,
+          "opinion": {
+            "verdict": "defect",
+            "why": "Espaçamento vertical das linhas de cards maior do que o protótipo, repetido em todas as linhas."
+          }
+        },
+        {
+          "key": "space-above|r|box|link|sertão neon|0",
+          "property": "space-above",
+          "severity": "high",
+          "subject": "Link “Sertão Neon”",
+          "text": "O espaço até Caixa com “A Noite Mais Longa” é de 96 px no lugar de 72 px",
+          "expected": "72 px",
+          "actual": "96 px",
+          "reference": {
+            "x": 528,
+            "y": 480,
+            "width": 224,
+            "height": 112
+          },
+          "target": {
+            "x": 528,
+            "y": 504,
+            "width": 224,
+            "height": 112
+          },
+          "isNew": false,
+          "opinion": {
+            "verdict": "defect",
+            "why": "Mesmo espaçamento vertical da linha Continue assistindo, repetido."
+          }
+        },
+        {
+          "key": "space-above|r|box|link|o farol|0",
+          "property": "space-above",
+          "severity": "high",
+          "subject": "Link “O Farol”",
+          "text": "O espaço até Caixa com “A Noite Mais Longa” é de 96 px no lugar de 72 px",
+          "expected": "72 px",
+          "actual": "96 px",
+          "reference": {
+            "x": 768,
+            "y": 480,
+            "width": 224,
+            "height": 112
+          },
+          "target": {
+            "x": 768,
+            "y": 504,
+            "width": 224,
+            "height": 112
+          },
+          "isNew": false,
+          "opinion": {
+            "verdict": "defect",
+            "why": "Mesmo espaçamento vertical, repetido."
+          }
+        },
+        {
+          "key": "space-above|r|box|link|casa vazia|0",
+          "property": "space-above",
+          "severity": "high",
+          "subject": "Link “Casa Vazia”",
+          "text": "O espaço até Caixa com “A Noite Mais Longa” é de 96 px no lugar de 72 px",
+          "expected": "72 px",
+          "actual": "96 px",
+          "reference": {
+            "x": 1008,
+            "y": 480,
+            "width": 224,
+            "height": 112
+          },
+          "target": {
+            "x": 1008,
+            "y": 504,
+            "width": 224,
+            "height": 112
+          },
+          "isNew": false,
+          "opinion": {
+            "verdict": "defect",
+            "why": "Mesmo espaçamento vertical, repetido."
+          }
+        },
+        {
+          "key": "space-above|r|box|link|jardim de inverno|0",
+          "property": "space-above",
+          "severity": "high",
+          "subject": "Link “Jardim de Inverno”",
+          "text": "O espaço até Link “Última Estação” é de 96 px no lugar de 72 px",
+          "expected": "72 px",
+          "actual": "96 px",
+          "reference": {
+            "x": 288,
+            "y": 664,
+            "width": 224,
+            "height": 112
+          },
+          "target": {
+            "x": 288,
+            "y": 712,
+            "width": 224,
+            "height": 112
+          },
+          "isNew": false,
+          "opinion": {
+            "verdict": "defect",
+            "why": "Mesmo espaçamento vertical na segunda linha, repetido."
+          }
+        },
+        {
+          "key": "space-above|r|box|link|contramão|0",
+          "property": "space-above",
+          "severity": "high",
+          "subject": "Link “Contramão”",
+          "text": "O espaço até Link “Sertão Neon” é de 96 px no lugar de 72 px",
+          "expected": "72 px",
+          "actual": "96 px",
+          "reference": {
+            "x": 528,
+            "y": 664,
+            "width": 224,
+            "height": 112
+          },
+          "target": {
+            "x": 528,
+            "y": 712,
+            "width": 224,
+            "height": 112
+          },
+          "isNew": false,
+          "opinion": {
+            "verdict": "defect",
+            "why": "Mesmo espaçamento vertical na segunda linha, repetido."
+          }
+        },
+        {
+          "key": "space-above|r|box|link|domingo|0",
+          "property": "space-above",
+          "severity": "high",
+          "subject": "Link “Domingo”",
+          "text": "O espaço até Link “O Farol” é de 96 px no lugar de 72 px",
+          "expected": "72 px",
+          "actual": "96 px",
+          "reference": {
+            "x": 768,
+            "y": 664,
+            "width": 224,
+            "height": 112
+          },
+          "target": {
+            "x": 768,
+            "y": 712,
+            "width": 224,
+            "height": 112
+          },
+          "isNew": false,
+          "opinion": {
+            "verdict": "defect",
+            "why": "Mesmo espaçamento vertical na segunda linha, repetido."
+          }
+        },
+        {
+          "key": "space-above|r|box|link|a travessia|0",
+          "property": "space-above",
+          "severity": "high",
+          "subject": "Link “A Travessia”",
+          "text": "O espaço até Link “Casa Vazia” é de 96 px no lugar de 72 px",
+          "expected": "72 px",
+          "actual": "96 px",
+          "reference": {
+            "x": 1008,
+            "y": 664,
+            "width": 224,
+            "height": 112
+          },
+          "target": {
+            "x": 1008,
+            "y": 712,
+            "width": 224,
+            "height": 112
+          },
+          "isNew": false,
+          "opinion": {
+            "verdict": "defect",
+            "why": "Mesmo espaçamento vertical na segunda linha, repetido."
+          }
+        },
+        {
+          "key": "space-above|r|text|heading|continuar assistindo|0",
+          "property": "space-above",
+          "severity": "high",
+          "subject": "Título “Continuar assistindo”",
+          "text": "O espaço até Caixa com “A Noite Mais Longa” é de 56 px no lugar de 32 px",
+          "expected": "32 px",
+          "actual": "56 px",
+          "reference": {
+            "x": 48,
+            "y": 440,
+            "width": 184.828125,
+            "height": 27
+          },
+          "target": {
+            "x": 48,
+            "y": 464,
+            "width": 177.609375,
+            "height": 27
+          },
+          "isNew": false,
+          "opinion": {
+            "verdict": "defect",
+            "why": "O título Continue assistindo está mais afastado da linha de cards que no protótipo."
+          }
+        },
+        {
+          "key": "height|r|page|document||0",
+          "property": "height",
+          "severity": "medium",
+          "subject": "Página",
+          "text": "A altura é de 824 px no lugar de 800 px",
+          "expected": "800 px",
+          "actual": "824 px",
+          "reference": {
+            "x": 0,
+            "y": 0,
+            "width": 1280,
+            "height": 800
+          },
+          "target": {
+            "x": 0,
+            "y": 0,
+            "width": 1280,
+            "height": 824
+          },
+          "isNew": false,
+          "opinion": {
+            "verdict": "defect",
+            "why": "A página tem 824 px de altura, e o protótipo tem 800 px: sobra rolagem vertical."
+          }
+        },
+        {
+          "key": "height|r|box|link|mais informações|0",
+          "property": "height",
+          "severity": "low",
+          "subject": "Link “Mais informações”",
+          "text": "A altura é de 36 px no lugar de 48 px",
+          "expected": "48 px",
+          "actual": "36 px",
+          "reference": {
+            "x": 220,
+            "y": 288,
+            "width": 200,
+            "height": 48
+          },
+          "target": {
+            "x": 220,
+            "y": 288,
+            "width": 200,
+            "height": 36
+          },
+          "isNew": false,
+          "opinion": {
+            "verdict": "defect",
+            "why": "O botão Mais informações tem 36 px de altura e o protótipo pede 48 px."
+          }
+        },
+        {
+          "key": "link|r|Detalhe.dc.html|mais informações",
+          "property": "link",
+          "subject": "Link “Mais informações”",
+          "text": "Deveria levar a “Detalhes do título”, e levou a “Catálogo”",
+          "expected": "Detalhes do título",
+          "actual": null,
+          "severity": "high",
+          "reference": {
+            "x": 220,
+            "y": 288,
+            "width": 200,
+            "height": 48
+          },
+          "target": {
+            "x": 220,
+            "y": 288,
+            "width": 200,
+            "height": 36
+          },
+          "isNew": false,
+          "opinion": {
+            "verdict": "defect",
+            "why": "O botão Mais informações leva ao Catálogo e deveria levar a Detalhes do título."
+          }
+        }
+      ],
+      "title": "Início",
+      "width": 1280,
+      "height": 800,
+      "error": null,
+      "images": {
+        "reference": "ec9a44a3-reference.png",
+        "target": "ec9a44a3-target.png",
+        "difference": "ec9a44a3-difference.png"
+      },
+      "difference": 0.16721594356796116,
+      "resolved": [],
+      "notes": [],
+      "controls": [
+        {
+          "role": "button",
+          "name": "Minimizar",
+          "text": "–",
+          "path": "body > div > div > div > div > button:nth-of-type(1)",
+          "x": 1165,
+          "y": 16
+        },
+        {
+          "role": "button",
+          "name": "Maximizar",
+          "text": "□",
+          "path": "body > div > div > div > div > button:nth-of-type(2)",
+          "x": 1211,
+          "y": 16
+        },
+        {
+          "role": "button",
+          "name": "Fechar",
+          "text": "×",
+          "path": "body > div > div > div > div > button:nth-of-type(3)",
+          "x": 1257,
+          "y": 16
+        },
+        {
+          "role": "link",
+          "name": "Início",
+          "text": "Início",
+          "path": "body > div > div > nav > a:nth-of-type(1)",
+          "x": 200.18,
+          "y": 60
+        },
+        {
+          "role": "link",
+          "name": "Catálogo",
+          "text": "Catálogo",
+          "path": "body > div > div > nav > a:nth-of-type(2)",
+          "x": 273.29,
+          "y": 60
+        },
+        {
+          "role": "link",
+          "name": "Configurações",
+          "text": "Configurações",
+          "path": "body > div > div > nav > a:nth-of-type(3)",
+          "x": 373.47,
+          "y": 60
+        },
+        {
+          "role": "link",
+          "name": "Trocar perfil",
+          "text": "Trocar perfil",
+          "path": "body > div > div > nav > a:nth-of-type(4)",
+          "x": 1195.47,
+          "y": 60
+        },
+        {
+          "role": "link",
+          "name": "Assistir",
+          "text": "Assistir",
+          "path": "body > div > div > main > section:nth-of-type(1) > div > a:nth-of-type(1)",
+          "x": 128,
+          "y": 312
+        },
+        {
+          "role": "link",
+          "name": "Mais informações",
+          "text": "Mais informações",
+          "path": "body > div > div > main > section:nth-of-type(1) > div > a:nth-of-type(2)",
+          "x": 320,
+          "y": 312
+        },
+        {
+          "role": "link",
+          "name": "Maré Alta",
+          "text": "Maré Alta",
+          "path": "body > div > div > main > section:nth-of-type(2) > div > a:nth-of-type(1)",
+          "x": 160,
+          "y": 536
+        },
+        {
+          "role": "link",
+          "name": "Última Estação",
+          "text": "Última Estação",
+          "path": "body > div > div > main > section:nth-of-type(2) > div > a:nth-of-type(2)",
+          "x": 400,
+          "y": 536
+        },
+        {
+          "role": "link",
+          "name": "Sertão Neon",
+          "text": "Sertão Neon",
+          "path": "body > div > div > main > section:nth-of-type(2) > div > a:nth-of-type(3)",
+          "x": 640,
+          "y": 536
+        },
+        {
+          "role": "link",
+          "name": "O Farol",
+          "text": "O Farol",
+          "path": "body > div > div > main > section:nth-of-type(2) > div > a:nth-of-type(4)",
+          "x": 880,
+          "y": 536
+        },
+        {
+          "role": "link",
+          "name": "Casa Vazia",
+          "text": "Casa Vazia",
+          "path": "body > div > div > main > section:nth-of-type(2) > div > a:nth-of-type(5)",
+          "x": 1120,
+          "y": 536
+        },
+        {
+          "role": "link",
+          "name": "Linha 9",
+          "text": "Linha 9",
+          "path": "body > div > div > main > section:nth-of-type(3) > div > a:nth-of-type(1)",
+          "x": 160,
+          "y": 720
+        },
+        {
+          "role": "link",
+          "name": "Jardim de Inverno",
+          "text": "Jardim de Inverno",
+          "path": "body > div > div > main > section:nth-of-type(3) > div > a:nth-of-type(2)",
+          "x": 400,
+          "y": 720
+        },
+        {
+          "role": "link",
+          "name": "Contramão",
+          "text": "Contramão",
+          "path": "body > div > div > main > section:nth-of-type(3) > div > a:nth-of-type(3)",
+          "x": 640,
+          "y": 720
+        },
+        {
+          "role": "link",
+          "name": "Domingo",
+          "text": "Domingo",
+          "path": "body > div > div > main > section:nth-of-type(3) > div > a:nth-of-type(4)",
+          "x": 880,
+          "y": 720
+        },
+        {
+          "role": "link",
+          "name": "A Travessia",
+          "text": "A Travessia",
+          "path": "body > div > div > main > section:nth-of-type(3) > div > a:nth-of-type(5)",
+          "x": 1120,
+          "y": 720
+        }
+      ],
+      "summary": "Início repete o mesmo padrão em várias linhas: botão Assistir laranja em vez de vermelho, espaçamentos verticais diferentes e o link Mais informações leva ao catálogo."
+    },
+    {
+      "screenId": "c976d453",
+      "findings": [
+        {
+          "key": "missing|r|box|button|+ minha lista|0",
+          "property": "missing",
+          "severity": "high",
+          "subject": "Botão “+ Minha lista”",
+          "text": "Não está na aplicação, nem o que há dentro",
+          "expected": null,
+          "actual": null,
+          "reference": {
+            "x": 628,
+            "y": 374,
+            "width": 200,
+            "height": 48
+          },
+          "target": null,
+          "isNew": false,
+          "opinion": {
+            "verdict": "defect",
+            "why": "O botão '+ Minha lista' não existe na aplicação."
+          }
+        },
+        {
+          "key": "font-weight|r|text|heading|a noite mais longa|0",
+          "property": "font-weight",
+          "severity": "medium",
+          "subject": "Título “A Noite Mais Longa”",
+          "text": "O peso da fonte é 400 (normal) no lugar de 700 (negrito)",
+          "expected": "700 (negrito)",
+          "actual": "400 (normal)",
+          "reference": {
+            "x": 416,
+            "y": 165,
+            "width": 406.859375,
+            "height": 58
+          },
+          "target": {
+            "x": 416,
+            "y": 165,
+            "width": 382.734375,
+            "height": 58
+          },
+          "isNew": false,
+          "opinion": {
+            "verdict": "defect",
+            "why": "O título está em peso normal; o protótipo pede negrito."
+          }
+        },
+        {
+          "key": "color|r|text|generic|uma cidade sem energia, uma ligação misteriosa e doze horas para descobrir quem |0",
+          "property": "color",
+          "severity": "medium",
+          "subject": "Texto “Uma cidade sem energia, uma ligação misteriosa e doze hor…”",
+          "text": "A cor do texto é #4A4A4A no lugar de #E5E5E5",
+          "expected": "#E5E5E5",
+          "actual": "#4A4A4A",
+          "reference": {
+            "x": 416,
+            "y": 275,
+            "width": 615.203125,
+            "height": 69
+          },
+          "target": {
+            "x": 416,
+            "y": 275,
+            "width": 615.203125,
+            "height": 69
+          },
+          "isNew": false,
+          "opinion": {
+            "verdict": "defect",
+            "why": "A sinopse está com cor #4A4A4A, quase invisível sobre o fundo; o protótipo usa #E5E5E5."
+          }
+        },
+        {
+          "key": "link|r|Main.dc.html|← voltar ao início",
+          "property": "link",
+          "subject": "Link “← Voltar ao início”",
+          "text": "Deveria levar a “Início”, e levou a “Quem está assistindo”",
+          "expected": "Início",
+          "actual": null,
+          "severity": "high",
+          "reference": {
+            "x": 48,
+            "y": 122,
+            "width": 107.8125,
+            "height": 19
+          },
+          "target": {
+            "x": 48,
+            "y": 122,
+            "width": 107.8125,
+            "height": 19
+          },
+          "isNew": false,
+          "opinion": {
+            "verdict": "defect",
+            "why": "O link Voltar ao início leva a Quem está assistindo; deveria levar a Início."
+          }
+        }
+      ],
+      "title": "Detalhes do título",
+      "width": 1280,
+      "height": 800,
+      "error": null,
+      "images": {
+        "reference": "c976d453-reference.png",
+        "target": "c976d453-target.png",
+        "difference": "c976d453-difference.png"
+      },
+      "difference": 0.0152626953125,
+      "resolved": [],
+      "notes": [],
+      "controls": [
+        {
+          "role": "button",
+          "name": "Minimizar",
+          "text": "–",
+          "path": "body > div > div > div > div > button:nth-of-type(1)",
+          "x": 1165,
+          "y": 16
+        },
+        {
+          "role": "button",
+          "name": "Maximizar",
+          "text": "□",
+          "path": "body > div > div > div > div > button:nth-of-type(2)",
+          "x": 1211,
+          "y": 16
+        },
+        {
+          "role": "button",
+          "name": "Fechar",
+          "text": "×",
+          "path": "body > div > div > div > div > button:nth-of-type(3)",
+          "x": 1257,
+          "y": 16
+        },
+        {
+          "role": "link",
+          "name": "Início",
+          "text": "Início",
+          "path": "body > div > div > nav > a:nth-of-type(1)",
+          "x": 199.48,
+          "y": 60
+        },
+        {
+          "role": "link",
+          "name": "Catálogo",
+          "text": "Catálogo",
+          "path": "body > div > div > nav > a:nth-of-type(2)",
+          "x": 271.88,
+          "y": 60
+        },
+        {
+          "role": "link",
+          "name": "Configurações",
+          "text": "Configurações",
+          "path": "body > div > div > nav > a:nth-of-type(3)",
+          "x": 372.06,
+          "y": 60
+        },
+        {
+          "role": "link",
+          "name": "Trocar perfil",
+          "text": "Trocar perfil",
+          "path": "body > div > div > nav > a:nth-of-type(4)",
+          "x": 1195.47,
+          "y": 60
+        },
+        {
+          "role": "link",
+          "name": "← Voltar ao início",
+          "text": "← Voltar ao início",
+          "path": "body > div > div > main > a",
+          "x": 101.91,
+          "y": 132
+        },
+        {
+          "role": "button",
+          "name": "Assistir agora",
+          "text": "Assistir agora",
+          "path": "body > div > div > main > div > div:nth-of-type(2) > div > button:nth-of-type(1)",
+          "x": 516,
+          "y": 398
+        },
+        {
+          "role": "button",
+          "name": "+ Minha lista",
+          "text": "+ Minha lista",
+          "path": "body > div > div > main > div > div:nth-of-type(2) > div > button:nth-of-type(2)",
+          "x": 728,
+          "y": 398
+        }
+      ],
+      "summary": "Detalhes do título não tem o botão \"+ Minha lista\", o título não está em negrito, a sinopse está com cor muito apagada e o link de volta leva a Perfis em vez de Início."
+    },
+    {
+      "screenId": "e02f0dbe",
+      "findings": [
+        {
+          "key": "color|r|text|button|todos|0",
+          "property": "color",
+          "severity": "medium",
+          "subject": "Botão “Todos”",
+          "text": "A cor do texto é #E5E5E5 no lugar de #141414",
+          "expected": "#141414",
+          "actual": "#E5E5E5",
+          "reference": {
+            "x": 64,
+            "y": 191.5,
+            "width": 36.5625,
+            "height": 19
+          },
+          "target": {
+            "x": 64,
+            "y": 191.5,
+            "width": 36.5625,
+            "height": 19
+          },
+          "isNew": false,
+          "opinion": {
+            "verdict": "defect",
+            "why": "O texto de Todos está em cor escura sobre fundo claro no protótipo; na aplicação o botão ativo não aparece."
+          }
+        },
+        {
+          "key": "background|r|box|button|todos|0",
+          "property": "background",
+          "severity": "high",
+          "subject": "Botão “Todos”",
+          "text": "O fundo é #333333 no lugar de #FFFFFF",
+          "expected": "#FFFFFF",
+          "actual": "#333333",
+          "reference": {
+            "x": 48,
+            "y": 184,
+            "width": 68.5625,
+            "height": 34
+          },
+          "target": {
+            "x": 48,
+            "y": 184,
+            "width": 68.5625,
+            "height": 34
+          },
+          "isNew": false,
+          "opinion": {
+            "verdict": "defect",
+            "why": "O botão Todos não tem fundo branco de estado ativo, como no protótipo."
+          }
+        },
+        {
+          "key": "space-above|r|box|link|casa vazia|0",
+          "property": "space-above",
+          "severity": "high",
+          "subject": "Link “Casa Vazia”",
+          "text": "O espaço até Campo de busca “Buscar” é de 208 px no lugar de 80 px",
+          "expected": "80 px",
+          "actual": "208 px",
+          "reference": {
+            "x": 1008,
+            "y": 242,
+            "width": 224,
+            "height": 112
+          },
+          "target": {
+            "x": 48,
+            "y": 370,
+            "width": 284,
+            "height": 112
+          },
+          "isNew": false,
+          "opinion": {
+            "verdict": "defect",
+            "why": "Os cards estão em 4 colunas; o protótipo tem 5, o que desloca a grade inteira."
+          }
+        },
+        {
+          "key": "space-above|r|box|link|domingo|0",
+          "property": "space-above",
+          "severity": "high",
+          "subject": "Link “Domingo”",
+          "text": "O espaço até Link “O Farol” é de 144 px no lugar de 16 px",
+          "expected": "16 px",
+          "actual": "144 px",
+          "reference": {
+            "x": 768,
+            "y": 370,
+            "width": 224,
+            "height": 112
+          },
+          "target": {
+            "x": 48,
+            "y": 498,
+            "width": 284,
+            "height": 112
+          },
+          "isNew": false,
+          "opinion": {
+            "verdict": "defect",
+            "why": "Mesma causa: a grade de 4 colunas desloca os cards."
+          }
+        },
+        {
+          "key": "space-above|r|box|link|quase ontem|0",
+          "property": "space-above",
+          "severity": "high",
+          "subject": "Link “Quase Ontem”",
+          "text": "O espaço até Link “Contramão” é de 144 px no lugar de 16 px",
+          "expected": "16 px",
+          "actual": "144 px",
+          "reference": {
+            "x": 528,
+            "y": 498,
+            "width": 224,
+            "height": 112
+          },
+          "target": {
+            "x": 48,
+            "y": 626,
+            "width": 284,
+            "height": 112
+          },
+          "isNew": false,
+          "opinion": {
+            "verdict": "defect",
+            "why": "Mesma causa: a grade de 4 colunas desloca os cards."
+          }
+        },
+        {
+          "key": "space-left|r|box|link|casa vazia|0",
+          "property": "space-left",
+          "severity": "high",
+          "subject": "Link “Casa Vazia”",
+          "text": "O espaço até Link “O Farol” é de -1.184 px no lugar de 16 px",
+          "expected": "16 px",
+          "actual": "-1.184 px",
+          "reference": {
+            "x": 1008,
+            "y": 242,
+            "width": 224,
+            "height": 112
+          },
+          "target": {
+            "x": 48,
+            "y": 370,
+            "width": 284,
+            "height": 112
+          },
+          "isNew": false,
+          "opinion": {
+            "verdict": "defect",
+            "why": "Consequência do grid de 4 colunas; a medida negativa vem do cálculo do espaço entre cards."
+          }
+        },
+        {
+          "key": "space-left|r|box|link|linha 9|0",
+          "property": "space-left",
+          "severity": "high",
+          "subject": "Link “Linha 9”",
+          "text": "O espaço até a esquerda da página é de 348 px no lugar de 48 px",
+          "expected": "48 px",
+          "actual": "348 px",
+          "reference": {
+            "x": 48,
+            "y": 370,
+            "width": 224,
+            "height": 112
+          },
+          "target": {
+            "x": 348,
+            "y": 370,
+            "width": 284,
+            "height": 112
+          },
+          "isNew": false,
+          "opinion": {
+            "verdict": "defect",
+            "why": "Card deslocado porque a grade tem 4 colunas."
+          }
+        },
+        {
+          "key": "space-left|r|box|link|domingo|0",
+          "property": "space-left",
+          "severity": "high",
+          "subject": "Link “Domingo”",
+          "text": "O espaço até Link “Contramão” é de -1.184 px no lugar de 16 px",
+          "expected": "16 px",
+          "actual": "-1.184 px",
+          "reference": {
+            "x": 768,
+            "y": 370,
+            "width": 224,
+            "height": 112
+          },
+          "target": {
+            "x": 48,
+            "y": 498,
+            "width": 284,
+            "height": 112
+          },
+          "isNew": false,
+          "opinion": {
+            "verdict": "defect",
+            "why": "Consequência do grid de 4 colunas."
+          }
+        },
+        {
+          "key": "space-left|r|box|link|vento sul|0",
+          "property": "space-left",
+          "severity": "high",
+          "subject": "Link “Vento Sul”",
+          "text": "O espaço até a esquerda da página é de 648 px no lugar de 48 px",
+          "expected": "48 px",
+          "actual": "648 px",
+          "reference": {
+            "x": 48,
+            "y": 498,
+            "width": 224,
+            "height": 112
+          },
+          "target": {
+            "x": 648,
+            "y": 498,
+            "width": 284,
+            "height": 112
+          },
+          "isNew": false,
+          "opinion": {
+            "verdict": "defect",
+            "why": "Card na 5ª coluna do protótipo aparece na 1ª linha da aplicação."
+          }
+        },
+        {
+          "key": "space-left|r|box|link|quase ontem|0",
+          "property": "space-left",
+          "severity": "high",
+          "subject": "Link “Quase Ontem”",
+          "text": "O espaço até Link “Terceiro Ato” é de -1.184 px no lugar de 16 px",
+          "expected": "16 px",
+          "actual": "-1.184 px",
+          "reference": {
+            "x": 528,
+            "y": 498,
+            "width": 224,
+            "height": 112
+          },
+          "target": {
+            "x": 48,
+            "y": 626,
+            "width": 284,
+            "height": 112
+          },
+          "isNew": false,
+          "opinion": {
+            "verdict": "defect",
+            "why": "Consequência do grid de 4 colunas."
+          }
+        },
+        {
+          "key": "width|r|field|searchbox|buscar títulos|0",
+          "property": "width",
+          "severity": "medium",
+          "subject": "Campo de busca “Buscar”",
+          "text": "A largura é de 220 px no lugar de 320 px",
+          "expected": "320 px",
+          "actual": "220 px",
+          "reference": {
+            "x": 912,
+            "y": 122,
+            "width": 320,
+            "height": 40
+          },
+          "target": {
+            "x": 1012,
+            "y": 122,
+            "width": 220,
+            "height": 40
+          },
+          "isNew": false,
+          "opinion": {
+            "verdict": "defect",
+            "why": "O campo de busca tem 220 px de largura e o protótipo pede 320 px."
+          }
+        },
+        {
+          "key": "width|r|box|link|maré alta|0",
+          "property": "width",
+          "severity": "medium",
+          "subject": "Link “Maré Alta”",
+          "text": "A largura é de 284 px no lugar de 224 px",
+          "expected": "224 px",
+          "actual": "284 px",
+          "reference": {
+            "x": 48,
+            "y": 242,
+            "width": 224,
+            "height": 112
+          },
+          "target": {
+            "x": 48,
+            "y": 242,
+            "width": 284,
+            "height": 112
+          },
+          "isNew": false,
+          "opinion": {
+            "verdict": "defect",
+            "why": "Cards com 224 px de largura; o protótipo, com 5 colunas, usa 284 px."
+          }
+        },
+        {
+          "key": "width|r|box|link|última estação|0",
+          "property": "width",
+          "severity": "medium",
+          "subject": "Link “Última Estação”",
+          "text": "A largura é de 284 px no lugar de 224 px",
+          "expected": "224 px",
+          "actual": "284 px",
+          "reference": {
+            "x": 288,
+            "y": 242,
+            "width": 224,
+            "height": 112
+          },
+          "target": {
+            "x": 348,
+            "y": 242,
+            "width": 284,
+            "height": 112
+          },
+          "isNew": false,
+          "opinion": {
+            "verdict": "defect",
+            "why": "Mesmo que o anterior: card com largura diferente por causa do número de colunas."
+          }
+        },
+        {
+          "key": "width|r|box|link|sertão neon|0",
+          "property": "width",
+          "severity": "medium",
+          "subject": "Link “Sertão Neon”",
+          "text": "A largura é de 284 px no lugar de 224 px",
+          "expected": "224 px",
+          "actual": "284 px",
+          "reference": {
+            "x": 528,
+            "y": 242,
+            "width": 224,
+            "height": 112
+          },
+          "target": {
+            "x": 648,
+            "y": 242,
+            "width": 284,
+            "height": 112
+          },
+          "isNew": false,
+          "opinion": {
+            "verdict": "defect",
+            "why": "Mesmo que o anterior."
+          }
+        },
+        {
+          "key": "width|r|box|link|o farol|0",
+          "property": "width",
+          "severity": "medium",
+          "subject": "Link “O Farol”",
+          "text": "A largura é de 284 px no lugar de 224 px",
+          "expected": "224 px",
+          "actual": "284 px",
+          "reference": {
+            "x": 768,
+            "y": 242,
+            "width": 224,
+            "height": 112
+          },
+          "target": {
+            "x": 948,
+            "y": 242,
+            "width": 284,
+            "height": 112
+          },
+          "isNew": false,
+          "opinion": {
+            "verdict": "defect",
+            "why": "Mesmo que o anterior."
+          }
+        },
+        {
+          "key": "width|r|box|link|casa vazia|0",
+          "property": "width",
+          "severity": "medium",
+          "subject": "Link “Casa Vazia”",
+          "text": "A largura é de 284 px no lugar de 224 px",
+          "expected": "224 px",
+          "actual": "284 px",
+          "reference": {
+            "x": 1008,
+            "y": 242,
+            "width": 224,
+            "height": 112
+          },
+          "target": {
+            "x": 48,
+            "y": 370,
+            "width": 284,
+            "height": 112
+          },
+          "isNew": false,
+          "opinion": {
+            "verdict": "defect",
+            "why": "Mesmo que o anterior."
+          }
+        },
+        {
+          "key": "width|r|box|link|linha 9|0",
+          "property": "width",
+          "severity": "medium",
+          "subject": "Link “Linha 9”",
+          "text": "A largura é de 284 px no lugar de 224 px",
+          "expected": "224 px",
+          "actual": "284 px",
+          "reference": {
+            "x": 48,
+            "y": 370,
+            "width": 224,
+            "height": 112
+          },
+          "target": {
+            "x": 348,
+            "y": 370,
+            "width": 284,
+            "height": 112
+          },
+          "isNew": false,
+          "opinion": {
+            "verdict": "defect",
+            "why": "Mesmo que o anterior."
+          }
+        },
+        {
+          "key": "width|r|box|link|jardim de inverno|0",
+          "property": "width",
+          "severity": "medium",
+          "subject": "Link “Jardim de Inverno”",
+          "text": "A largura é de 284 px no lugar de 224 px",
+          "expected": "224 px",
+          "actual": "284 px",
+          "reference": {
+            "x": 288,
+            "y": 370,
+            "width": 224,
+            "height": 112
+          },
+          "target": {
+            "x": 648,
+            "y": 370,
+            "width": 284,
+            "height": 112
+          },
+          "isNew": false,
+          "opinion": {
+            "verdict": "defect",
+            "why": "Mesmo que o anterior."
+          }
+        },
+        {
+          "key": "width|r|box|link|contramão|0",
+          "property": "width",
+          "severity": "medium",
+          "subject": "Link “Contramão”",
+          "text": "A largura é de 284 px no lugar de 224 px",
+          "expected": "224 px",
+          "actual": "284 px",
+          "reference": {
+            "x": 528,
+            "y": 370,
+            "width": 224,
+            "height": 112
+          },
+          "target": {
+            "x": 948,
+            "y": 370,
+            "width": 284,
+            "height": 112
+          },
+          "isNew": false,
+          "opinion": {
+            "verdict": "defect",
+            "why": "Mesmo que o anterior."
+          }
+        },
+        {
+          "key": "width|r|box|link|domingo|0",
+          "property": "width",
+          "severity": "medium",
+          "subject": "Link “Domingo”",
+          "text": "A largura é de 284 px no lugar de 224 px",
+          "expected": "224 px",
+          "actual": "284 px",
+          "reference": {
+            "x": 768,
+            "y": 370,
+            "width": 224,
+            "height": 112
+          },
+          "target": {
+            "x": 48,
+            "y": 498,
+            "width": 284,
+            "height": 112
+          },
+          "isNew": false,
+          "opinion": {
+            "verdict": "defect",
+            "why": "Mesmo que o anterior."
+          }
+        },
+        {
+          "key": "width|r|box|link|a travessia|0",
+          "property": "width",
+          "severity": "medium",
+          "subject": "Link “A Travessia”",
+          "text": "A largura é de 284 px no lugar de 224 px",
+          "expected": "224 px",
+          "actual": "284 px",
+          "reference": {
+            "x": 1008,
+            "y": 370,
+            "width": 224,
+            "height": 112
+          },
+          "target": {
+            "x": 348,
+            "y": 498,
+            "width": 284,
+            "height": 112
+          },
+          "isNew": false,
+          "opinion": {
+            "verdict": "defect",
+            "why": "Mesmo que o anterior."
+          }
+        },
+        {
+          "key": "width|r|box|link|vento sul|0",
+          "property": "width",
+          "severity": "medium",
+          "subject": "Link “Vento Sul”",
+          "text": "A largura é de 284 px no lugar de 224 px",
+          "expected": "224 px",
+          "actual": "284 px",
+          "reference": {
+            "x": 48,
+            "y": 498,
+            "width": 224,
+            "height": 112
+          },
+          "target": {
+            "x": 648,
+            "y": 498,
+            "width": 284,
+            "height": 112
+          },
+          "isNew": false,
+          "opinion": {
+            "verdict": "defect",
+            "why": "Mesmo que o anterior."
+          }
+        },
+        {
+          "key": "width|r|box|link|terceiro ato|0",
+          "property": "width",
+          "severity": "medium",
+          "subject": "Link “Terceiro Ato”",
+          "text": "A largura é de 284 px no lugar de 224 px",
+          "expected": "224 px",
+          "actual": "284 px",
+          "reference": {
+            "x": 288,
+            "y": 498,
+            "width": 224,
+            "height": 112
+          },
+          "target": {
+            "x": 948,
+            "y": 498,
+            "width": 284,
+            "height": 112
+          },
+          "isNew": false,
+          "opinion": {
+            "verdict": "defect",
+            "why": "Mesmo que o anterior."
+          }
+        },
+        {
+          "key": "width|r|box|link|quase ontem|0",
+          "property": "width",
+          "severity": "medium",
+          "subject": "Link “Quase Ontem”",
+          "text": "A largura é de 284 px no lugar de 224 px",
+          "expected": "224 px",
+          "actual": "284 px",
+          "reference": {
+            "x": 528,
+            "y": 498,
+            "width": 224,
+            "height": 112
+          },
+          "target": {
+            "x": 48,
+            "y": 626,
+            "width": 284,
+            "height": 112
+          },
+          "isNew": false,
+          "opinion": {
+            "verdict": "defect",
+            "why": "Mesmo que o anterior."
+          }
+        },
+        {
+          "key": "width|r|box|link|barro|0",
+          "property": "width",
+          "severity": "medium",
+          "subject": "Link “Barro”",
+          "text": "A largura é de 284 px no lugar de 224 px",
+          "expected": "224 px",
+          "actual": "284 px",
+          "reference": {
+            "x": 768,
+            "y": 498,
+            "width": 224,
+            "height": 112
+          },
+          "target": {
+            "x": 348,
+            "y": 626,
+            "width": 284,
+            "height": 112
+          },
+          "isNew": false,
+          "opinion": {
+            "verdict": "defect",
+            "why": "Mesmo que o anterior."
+          }
+        },
+        {
+          "key": "width|r|box|link|horizonte|0",
+          "property": "width",
+          "severity": "medium",
+          "subject": "Link “Horizonte”",
+          "text": "A largura é de 284 px no lugar de 224 px",
+          "expected": "224 px",
+          "actual": "284 px",
+          "reference": {
+            "x": 1008,
+            "y": 498,
+            "width": 224,
+            "height": 112
+          },
+          "target": {
+            "x": 648,
+            "y": 626,
+            "width": 284,
+            "height": 112
+          },
+          "isNew": false,
+          "opinion": {
+            "verdict": "defect",
+            "why": "Mesmo que o anterior."
+          }
+        }
+      ],
+      "title": "Catálogo",
+      "width": 1280,
+      "height": 800,
+      "error": null,
+      "images": {
+        "reference": "e02f0dbe-reference.png",
+        "target": "e02f0dbe-target.png",
+        "difference": "e02f0dbe-difference.png"
+      },
+      "difference": 0.4203662109375,
+      "resolved": [],
+      "notes": [],
+      "controls": [
+        {
+          "role": "button",
+          "name": "Minimizar",
+          "text": "–",
+          "path": "body > div > div > div > div > button:nth-of-type(1)",
+          "x": 1165,
+          "y": 16
+        },
+        {
+          "role": "button",
+          "name": "Maximizar",
+          "text": "□",
+          "path": "body > div > div > div > div > button:nth-of-type(2)",
+          "x": 1211,
+          "y": 16
+        },
+        {
+          "role": "button",
+          "name": "Fechar",
+          "text": "×",
+          "path": "body > div > div > div > div > button:nth-of-type(3)",
+          "x": 1257,
+          "y": 16
+        },
+        {
+          "role": "link",
+          "name": "Início",
+          "text": "Início",
+          "path": "body > div > div > nav > a:nth-of-type(1)",
+          "x": 199.48,
+          "y": 60
+        },
+        {
+          "role": "link",
+          "name": "Catálogo",
+          "text": "Catálogo",
+          "path": "body > div > div > nav > a:nth-of-type(2)",
+          "x": 272.63,
+          "y": 60
+        },
+        {
+          "role": "link",
+          "name": "Configurações",
+          "text": "Configurações",
+          "path": "body > div > div > nav > a:nth-of-type(3)",
+          "x": 373.55,
+          "y": 60
+        },
+        {
+          "role": "link",
+          "name": "Trocar perfil",
+          "text": "Trocar perfil",
+          "path": "body > div > div > nav > a:nth-of-type(4)",
+          "x": 1195.47,
+          "y": 60
+        },
+        {
+          "role": "searchbox",
+          "name": "Buscar",
+          "text": "",
+          "path": "body > div > div > main > div:nth-of-type(1) > input",
+          "x": 1072,
+          "y": 142
+        },
+        {
+          "role": "button",
+          "name": "Todos",
+          "text": "Todos",
+          "path": "body > div > div > main > div:nth-of-type(2) > button:nth-of-type(1)",
+          "x": 82.28,
+          "y": 201
+        },
+        {
+          "role": "button",
+          "name": "Filmes",
+          "text": "Filmes",
+          "path": "body > div > div > main > div:nth-of-type(2) > button:nth-of-type(2)",
+          "x": 160.03,
+          "y": 201
+        },
+        {
+          "role": "button",
+          "name": "Séries",
+          "text": "Séries",
+          "path": "body > div > div > main > div:nth-of-type(2) > button:nth-of-type(3)",
+          "x": 237.64,
+          "y": 201
+        },
+        {
+          "role": "button",
+          "name": "Documentários",
+          "text": "Documentários",
+          "path": "body > div > div > main > div:nth-of-type(2) > button:nth-of-type(4)",
+          "x": 342.77,
+          "y": 201
+        },
+        {
+          "role": "link",
+          "name": "Maré Alta",
+          "text": "Maré Alta",
+          "path": "body > div > div > main > div:nth-of-type(3) > a:nth-of-type(1)",
+          "x": 160,
+          "y": 298
+        },
+        {
+          "role": "link",
+          "name": "Última Estação",
+          "text": "Última Estação",
+          "path": "body > div > div > main > div:nth-of-type(3) > a:nth-of-type(2)",
+          "x": 400,
+          "y": 298
+        },
+        {
+          "role": "link",
+          "name": "Sertão Neon",
+          "text": "Sertão Neon",
+          "path": "body > div > div > main > div:nth-of-type(3) > a:nth-of-type(3)",
+          "x": 640,
+          "y": 298
+        },
+        {
+          "role": "link",
+          "name": "O Farol",
+          "text": "O Farol",
+          "path": "body > div > div > main > div:nth-of-type(3) > a:nth-of-type(4)",
+          "x": 880,
+          "y": 298
+        },
+        {
+          "role": "link",
+          "name": "Casa Vazia",
+          "text": "Casa Vazia",
+          "path": "body > div > div > main > div:nth-of-type(3) > a:nth-of-type(5)",
+          "x": 1120,
+          "y": 298
+        },
+        {
+          "role": "link",
+          "name": "Linha 9",
+          "text": "Linha 9",
+          "path": "body > div > div > main > div:nth-of-type(3) > a:nth-of-type(6)",
+          "x": 160,
+          "y": 426
+        },
+        {
+          "role": "link",
+          "name": "Jardim de Inverno",
+          "text": "Jardim de Inverno",
+          "path": "body > div > div > main > div:nth-of-type(3) > a:nth-of-type(7)",
+          "x": 400,
+          "y": 426
+        },
+        {
+          "role": "link",
+          "name": "Contramão",
+          "text": "Contramão",
+          "path": "body > div > div > main > div:nth-of-type(3) > a:nth-of-type(8)",
+          "x": 640,
+          "y": 426
+        },
+        {
+          "role": "link",
+          "name": "Domingo",
+          "text": "Domingo",
+          "path": "body > div > div > main > div:nth-of-type(3) > a:nth-of-type(9)",
+          "x": 880,
+          "y": 426
+        },
+        {
+          "role": "link",
+          "name": "A Travessia",
+          "text": "A Travessia",
+          "path": "body > div > div > main > div:nth-of-type(3) > a:nth-of-type(10)",
+          "x": 1120,
+          "y": 426
+        },
+        {
+          "role": "link",
+          "name": "Vento Sul",
+          "text": "Vento Sul",
+          "path": "body > div > div > main > div:nth-of-type(3) > a:nth-of-type(11)",
+          "x": 160,
+          "y": 554
+        },
+        {
+          "role": "link",
+          "name": "Terceiro Ato",
+          "text": "Terceiro Ato",
+          "path": "body > div > div > main > div:nth-of-type(3) > a:nth-of-type(12)",
+          "x": 400,
+          "y": 554
+        },
+        {
+          "role": "link",
+          "name": "Quase Ontem",
+          "text": "Quase Ontem",
+          "path": "body > div > div > main > div:nth-of-type(3) > a:nth-of-type(13)",
+          "x": 640,
+          "y": 554
+        },
+        {
+          "role": "link",
+          "name": "Barro",
+          "text": "Barro",
+          "path": "body > div > div > main > div:nth-of-type(3) > a:nth-of-type(14)",
+          "x": 880,
+          "y": 554
+        },
+        {
+          "role": "link",
+          "name": "Horizonte",
+          "text": "Horizonte",
+          "path": "body > div > div > main > div:nth-of-type(3) > a:nth-of-type(15)",
+          "x": 1120,
+          "y": 554
+        }
+      ],
+      "summary": "O catálogo tem 4 colunas na aplicação e 5 no protótipo, com os mesmos 15 títulos; o filtro Todos não aparece como ativo e a busca está menor e mais à esquerda. As medidas de espaço à esquerda com -1.184 px são consequência do grid."
+    },
+    {
+      "screenId": "aa76a17b",
+      "findings": [
+        {
+          "key": "missing|r|box|switch|baixar só no wi-fi|0",
+          "property": "missing",
+          "severity": "high",
+          "subject": "Chave “Baixar só no Wi-Fi”",
+          "text": "Não está na aplicação, nem o que há dentro",
+          "expected": null,
+          "actual": null,
+          "reference": {
+            "x": 699,
+            "y": 293,
+            "width": 44,
+            "height": 24
+          },
+          "target": null,
+          "isNew": false,
+          "opinion": {
+            "verdict": "noise",
+            "why": "O interruptor Baixar só no Wi-Fi aparece nas duas telas; a divergência é de identificação dos elementos, não visual."
+          }
+        },
+        {
+          "key": "missing|r|box|switch|notificações do windows|0",
+          "property": "missing",
+          "severity": "high",
+          "subject": "Chave “Notificações do Windows”",
+          "text": "Não está na aplicação, nem o que há dentro",
+          "expected": null,
+          "actual": null,
+          "reference": {
+            "x": 699,
+            "y": 365,
+            "width": 44,
+            "height": 24
+          },
+          "target": null,
+          "isNew": false,
+          "opinion": {
+            "verdict": "noise",
+            "why": "O interruptor Notificações do Windows aparece nas duas telas; é divergência de identificação."
+          }
+        },
+        {
+          "key": "extra|t|box|switch|baixar só no wi-fi|0",
+          "property": "extra",
+          "severity": "medium",
+          "subject": "Chave “Baixar só no Wi-Fi”",
+          "text": "Está na aplicação, mas não no protótipo",
+          "expected": null,
+          "actual": null,
+          "reference": null,
+          "target": {
+            "x": 699,
+            "y": 293,
+            "width": 44,
+            "height": 24
+          },
+          "isNew": false,
+          "opinion": {
+            "verdict": "noise",
+            "why": "Mesmo interruptor Baixar só no Wi-Fi, marcado como sobra só por causa da identificação."
+          }
+        },
+        {
+          "key": "extra|t|box|generic||0",
+          "property": "extra",
+          "severity": "medium",
+          "subject": "Caixa de 44 × 24",
+          "text": "Está na aplicação, mas não no protótipo",
+          "expected": null,
+          "actual": null,
+          "reference": null,
+          "target": {
+            "x": 699,
+            "y": 365,
+            "width": 44,
+            "height": 24
+          },
+          "isNew": false,
+          "opinion": {
+            "verdict": "noise",
+            "why": "Mesma caixa do interruptor Notificações, presente nas duas telas."
+          }
+        },
+        {
+          "key": "state|r|box|button|salvar alterações|0",
+          "property": "state",
+          "severity": "medium",
+          "subject": "Botão “Salvar alterações”",
+          "text": "O estado é comum no lugar de desativado",
+          "expected": "desativado",
+          "actual": "comum",
+          "reference": {
+            "x": 608,
+            "y": 446,
+            "width": 160,
+            "height": 40
+          },
+          "target": {
+            "x": 180,
+            "y": 446,
+            "width": 160,
+            "height": 40
+          },
+          "isNew": false,
+          "opinion": {
+            "verdict": "defect",
+            "why": "A medição indica o botão Salvar em estado diferente do protótipo; as duas imagens são parecidas em cinza, então vale conferir."
+          }
+        },
+        {
+          "key": "space-left|r|box|button|cancelar|0",
+          "property": "space-left",
+          "severity": "high",
+          "subject": "Botão “Cancelar”",
+          "text": "O espaço até a esquerda da página é de 48 px no lugar de 476 px",
+          "expected": "476 px",
+          "actual": "48 px",
+          "reference": {
+            "x": 476,
+            "y": 446,
+            "width": 120,
+            "height": 40
+          },
+          "target": {
+            "x": 48,
+            "y": 446,
+            "width": 120,
+            "height": 40
+          },
+          "isNew": false,
+          "opinion": {
+            "verdict": "defect",
+            "why": "Os botões Cancelar e Salvar estão alinhados à esquerda; o protótipo os alinha à direita."
+          }
+        }
+      ],
+      "title": "Configurações",
+      "width": 1280,
+      "height": 800,
+      "error": null,
+      "images": {
+        "reference": "aa76a17b-reference.png",
+        "target": "aa76a17b-target.png",
+        "difference": "aa76a17b-difference.png"
+      },
+      "difference": 0.0126103515625,
+      "resolved": [],
+      "notes": [],
+      "controls": [
+        {
+          "role": "button",
+          "name": "Minimizar",
+          "text": "–",
+          "path": "body > div > div > div > div > button:nth-of-type(1)",
+          "x": 1165,
+          "y": 16
+        },
+        {
+          "role": "button",
+          "name": "Maximizar",
+          "text": "□",
+          "path": "body > div > div > div > div > button:nth-of-type(2)",
+          "x": 1211,
+          "y": 16
+        },
+        {
+          "role": "button",
+          "name": "Fechar",
+          "text": "×",
+          "path": "body > div > div > div > div > button:nth-of-type(3)",
+          "x": 1257,
+          "y": 16
+        },
+        {
+          "role": "link",
+          "name": "Início",
+          "text": "Início",
+          "path": "body > div > div > nav > a:nth-of-type(1)",
+          "x": 199.48,
+          "y": 60
+        },
+        {
+          "role": "link",
+          "name": "Catálogo",
+          "text": "Catálogo",
+          "path": "body > div > div > nav > a:nth-of-type(2)",
+          "x": 271.88,
+          "y": 60
+        },
+        {
+          "role": "link",
+          "name": "Configurações",
+          "text": "Configurações",
+          "path": "body > div > div > nav > a:nth-of-type(3)",
+          "x": 373.34,
+          "y": 60
+        },
+        {
+          "role": "link",
+          "name": "Trocar perfil",
+          "text": "Trocar perfil",
+          "path": "body > div > div > nav > a:nth-of-type(4)",
+          "x": 1195.47,
+          "y": 60
+        },
+        {
+          "role": "switch",
+          "name": "Reproduzir o próximo episódio",
+          "text": "",
+          "path": "body > div > div > main > div:nth-of-type(1) > div:nth-of-type(1) > button",
+          "x": 721,
+          "y": 233
+        },
+        {
+          "role": "switch",
+          "name": "Baixar só no Wi-Fi",
+          "text": "",
+          "path": "body > div > div > main > div:nth-of-type(1) > div:nth-of-type(2) > button",
+          "x": 721,
+          "y": 305
+        },
+        {
+          "role": "switch",
+          "name": "Notificações do Windows",
+          "text": "",
+          "path": "body > div > div > main > div:nth-of-type(1) > div:nth-of-type(3) > button",
+          "x": 721,
+          "y": 377
+        },
+        {
+          "role": "button",
+          "name": "Cancelar",
+          "text": "Cancelar",
+          "path": "body > div > div > main > div:nth-of-type(2) > button:nth-of-type(1)",
+          "x": 536,
+          "y": 466
+        },
+        {
+          "role": "button",
+          "name": "Salvar alterações",
+          "text": "Salvar alterações",
+          "path": "body > div > div > main > div:nth-of-type(2) > button:nth-of-type(2)",
+          "x": 688,
+          "y": 466
+        }
+      ],
+      "summary": "Configurações tem os mesmos três interruptores nas duas telas. Os botões Cancelar e Salvar ficam à esquerda na aplicação e à direita no protótipo. As diferenças de interruptores são divergência de identificação, não visual."
+    },
+    {
+      "screenId": "hover001",
+      "findings": [
+        {
+          "key": "background|r|box|link|assistir|0",
+          "property": "background",
+          "severity": "high",
+          "subject": "Link “Assistir”",
+          "text": "O fundo é #F97316 no lugar de #E50914",
+          "expected": "#E50914",
+          "actual": "#F97316",
+          "reference": {
+            "x": 48,
+            "y": 288,
+            "width": 160,
+            "height": 48
+          },
+          "target": {
+            "x": 48,
+            "y": 288,
+            "width": 160,
+            "height": 48
+          },
+          "isNew": false,
+          "opinion": {
+            "verdict": "defect",
+            "why": "No hover, o botão Assistir continua laranja; o protótipo usa vermelho."
+          }
+        },
+        {
+          "key": "opacity|r|box|link|assistir|0",
+          "property": "opacity",
+          "severity": "low",
+          "subject": "Link “Assistir”",
+          "text": "A opacidade é de 100% no lugar de 85%",
+          "expected": "85%",
+          "actual": "100%",
+          "reference": {
+            "x": 48,
+            "y": 288,
+            "width": 160,
+            "height": 48
+          },
+          "target": {
+            "x": 48,
+            "y": 288,
+            "width": 160,
+            "height": 48
+          },
+          "isNew": false,
+          "opinion": {
+            "verdict": "defect",
+            "why": "Opacidade do botão no hover é 100%; o protótipo usa 85%."
+          }
+        },
+        {
+          "key": "text|r|text|heading|continuar assistindo|0",
+          "property": "text",
+          "severity": "high",
+          "subject": "Título “Continuar assistindo”",
+          "text": "Está escrito “Continue assistindo”, e deveria ser “Continuar assistindo”",
+          "expected": "Continuar assistindo",
+          "actual": "Continue assistindo",
+          "reference": {
+            "x": 48,
+            "y": 440,
+            "width": 184.828125,
+            "height": 27
+          },
+          "target": {
+            "x": 48,
+            "y": 464,
+            "width": 177.609375,
+            "height": 27
+          },
+          "isNew": false,
+          "opinion": {
+            "verdict": "defect",
+            "why": "Título 'Continue assistindo' com copy diferente do protótipo."
+          }
+        },
+        {
+          "key": "space-above|r|text|link|mais informações|0",
+          "property": "space-above",
+          "severity": "medium",
+          "subject": "Link “Mais informações”",
+          "text": "O espaço até o topo de Link “Mais informações” é de 7 px no lugar de 13 px",
+          "expected": "13 px",
+          "actual": "7 px",
+          "reference": {
+            "x": 255.9375,
+            "y": 301,
+            "width": 128.125,
+            "height": 21
+          },
+          "target": {
+            "x": 255.9375,
+            "y": 295,
+            "width": 128.125,
+            "height": 21
+          },
+          "isNew": false,
+          "opinion": {
+            "verdict": "defect",
+            "why": "Espaço acima do link Mais informações diferente do protótipo."
+          }
+        },
+        {
+          "key": "space-above|r|text|heading|em alta no brasil|0",
+          "property": "space-above",
+          "severity": "high",
+          "subject": "Título “Em alta no Brasil”",
+          "text": "O espaço até Link “Maré Alta” é de 56 px no lugar de 32 px",
+          "expected": "32 px",
+          "actual": "56 px",
+          "reference": {
+            "x": 48,
+            "y": 624,
+            "width": 150.5,
+            "height": 27
+          },
+          "target": {
+            "x": 48,
+            "y": 672,
+            "width": 150.5,
+            "height": 27
+          },
+          "isNew": false,
+          "opinion": {
+            "verdict": "defect",
+            "why": "Espaçamento da seção Em alta diferente, repetido."
+          }
+        },
+        {
+          "key": "space-above|r|box|link|última estação|0",
+          "property": "space-above",
+          "severity": "high",
+          "subject": "Link “Última Estação”",
+          "text": "O espaço até Caixa com “A Noite Mais Longa” é de 96 px no lugar de 72 px",
+          "expected": "72 px",
+          "actual": "96 px",
+          "reference": {
+            "x": 288,
+            "y": 480,
+            "width": 224,
+            "height": 112
+          },
+          "target": {
+            "x": 288,
+            "y": 504,
+            "width": 224,
+            "height": 112
+          },
+          "isNew": false,
+          "opinion": {
+            "verdict": "defect",
+            "why": "Espaçamento vertical dos cards, repetido."
+          }
+        },
+        {
+          "key": "space-above|r|box|link|sertão neon|0",
+          "property": "space-above",
+          "severity": "high",
+          "subject": "Link “Sertão Neon”",
+          "text": "O espaço até Caixa com “A Noite Mais Longa” é de 96 px no lugar de 72 px",
+          "expected": "72 px",
+          "actual": "96 px",
+          "reference": {
+            "x": 528,
+            "y": 480,
+            "width": 224,
+            "height": 112
+          },
+          "target": {
+            "x": 528,
+            "y": 504,
+            "width": 224,
+            "height": 112
+          },
+          "isNew": false,
+          "opinion": {
+            "verdict": "defect",
+            "why": "Espaçamento vertical dos cards, repetido."
+          }
+        },
+        {
+          "key": "space-above|r|box|link|o farol|0",
+          "property": "space-above",
+          "severity": "high",
+          "subject": "Link “O Farol”",
+          "text": "O espaço até Caixa com “A Noite Mais Longa” é de 96 px no lugar de 72 px",
+          "expected": "72 px",
+          "actual": "96 px",
+          "reference": {
+            "x": 768,
+            "y": 480,
+            "width": 224,
+            "height": 112
+          },
+          "target": {
+            "x": 768,
+            "y": 504,
+            "width": 224,
+            "height": 112
+          },
+          "isNew": false,
+          "opinion": {
+            "verdict": "defect",
+            "why": "Espaçamento vertical dos cards, repetido."
+          }
+        },
+        {
+          "key": "space-above|r|box|link|casa vazia|0",
+          "property": "space-above",
+          "severity": "high",
+          "subject": "Link “Casa Vazia”",
+          "text": "O espaço até Caixa com “A Noite Mais Longa” é de 96 px no lugar de 72 px",
+          "expected": "72 px",
+          "actual": "96 px",
+          "reference": {
+            "x": 1008,
+            "y": 480,
+            "width": 224,
+            "height": 112
+          },
+          "target": {
+            "x": 1008,
+            "y": 504,
+            "width": 224,
+            "height": 112
+          },
+          "isNew": false,
+          "opinion": {
+            "verdict": "defect",
+            "why": "Espaçamento vertical dos cards, repetido."
+          }
+        },
+        {
+          "key": "space-above|r|box|link|jardim de inverno|0",
+          "property": "space-above",
+          "severity": "high",
+          "subject": "Link “Jardim de Inverno”",
+          "text": "O espaço até Link “Última Estação” é de 96 px no lugar de 72 px",
+          "expected": "72 px",
+          "actual": "96 px",
+          "reference": {
+            "x": 288,
+            "y": 664,
+            "width": 224,
+            "height": 112
+          },
+          "target": {
+            "x": 288,
+            "y": 712,
+            "width": 224,
+            "height": 112
+          },
+          "isNew": false,
+          "opinion": {
+            "verdict": "defect",
+            "why": "Espaçamento vertical dos cards, repetido."
+          }
+        },
+        {
+          "key": "space-above|r|box|link|contramão|0",
+          "property": "space-above",
+          "severity": "high",
+          "subject": "Link “Contramão”",
+          "text": "O espaço até Link “Sertão Neon” é de 96 px no lugar de 72 px",
+          "expected": "72 px",
+          "actual": "96 px",
+          "reference": {
+            "x": 528,
+            "y": 664,
+            "width": 224,
+            "height": 112
+          },
+          "target": {
+            "x": 528,
+            "y": 712,
+            "width": 224,
+            "height": 112
+          },
+          "isNew": false,
+          "opinion": {
+            "verdict": "defect",
+            "why": "Espaçamento vertical dos cards, repetido."
+          }
+        },
+        {
+          "key": "space-above|r|box|link|domingo|0",
+          "property": "space-above",
+          "severity": "high",
+          "subject": "Link “Domingo”",
+          "text": "O espaço até Link “O Farol” é de 96 px no lugar de 72 px",
+          "expected": "72 px",
+          "actual": "96 px",
+          "reference": {
+            "x": 768,
+            "y": 664,
+            "width": 224,
+            "height": 112
+          },
+          "target": {
+            "x": 768,
+            "y": 712,
+            "width": 224,
+            "height": 112
+          },
+          "isNew": false,
+          "opinion": {
+            "verdict": "defect",
+            "why": "Espaçamento vertical dos cards, repetido."
+          }
+        },
+        {
+          "key": "space-above|r|box|link|a travessia|0",
+          "property": "space-above",
+          "severity": "high",
+          "subject": "Link “A Travessia”",
+          "text": "O espaço até Link “Casa Vazia” é de 96 px no lugar de 72 px",
+          "expected": "72 px",
+          "actual": "96 px",
+          "reference": {
+            "x": 1008,
+            "y": 664,
+            "width": 224,
+            "height": 112
+          },
+          "target": {
+            "x": 1008,
+            "y": 712,
+            "width": 224,
+            "height": 112
+          },
+          "isNew": false,
+          "opinion": {
+            "verdict": "defect",
+            "why": "Espaçamento vertical dos cards, repetido."
+          }
+        },
+        {
+          "key": "space-above|r|text|heading|continuar assistindo|0",
+          "property": "space-above",
+          "severity": "high",
+          "subject": "Título “Continuar assistindo”",
+          "text": "O espaço até Caixa com “A Noite Mais Longa” é de 56 px no lugar de 32 px",
+          "expected": "32 px",
+          "actual": "56 px",
+          "reference": {
+            "x": 48,
+            "y": 440,
+            "width": 184.828125,
+            "height": 27
+          },
+          "target": {
+            "x": 48,
+            "y": 464,
+            "width": 177.609375,
+            "height": 27
+          },
+          "isNew": false,
+          "opinion": {
+            "verdict": "defect",
+            "why": "Título Continue assistindo mais afastado da linha de cards."
+          }
+        },
+        {
+          "key": "height|r|page|document||0",
+          "property": "height",
+          "severity": "medium",
+          "subject": "Página",
+          "text": "A altura é de 824 px no lugar de 800 px",
+          "expected": "800 px",
+          "actual": "824 px",
+          "reference": {
+            "x": 0,
+            "y": 0,
+            "width": 1280,
+            "height": 800
+          },
+          "target": {
+            "x": 0,
+            "y": 0,
+            "width": 1280,
+            "height": 824
+          },
+          "isNew": false,
+          "opinion": {
+            "verdict": "defect",
+            "why": "A página tem 824 px de altura, e o protótipo tem 800 px."
+          }
+        },
+        {
+          "key": "height|r|box|link|mais informações|0",
+          "property": "height",
+          "severity": "low",
+          "subject": "Link “Mais informações”",
+          "text": "A altura é de 36 px no lugar de 48 px",
+          "expected": "48 px",
+          "actual": "36 px",
+          "reference": {
+            "x": 220,
+            "y": 288,
+            "width": 200,
+            "height": 48
+          },
+          "target": {
+            "x": 220,
+            "y": 288,
+            "width": 200,
+            "height": 36
+          },
+          "isNew": false,
+          "opinion": {
+            "verdict": "defect",
+            "why": "O botão Mais informações tem 36 px de altura, e o protótipo pede 48 px."
+          }
+        },
+        {
+          "key": "link|r|Detalhe.dc.html|mais informações",
+          "property": "link",
+          "subject": "Link “Mais informações”",
+          "text": "Deveria levar a “Detalhes do título”, e levou a “Catálogo”",
+          "expected": "Detalhes do título",
+          "actual": null,
+          "severity": "high",
+          "reference": {
+            "x": 220,
+            "y": 288,
+            "width": 200,
+            "height": 48
+          },
+          "target": {
+            "x": 220,
+            "y": 288,
+            "width": 200,
+            "height": 36
+          },
+          "isNew": false,
+          "opinion": {
+            "verdict": "defect",
+            "why": "O botão Mais informações leva ao Catálogo, e deveria levar a Detalhes do título."
+          }
+        }
+      ],
+      "title": "Início: mouse em cima de Assistir",
+      "width": 1280,
+      "height": 800,
+      "error": null,
+      "images": {
+        "reference": "hover001-reference.png",
+        "target": "hover001-target.png",
+        "difference": "hover001-difference.png"
+      },
+      "difference": 0.16737048695388348,
+      "resolved": [],
+      "notes": [],
+      "controls": [
+        {
+          "role": "button",
+          "name": "Minimizar",
+          "text": "–",
+          "path": "body > div > div > div > div > button:nth-of-type(1)",
+          "x": 1165,
+          "y": 16
+        },
+        {
+          "role": "button",
+          "name": "Maximizar",
+          "text": "□",
+          "path": "body > div > div > div > div > button:nth-of-type(2)",
+          "x": 1211,
+          "y": 16
+        },
+        {
+          "role": "button",
+          "name": "Fechar",
+          "text": "×",
+          "path": "body > div > div > div > div > button:nth-of-type(3)",
+          "x": 1257,
+          "y": 16
+        },
+        {
+          "role": "link",
+          "name": "Início",
+          "text": "Início",
+          "path": "body > div > div > nav > a:nth-of-type(1)",
+          "x": 200.18,
+          "y": 60
+        },
+        {
+          "role": "link",
+          "name": "Catálogo",
+          "text": "Catálogo",
+          "path": "body > div > div > nav > a:nth-of-type(2)",
+          "x": 273.29,
+          "y": 60
+        },
+        {
+          "role": "link",
+          "name": "Configurações",
+          "text": "Configurações",
+          "path": "body > div > div > nav > a:nth-of-type(3)",
+          "x": 373.47,
+          "y": 60
+        },
+        {
+          "role": "link",
+          "name": "Trocar perfil",
+          "text": "Trocar perfil",
+          "path": "body > div > div > nav > a:nth-of-type(4)",
+          "x": 1195.47,
+          "y": 60
+        },
+        {
+          "role": "link",
+          "name": "Assistir",
+          "text": "Assistir",
+          "path": "body > div > div > main > section:nth-of-type(1) > div > a:nth-of-type(1)",
+          "x": 128,
+          "y": 312
+        },
+        {
+          "role": "link",
+          "name": "Mais informações",
+          "text": "Mais informações",
+          "path": "body > div > div > main > section:nth-of-type(1) > div > a:nth-of-type(2)",
+          "x": 320,
+          "y": 312
+        },
+        {
+          "role": "link",
+          "name": "Maré Alta",
+          "text": "Maré Alta",
+          "path": "body > div > div > main > section:nth-of-type(2) > div > a:nth-of-type(1)",
+          "x": 160,
+          "y": 536
+        },
+        {
+          "role": "link",
+          "name": "Última Estação",
+          "text": "Última Estação",
+          "path": "body > div > div > main > section:nth-of-type(2) > div > a:nth-of-type(2)",
+          "x": 400,
+          "y": 536
+        },
+        {
+          "role": "link",
+          "name": "Sertão Neon",
+          "text": "Sertão Neon",
+          "path": "body > div > div > main > section:nth-of-type(2) > div > a:nth-of-type(3)",
+          "x": 640,
+          "y": 536
+        },
+        {
+          "role": "link",
+          "name": "O Farol",
+          "text": "O Farol",
+          "path": "body > div > div > main > section:nth-of-type(2) > div > a:nth-of-type(4)",
+          "x": 880,
+          "y": 536
+        },
+        {
+          "role": "link",
+          "name": "Casa Vazia",
+          "text": "Casa Vazia",
+          "path": "body > div > div > main > section:nth-of-type(2) > div > a:nth-of-type(5)",
+          "x": 1120,
+          "y": 536
+        },
+        {
+          "role": "link",
+          "name": "Linha 9",
+          "text": "Linha 9",
+          "path": "body > div > div > main > section:nth-of-type(3) > div > a:nth-of-type(1)",
+          "x": 160,
+          "y": 720
+        },
+        {
+          "role": "link",
+          "name": "Jardim de Inverno",
+          "text": "Jardim de Inverno",
+          "path": "body > div > div > main > section:nth-of-type(3) > div > a:nth-of-type(2)",
+          "x": 400,
+          "y": 720
+        },
+        {
+          "role": "link",
+          "name": "Contramão",
+          "text": "Contramão",
+          "path": "body > div > div > main > section:nth-of-type(3) > div > a:nth-of-type(3)",
+          "x": 640,
+          "y": 720
+        },
+        {
+          "role": "link",
+          "name": "Domingo",
+          "text": "Domingo",
+          "path": "body > div > div > main > section:nth-of-type(3) > div > a:nth-of-type(4)",
+          "x": 880,
+          "y": 720
+        },
+        {
+          "role": "link",
+          "name": "A Travessia",
+          "text": "A Travessia",
+          "path": "body > div > div > main > section:nth-of-type(3) > div > a:nth-of-type(5)",
+          "x": 1120,
+          "y": 720
+        }
+      ],
+      "summary": "Com o mouse em Assistir, a aplicação repete os defeitos de Início: botão laranja no lugar de vermelho, copy 'Continue', espaçamentos e o link Mais informações que leva ao catálogo."
+    }
+  ]
+}

@@ -1,4 +1,4 @@
-import { mkdir, mkdtemp, readdir, readFile, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, open, readdir, readFile, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { PNG } from 'pngjs';
@@ -138,6 +138,20 @@ describe('passos', () => {
 });
 
 describe('guardar', () => {
+  it('guarda mesmo com o arquivo aberto por um instante, e sem deixar rascunhos', async () => {
+    const root = await mkdtemp(join(tmpdir(), 'designer-review-'));
+    const store = new Store(root);
+    await store.create(project());
+    const reader = await open(join(root, 'p1', 'project.json'));
+    // The error is taken as it comes: without the insistence it arrives before the file is let go.
+    const saved = store.change('p1', (current) => ({ ...current, name: 'Outra' })).then(({ name }) => name, (error: NodeJS.ErrnoException) => error.code);
+    await new Promise((resolve) => setTimeout(resolve, 150));
+    await reader.close();
+    expect(await saved).toBe('Outra');
+    expect((await store.read('p1')).name).toBe('Outra');
+    expect(await readdir(join(root, 'p1'))).toEqual(['project.json']);
+  });
+
   it('mudanças ao mesmo tempo não se atropelam, e nada fica pela metade', async () => {
     const root = await mkdtemp(join(tmpdir(), 'designer-review-'));
     const store = new Store(root);
