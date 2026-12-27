@@ -2,6 +2,8 @@
 
 Dev Workstation: um programa que traz e abre ferramentas, cada uma um aplicativo separado, em Electron, TypeScript e React. Leia [docs/arquitetura.md](docs/arquitetura.md) antes de mudar a estrutura e [docs/nova-ferramenta.md](docs/nova-ferramenta.md) antes de mexer em uma ferramenta.
 
+Para levar o projeto para o GitHub corporativo, siga [docs/transferencia.md](docs/transferencia.md), a partir da primeira etapa não concluída.
+
 ## Regras
 
 - Tudo que é de uma ferramenta fica em `tools/<ferramenta>`: código, testes, roteiros, ícone, documentação e bibliotecas próprias. Uma nunca importa outra.

@@ -62,3 +62,5 @@ A workstation aberta por `npm run dev` abre as ferramentas compiladas neste comp
 - [Testes](docs/testes.md): o que cada bateria cobre
 - [Decisões](docs/decisoes.md): o que foi escolhido e por quê
 - [Situação do projeto](docs/situacao.md): entregas, revisões e o que ainda não foi testado
+- [Roadmap](docs/roadmap.md): as próximas etapas e quando cada uma está pronta
+- [Transferência](docs/transferencia.md): o roteiro para um agente de IA levar o projeto para o GitHub corporativo
