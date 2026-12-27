@@ -38,7 +38,7 @@ O agente pergunta o que estiver vazio, de uma vez só, e preenche. Só preencha 
 | A empresa autorizou receber este código? Quem? O projeto nasceu em uma conta pessoal e não tem licença | |
 | Endereço do repositório novo (`dono/nome`) e, se não for github.com, o do servidor | |
 | Ele já existe, vazio, ou o agente pode criá-lo, privado? | |
-| O histórico pode ir? Ele traz o nome do autor e um e-mail pessoal em 14 commits | |
+| O histórico pode ir? Ele traz o nome do autor e um e-mail pessoal em alguns commits | |
 | Nome e e-mail para os commits novos | |
 | E-mail do time, que aparece no pacote do Ubuntu | |
 | Pessoa ou grupo que aprova as PRs | |
