@@ -3,7 +3,7 @@
 | Ferramenta | O que faz | Situação | Plano |
 |---|---|---|---|
 | [IA Desktop](../tools/ia-desktop/README.md) | Claude Code e Codex trabalhando nos seus projetos | Pronta | |
-| [Designer Review](../tools/designer-review/README.md) | Compara a aplicação de verdade com o protótipo do Claude | Primeira versão | [Plano](../tools/designer-review/PLANO.md) |
+| [Designer Review](../tools/designer-review/README.md) | Compara a aplicação de verdade com o protótipo do Claude e revisa pull requests | Primeira versão | [Plano](../tools/designer-review/PLANO.md) |
 | [Vídeo](../tools/video/README.md) | Conversor e editor de vídeos | Primeira versão | [Plano](../tools/video/PLANO.md) |
 | [Imagem](../tools/image/README.md) | Conversor e editor de imagens | Primeira versão | [Plano](../tools/image/PLANO.md) |
 | [AI Compare](../tools/ai-compare/README.md) | O mesmo pedido em vários modelos, lado a lado | Primeira versão | [Plano](../tools/ai-compare/PLANO.md) |

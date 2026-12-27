@@ -1,6 +1,6 @@
 # Roadmap
 
-Atualizado em 26/12/2026. A situação de hoje está em [Situação do projeto](situacao.md), e o roteiro da mudança de Git, em [Transferência](transferencia.md).
+Atualizado em 27/12/2026. A situação de hoje está em [Situação do projeto](situacao.md), e o roteiro da mudança de Git, em [Transferência](transferencia.md).
 
 O roadmap tem etapas, e não datas. Uma etapa só começa quando a anterior cumpre o **pronto quando**. A ordem das ideias dentro das etapas 4 e 5 é uma proposta, a confirmar com quem usa.
 
@@ -10,9 +10,9 @@ A versão 0.5.0 está publicada, com sete ferramentas em um programa, para Windo
 
 ## Etapa 1: fechar o que está aberto
 
-- [ ] Integrar ou fechar as PRs em andamento
-- [ ] Decidir se os resultados do exemplo Cinevia (3,1 MB) ficam no Git
-- [ ] Atualizar a [situação do projeto](situacao.md), que para na PR 18
+- [x] Integrar ou fechar as PRs em andamento
+- [x] Manter os resultados do exemplo Cinevia (3,1 MB) no Git
+- [x] Atualizar a [situação do projeto](situacao.md)
 
 **Pronto quando:** não há PR aberta e a `main` passa em todos os testes.
 
@@ -33,7 +33,8 @@ Nenhuma função nova entra durante esta etapa. Assim, um erro que aparecer veio
 
 O que hoje só foi testado com simulação ou pela metade:
 
-- [ ] Claude Code real, com login, em todas as ferramentas que usam IA
+- [ ] Claude Code real no AI Compare, no AI Test Generator, no SVG e ícones e na ligação pelo terminal. No IA Desktop e na Designer Review já passou
+- [ ] Comentário publicado em uma PR pela Designer Review
 - [ ] Instalador do Windows: instalar, atualizar uma versão anterior e remover
 - [ ] Windows 10, e telas com escala de 125% e 150%
 - [ ] Ubuntu com uma pessoa usando: Wayland, bandeja, avisos e CLIs reais
@@ -64,7 +65,7 @@ Vem das listas já registradas no plano de cada uma, e de limites conhecidos. O 
 |---|---|
 | [AI Compare](../tools/ai-compare/PLANO.md) | Comparar trabalho em código, conjuntos de pedidos, voto sem ver os nomes, repetir um participante |
 | [AI Test Generator](../tools/ai-test-generator/README.md) | Branch inteiro como alvo, requisitos em PDF e Word, repositórios com vários projetos |
-| [Designer Review](../tools/designer-review/PLANO.md) | Partes de um site dentro de `iframe` |
+| [Designer Review](../tools/designer-review/PLANO.md) | Partes de um site dentro de `iframe`. Nas PRs: compilar e abrir a aplicação, executar cenários de teste e avaliar o visual sem protótipo |
 | [Imagem](../tools/image/PLANO.md) | HEIC, receitas para várias imagens, remover o fundo, camadas, saída em GIF |
 | [SVG e ícones](../tools/svg-icons/PLANO.md) | Mexer nos pontos com o mouse, ícones monocromático do Android e escuro do iOS |
 | [Vídeo](../tools/video/PLANO.md) | Transições, várias trilhas, legendas automáticas, gravação de tela, forma de onda, AV1 |
