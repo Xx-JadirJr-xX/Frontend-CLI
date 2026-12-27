@@ -903,7 +903,7 @@ fieldset > .source-options:has(> label:nth-child(2):last-child) {
   box-shadow: var(--shadow);
 }
 
-.coverage-start label {
+.coverage-start label:not(.check) {
   display: grid;
   gap: 6px;
 }

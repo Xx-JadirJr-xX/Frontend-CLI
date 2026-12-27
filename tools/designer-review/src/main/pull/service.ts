@@ -41,6 +41,15 @@ export class PullService {
   readonly store: PullStore;
   private current: { pull: Pull; controller: AbortController; done: Promise<void> } | null = null;
 
+  /** To begin and to change the prototype go one at a time, so one never works on what the other is about to replace. */
+  private turn: Promise<unknown> = Promise.resolve();
+
+  private inTurn<T>(work: () => Promise<T>): Promise<T> {
+    const next = this.turn.then(work);
+    this.turn = next.catch(() => {});
+    return next;
+  }
+
   constructor(private readonly tools: PullTools) {
     this.store = new PullStore(join(tools.folder, 'pulls'));
   }
@@ -78,7 +87,8 @@ export class PullService {
     return { ...pull, stages, gaps: [gap, ...pull.gaps], endedAt: Date.now() };
   }
 
-  async link(id: string, projectId: string | null): Promise<Pull> {
+  link = (id: string, projectId: string | null): Promise<Pull> => this.inTurn(() => this.linkNow(id, projectId));
+  private async linkNow(id: string, projectId: string | null): Promise<Pull> {
     if (this.isRunning(id)) throw new Error('Espere a revisão terminar.');
     const pull = await this.whole(await this.store.read(id));
     if (pull.projectId === projectId) return this.open(id);
@@ -89,12 +99,11 @@ export class PullService {
   }
 
   /** Resolves when it has begun. What happens next is told by `changed`. */
-  async start(id: string, ai: AiChoice, verifier: AiChoice): Promise<Pull> {
+  start = (id: string, ai: AiChoice, verifier: AiChoice): Promise<Pull> => this.inTurn(() => this.startNow(id, ai, verifier));
+  private async startNow(id: string, ai: AiChoice, verifier: AiChoice): Promise<Pull> {
     if (this.current) throw new Error('Outra PR está sendo revisada. Espere ela terminar.');
     if (!existsSync(this.tools.launcher)) throw new Error('A ligação dos agentes ainda não existe neste computador. Abra a Dev Workstation 0.4.0 ou mais nova, e abra a Designer Review por ela.');
     const before = await this.store.read(id);
-    // Someone may have asked twice while it was being read.
-    if (this.current) throw new Error('Outra PR está sendo revisada. Espere ela terminar.');
     const names = [...new Set([ai, verifier].map(({ provider }) => PROVIDERS[provider].name))];
     const now = Date.now();
     const pull: Pull = { ...before, startedAt: now, updatedAt: now, endedAt: null, stages: waiting(), understanding: null, findings: [], visual: null, gaps: [], by: names };
@@ -126,9 +135,10 @@ export class PullService {
     } catch (error) {
       this.change((pull) => this.over(pull, signal.aborted ? 'A revisão foi interrompida antes do fim.' : messageOf(error)));
     } finally {
-      const last = this.current!.pull;
+      let last = this.current!.pull;
+      // Still the current one while it is written: what is on the disk until then looks interrupted.
+      await this.store.write(last).catch((error: unknown) => (last = { ...last, gaps: [...last.gaps, `Esta revisão não pôde ser guardada, e some quando a ferramenta fechar. ${messageOf(error)}`] }));
       this.current = null;
-      await this.store.write(last).catch(() => {});
       this.tools.changed(last);
     }
   }

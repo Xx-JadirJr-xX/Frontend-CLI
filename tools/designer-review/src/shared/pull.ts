@@ -131,7 +131,8 @@ export function decide({ startedAt, endedAt, info, understanding, findings, visu
   if (projectId && !visual && stages.visual.status !== 'failed') unknown.push('O visual não foi revisado.');
   if (!projectId && understanding && understanding.impact !== 'none') unknown.push('A PR muda a interface, e o visual não foi revisado: nenhuma revisão com protótipo está ligada a ela.');
   const rest = warn.length ? [`Há mais ${plural(warn.length, 'ponto de menor gravidade', 'pontos de menor gravidade')}.`] : [];
-  if (block.length) return { verdict: 'reject', reasons: [...block, ...rest] };
+  // The ones that reject go first, and what was not covered is still told.
+  if (block.length) return { verdict: 'reject', reasons: [...block, ...rest, ...(unknown.length ? [`${plural(unknown.length, 'ponto não foi coberto', 'pontos não foram cobertos')}: ${unknown.join(' ')}`] : [])] };
   if (unknown.length) return { verdict: 'inconclusive', reasons: [...unknown, ...rest] };
   if (warn.length) return { verdict: 'comments', reasons: warn };
   return { verdict: 'approve', reasons: [visual ? 'Nenhum achado relevante no código, e o visual segue o protótipo.' : 'Nenhum achado relevante no código, e a PR não muda a interface.'] };

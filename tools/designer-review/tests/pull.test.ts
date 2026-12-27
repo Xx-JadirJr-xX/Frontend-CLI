@@ -1,5 +1,6 @@
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtemp, open } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -8,6 +9,8 @@ import { AgentService, type AgentTools } from '../src/main/agent/service';
 import { pullComment, pullHtml, pullMarkdown } from '../src/main/pull/report';
 import { readView, Repository } from '../src/main/pull/repository';
 import { mergeCopies, reviewCode } from '../src/main/pull/stages';
+import { PullService, type PullTools } from '../src/main/pull/service';
+import { PullStore } from '../src/main/pull/store';
 
 const finding = (change: Partial<CodeFinding> = {}): CodeFinding => ({ id: 'A01', lens: 'Lógica', severity: 'high', title: 'Soma errada', file: 'soma.js', line: 1, scenario: '', evidence: '', fix: '', status: 'confirmed', note: '', ...change });
 const done: Stage = { status: 'done', detail: '' };
@@ -57,6 +60,10 @@ describe('veredito', () => {
     for (const id of ['collect', 'understand', 'code', 'verify', 'visual'] as StageId[]) expect(of({ stages: { ...pull().stages, [id]: { status: 'failed', detail: '' } } }), id).toBe('inconclusive');
     // What was found is enough to reject, whatever is left.
     expect(of({ findings: [finding()], gaps: ['Interrompida.'] })).toBe('reject');
+    // And what is left is still told, on the screen and in the report.
+    const rejected = pull({ findings: [finding()], gaps: ['A lente “Lógica” não rodou.'] });
+    expect(decide(rejected)?.reasons.at(-1)).toBe('1 ponto não foi coberto: A lente “Lógica” não rodou.');
+    expect(pullMarkdown(rejected)).toContain('A lente “Lógica” não rodou.');
   });
 });
 
@@ -107,10 +114,20 @@ describe('etapas do código', () => {
     expect((await play(() => 'Nada.')).stages).toEqual({ understand: 'failed', code: 'failed', verify: 'skipped' });
   });
 
+  it('uma lista de não lidos que vem errada nunca vira cobertura', async () => {
+    const { gaps } = await play((prompt) => (prompt.includes('Entenda este PR') ? understood : { findings: [], unreviewed: [{ file: 'soma.js', reason: 'grande' }, 'outro.js'] }));
+    expect(gaps).toHaveLength(5);
+    // One that says nothing about it read everything.
+    expect((await play((prompt) => (prompt.includes('Entenda este PR') ? understood : { findings: [] }))).gaps).toEqual([]);
+  });
+
   it('não perde um achado cujo original foi refutado', () => {
     const [a, b] = [finding({ status: 'refuted' }), finding({ id: 'A02' })];
     expect(mergeCopies([a, b], new Map([['A02', 'A01']]))).toHaveLength(2);
     expect(mergeCopies([a, b], new Map([['A02', 'A01'], ['A01', 'A02']]))).toHaveLength(2);
+    // The same when the original is only uncertain: the copy is what rejects.
+    const kept = mergeCopies([finding({ status: 'uncertain' }), b], new Map([['A02', 'A01']]));
+    expect(decide(pull({ findings: kept }))?.verdict).toBe('reject');
   });
 });
 
@@ -160,6 +177,45 @@ describe('repositório', () => {
     await expect(Repository.open({ kind: 'local', path: source, base: 'main', head: 'main' }, join(root, 'clones'), () => {})).rejects.toThrow('Não há diferença');
   });
 
+  it('não executa o programa que o repositório manda conferir assinaturas', async () => {
+    const ran = join(root, 'executado');
+    const program = join(root, 'gpg.sh').replaceAll('\\', '/');
+    writeFileSync(program, `#!/bin/sh\necho x > '${ran.replaceAll('\\', '/')}'\n`, { mode: 0o755 });
+    const other = join(root, 'assinado');
+    execFileSync('git', ['clone', '-q', source, other]);
+    const inside = (...args: string[]) => execFileSync('git', args, { cwd: other, stdio: 'pipe' }).toString();
+    const signed = inside('cat-file', 'commit', 'origin/mudança').replace('\n\n', '\ngpgsig -----BEGIN PGP SIGNATURE-----\n \n x\n -----END PGP SIGNATURE-----\n\n');
+    const sha = execFileSync('git', ['hash-object', '-t', 'commit', '-w', '--stdin'], { cwd: other, input: signed }).toString().trim();
+    inside('branch', 'assinada', sha);
+    inside('config', 'log.showSignature', 'true');
+    inside('config', 'gpg.program', program);
+    // It does run for who does not take care.
+    inside('log', '-1', 'assinada');
+    expect(existsSync(ran)).toBe(true);
+    rmSync(ran);
+    const opened = await Repository.open({ kind: 'local', path: other, base: 'main', head: 'assinada' }, join(root, 'clones'), () => {});
+    expect(opened.info.title).toBe('Troca a soma');
+    expect(existsSync(ran)).toBe(false);
+  });
+
+  it('para de ler quando a revisão é interrompida', async () => {
+    const controller = new AbortController();
+    const opened = await Repository.open({ kind: 'local', path: source, base: 'main', head: 'mudança' }, join(root, 'clones'), () => {}, controller.signal);
+    controller.abort(new Error('Parou.'));
+    for (const reading of [opened.diff(), opened.read('src/soma.js'), opened.files(), opened.search('soma')]) await expect(reading).rejects.toThrow('Parou.');
+  });
+
+  it.runIf(process.platform !== 'win32')('mantém os nomes que o Git escaparia', async () => {
+    git('switch', '-qc', 'nomes', '--force', 'main');
+    write('src/a\tb ', 'x\n');
+    git('add', '.');
+    git('commit', '-qm', 'Nomes');
+    git('switch', '-q', 'main');
+    const opened = await Repository.open({ kind: 'local', path: source, base: 'main', head: 'nomes' }, join(root, 'clones'), () => {});
+    expect(opened.info.files).toEqual(['src/a\tb ']);
+    expect(await opened.read('src/a\tb ')).toBe('x\n');
+  });
+
   it('quem revisa só lê, e só esta PR', async () => {
     const service = new AgentService({} as AgentTools);
     const ticket = service.inviteReader('p', code);
@@ -172,6 +228,37 @@ describe('repositório', () => {
     service.dismiss(ticket);
     await expect(call('code_files', { pull: 'p' })).rejects.toThrow('Esta ação só existe');
   });
+});
+
+it('guarda a revisão mesmo com o arquivo aberto por um instante', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'designer-review-pulls-'));
+  const store = new PullStore(root);
+  await store.write(pull());
+  const reader = await open(join(root, 'p', 'pull.json'));
+  const saved = store.write(pull({ gaps: ['Outra.'] })).then(() => 'ok', (error: NodeJS.ErrnoException) => error.code);
+  await new Promise((resolve) => setTimeout(resolve, 150));
+  await reader.close();
+  expect(await saved).toBe('ok');
+  expect((await store.read('p')).gaps).toEqual(['Outra.']);
+});
+
+it('revisa com o protótipo que acabou de ser escolhido', async () => {
+  const folder = await mkdtemp(join(tmpdir(), 'designer-review-servico-'));
+  writeFileSync(join(folder, 'link'), '');
+  const looked: string[] = [];
+  const service = new PullService({
+    folder, launcher: join(folder, 'link'), changed: () => {},
+    look: async (projectId: string) => {
+      looked.push(projectId);
+      throw new Error('Sem telas.');
+    },
+  } as unknown as PullTools);
+  const { id } = await service.create({ kind: 'local', path: join(folder, 'nada'), base: 'main', head: 'x' }, 'antigo');
+  const ai = { provider: 'codex' as const, model: null, effort: null };
+  await Promise.all([service.link(id, 'novo'), service.start(id, ai, ai)]);
+  await service.stop();
+  expect(looked).toEqual(['novo']);
+  expect((await service.store.read(id)).projectId).toBe('novo');
 });
 
 describe('relatório da PR', () => {

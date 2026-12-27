@@ -1,7 +1,7 @@
-import { randomUUID } from 'node:crypto';
-import { mkdir, readdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
+import { mkdir, readdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { Pull } from '@tool/shared/pull';
+import { replaceFile } from '../replace-file';
 import * as valid from '../validation';
 
 /** The pull requests as folders, each one with a `pull.json`. */
@@ -32,12 +32,7 @@ export class PullStore {
     const path = join(this.folderOf(pull.id), 'pull.json');
     const next = this.last.then(async () => {
       await mkdir(this.folderOf(pull.id), { recursive: true });
-      const draft = `${path}.${randomUUID()}.tmp`;
-      await writeFile(draft, content);
-      await rename(draft, path).catch(async (error: unknown) => {
-        await rm(draft, { force: true });
-        throw error;
-      });
+      await replaceFile(path, content);
     });
     this.last = next.catch(() => {});
     return next;

@@ -1,10 +1,11 @@
 import { execFile } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { existsSync } from 'node:fs';
-import { mkdir, rename, rm } from 'node:fs/promises';
+import { mkdir, rm } from 'node:fs/promises';
 import { basename, join, resolve } from 'node:path';
 import { z } from 'zod';
 import type { PullInfo, PullSource } from '@tool/shared/pull';
+import { patientRename } from '../replace-file';
 
 /** The first clone of a large repository takes this long. */
 const LIMIT = 10 * 60_000;
@@ -21,10 +22,12 @@ function run(program: 'git' | 'gh', args: string[], { cwd, signal, allowExit = [
   });
 }
 
-/** Nothing that the repository brings is executed: no hooks, no monitors, no other programs. */
-const git = (args: string[], options?: Parameters<typeof run>[2]) => run('git', ['-c', 'core.hooksPath=/dev/null', '-c', 'core.fsmonitor=false', '-c', 'core.quotepath=false', '-c', 'color.ui=false', ...args], options);
+/** Nothing that the repository brings is executed: no hooks, no monitors, no programs that check signatures. */
+const git = (args: string[], options?: Parameters<typeof run>[2]) => run('git', ['-c', 'core.hooksPath=/dev/null', '-c', 'core.fsmonitor=false', '-c', 'log.showSignature=false', '-c', 'core.quotepath=false', '-c', 'color.ui=false', ...args], options);
 
 const lines = (text: string) => text.split('\n').map((line) => line.trim()).filter(Boolean);
+/** Names of files, exactly as they are: with `-z` Git neither quotes nor escapes them. */
+const names = (text: string) => text.split('\0').filter(Boolean);
 
 const view = z.object({
   title: z.string(),
@@ -62,7 +65,7 @@ async function clone(folder: string, copy: (draft: string) => Promise<unknown>):
   const draft = `${folder}.${randomUUID().slice(0, 8)}`;
   try {
     await copy(draft);
-    await rename(draft, folder);
+    await patientRename(draft, folder);
   } catch (error) {
     await rm(draft, { recursive: true, force: true }).catch(() => {});
     throw error;
@@ -77,6 +80,8 @@ export class Repository {
   private constructor(
     private readonly folder: string,
     readonly info: PullInfo,
+    /** Of the review that reads it. */
+    private readonly signal: AbortSignal | undefined,
   ) {}
 
   /** `clones` is where the copies are kept, one for each repository. */
@@ -86,22 +91,23 @@ export class Repository {
     // Against where the branch began, as GitHub does.
     const baseSha = (await git(['merge-base', head.baseSha, head.headSha], { cwd: folder, signal })).trim();
     const range = [baseSha, head.headSha];
-    const files = lines(await git(['diff', '--name-only', ...range], { cwd: folder, signal }));
+    const files = names(await git(['diff', '--name-only', '-z', ...range], { cwd: folder, signal }));
     if (!files.length) throw new Error('Não há diferença entre a base e o branch.');
     const counts = lines(await git(['diff', '--numstat', ...range], { cwd: folder, signal })).map((line) => line.split('\t'));
     const sum = (at: number) => counts.reduce((total, parts) => total + (Number(parts[at]) || 0), 0);
-    return new Repository(folder, { ...head, baseSha, files, additions: sum(0), deletions: sum(1) });
+    return new Repository(folder, { ...head, baseSha, files, additions: sum(0), deletions: sum(1) }, signal);
   }
 
   private readonly at = (before: boolean) => (before ? this.info.baseSha : this.info.headSha);
 
   diff(file?: string): Promise<string> {
-    return git(['--literal-pathspecs', 'diff', '--no-ext-diff', '--no-textconv', '-M', this.info.baseSha, this.info.headSha, ...(file ? ['--', file] : [])], { cwd: this.folder });
+    return git(['--literal-pathspecs', 'diff', '--no-ext-diff', '--no-textconv', '-M', this.info.baseSha, this.info.headSha, ...(file ? ['--', file] : [])], { cwd: this.folder, signal: this.signal });
   }
 
   /** `before` reads it as it was without the pull request. */
   async read(file: string, before = false): Promise<string> {
-    const text = await git(['show', '--no-textconv', `${this.at(before)}:${file}`], { cwd: this.folder }).catch(() => {
+    const text = await git(['show', '--no-textconv', `${this.at(before)}:${file}`], { cwd: this.folder, signal: this.signal }).catch(() => {
+      this.signal?.throwIfAborted();
       throw new Error(`Não existe ${file} ${before ? 'antes desta PR' : 'nesta PR'}.`);
     });
     if (text.includes('\0')) throw new Error(`${file} não é um arquivo de texto.`);
@@ -109,14 +115,14 @@ export class Repository {
   }
 
   async files(folder = ''): Promise<string[]> {
-    return lines(await git(['--literal-pathspecs', 'ls-tree', '-r', '--name-only', this.at(false), ...(folder ? ['--', `${folder.replace(/\/+$/, '')}/`] : [])], { cwd: this.folder }));
+    return names(await git(['--literal-pathspecs', 'ls-tree', '-r', '--name-only', '-z', this.at(false), ...(folder ? ['--', `${folder.replace(/\/+$/, '')}/`] : [])], { cwd: this.folder, signal: this.signal }));
   }
 
   /** The lines that have these words, as `file:line:text`. */
   async search(text: string, folder = ''): Promise<string[]> {
     const sha = this.at(false);
     // 1 is how it says that there is nothing.
-    const found = await git(['--literal-pathspecs', 'grep', '--no-textconv', '-n', '-I', '-i', '-F', '-e', text, sha, ...(folder ? ['--', folder] : [])], { cwd: this.folder, allowExit: [1] });
+    const found = await git(['--literal-pathspecs', 'grep', '--no-textconv', '-n', '-I', '-i', '-F', '-e', text, sha, ...(folder ? ['--', folder] : [])], { cwd: this.folder, signal: this.signal, allowExit: [1] });
     return found.split('\n').filter(Boolean).map((line) => line.slice(sha.length + 1));
   }
 }

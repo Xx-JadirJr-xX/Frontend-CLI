@@ -7,9 +7,10 @@ const text = z.string().trim().max(4000).catch('');
 const texts = z.array(z.string().max(1000)).max(100).catch([]);
 const severity = z.enum(['critical', 'high', 'medium', 'low']);
 const understanding: z.ZodType<Understanding> = z.object({ summary: text, impact: z.enum(['none', 'low', 'high']), behaviors: texts, screens: texts, risks: texts });
+/** A list of what was not read that comes wrong is asked for again: taken as empty, it would hide a gap. */
 const found = z.object({
   findings: z.array(z.object({ severity, title: z.string().trim().min(1).max(500), file: z.string().max(1000).catch(''), line: z.number().int().min(0).catch(0), scenario: text, evidence: text, fix: text })).max(100),
-  unreviewed: z.array(z.object({ file: z.string().max(1000), reason: text })).catch([]),
+  unreviewed: z.array(z.object({ file: z.string().max(1000), reason: text })).default([]),
 });
 const verified = z.object({ results: z.array(z.object({ id: z.string(), verdict: z.enum(['confirmed', 'refuted', 'uncertain']), severity: severity.optional().catch(undefined), reason: text, duplicate_of: z.string().catch('') })) });
 
@@ -33,13 +34,16 @@ const plural = (count: number, one: string, many: string) => `${count} ${count =
 /** The path as Git writes it. */
 const tidy = (file: string) => file.trim().replaceAll('\\', '/').replace(/^(\.\/|\/)+/, '');
 
+/** How much each one weighs in the verdict. */
+const CERTAINTY: Record<CodeFinding['status'], number> = { refuted: 0, pending: 1, uncertain: 1, confirmed: 2 };
+
 /** Takes out the copies of a finding. The one that stays keeps the worst severity and the names of all the lenses. */
 export function mergeCopies(findings: CodeFinding[], copies: Map<string, string>): CodeFinding[] {
   const kept = new Map(findings.map((finding) => [finding.id, { ...finding }]));
   for (const [id, of] of copies) {
     const [copy, main] = [kept.get(id), kept.get(of)];
-    // One that is a copy of something refuted, or of another copy, stays: it may be all that is left of it.
-    if (!copy || !main || copy === main || copies.has(of) || (main.status === 'refuted' && copy.status !== 'refuted')) continue;
+    // One that is a copy of something less certain, or of another copy, stays: it may be all that is left of it.
+    if (!copy || !main || copy === main || copies.has(of) || CERTAINTY[copy.status] > CERTAINTY[main.status]) continue;
     const order = severity.options;
     if (copy.status === 'confirmed' && order.indexOf(copy.severity) < order.indexOf(main.severity)) main.severity = copy.severity;
     if (!main.lens.includes(copy.lens)) main.lens += `, ${copy.lens}`;
