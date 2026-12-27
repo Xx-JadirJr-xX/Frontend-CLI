@@ -48,16 +48,22 @@ try {
   // By keyboard and by pointer. Double-click brings the usual width back.
   const width = () => page.locator('.sidebar').evaluate((element) => Math.round(element.getBoundingClientRect().width));
   const line = page.getByRole('separator', { name: 'Largura da barra lateral' });
-  await line.focus();
-  await page.keyboard.press('ArrowRight');
-  assert.equal(await width(), 288);
-  const box = await line.boundingBox();
-  await page.mouse.move(box.x + 5, 400);
-  await page.mouse.down();
-  await page.mouse.move(box.x + 65, 400, { steps: 4 });
-  await page.mouse.up();
-  // A slow machine still has moves of the mouse to deliver.
-  await page.waitForFunction(() => Math.round(document.querySelector('.sidebar').getBoundingClientRect().width) === 348, null, { timeout: 5000 });
+  // The system may tell the page in the middle of it that the real mouse is somewhere else, which ends the drag. Then it is done again, from the start.
+  for (let left = 3; ; left -= 1) {
+    await line.focus();
+    await page.keyboard.press('Enter');
+    await page.keyboard.press('ArrowRight');
+    await page.waitForFunction(() => Math.round(document.querySelector('.sidebar').getBoundingClientRect().width) === 288, null, { timeout: 5000 });
+    const box = await line.boundingBox();
+    await page.mouse.move(box.x + 5, 400);
+    await page.mouse.down();
+    await page.mouse.move(box.x + 65, 400, { steps: 4 });
+    await page.mouse.up();
+    // A slow machine still has moves of the mouse to deliver.
+    const isWide = await page.waitForFunction(() => Math.round(document.querySelector('.sidebar').getBoundingClientRect().width) === 348, null, { timeout: 5000 }).then(() => true, () => false);
+    if (isWide) break;
+    assert.ok(left > 1, `Largura depois do arrasto: ${await width()}`);
+  }
   await page.getByRole('button', { name: 'Barra lateral' }).click();
   assert.equal(await page.locator('.sidebar').count(), 0);
   await page.getByRole('button', { name: 'Barra lateral' }).click();

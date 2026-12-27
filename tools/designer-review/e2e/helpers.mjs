@@ -16,7 +16,12 @@ export function copyOf(name) {
 
 /** Where each stand-in for a CLI decides what to say. */
 const REPLIES = {
-  codex: [['await say(`Você disse: ${prompt}`);', (reply) => `await say(${reply}(prompt));`]],
+  codex: [
+    // Before everything else: the words of these prompts mean other things to it.
+    ['if (/instant/i.test(input[0].text)) {', () => 'if (/instant/i.test(input[0].text) && !/^# Regras do revisor/.test(input[0].text)) {'],
+    ['if (/Resolva os conflitos/.test(prompt)) {', (reply) => `if (/^# Regras do revisor/.test(prompt)) await say(${reply}(prompt));\n  else if (/Resolva os conflitos/.test(prompt)) {`],
+    ['await say(`Você disse: ${prompt}`);', (reply) => `await say(${reply}(prompt));`],
+  ],
   claude: [
     ['let answer = `Claude ouviu: ${text.slice(0, 60)}`;', (reply) => `let answer = ${reply}(text);`],
     // Tells about the pictures the way the other one does.
@@ -32,10 +37,11 @@ function cliThat(provider, answer) {
 
 /**
  * Opens the tool. `call` asks the main process directly, for what is not about the interface. `ai` is
- * the one that is signed in, and what it answers.
+ * the one that is signed in, and what it answers. `prepare` gets the profile before it opens.
  */
-export async function open({ ai } = {}) {
+export async function open({ ai, prepare } = {}) {
   const profile = fakeProfile(ai ? { [ai.provider]: cliThat(ai.provider, ai.answer) } : {});
+  prepare?.(profile);
   const { app, page, errors, close } = await launchApp('designer-review', profile);
   page.setDefaultTimeout(30_000);
   const call = (name, ...args) => page.evaluate(([method, values]) => window.app[method](...values), [name, args]);

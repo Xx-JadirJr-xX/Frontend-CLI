@@ -1,4 +1,5 @@
 import type { ProviderId } from '@platform/shared/provider';
+import type { Pull, PullSource, PullVerdict } from './pull';
 import type { Decision, Project, Run, RunSummary, Screen, Step } from './model';
 
 /** A reference the user picked in a window of the system. The page only gets a name for it. */
@@ -37,6 +38,23 @@ export interface AiChoice {
   /** null uses the default of the CLI. */
   model: string | null;
   effort: string | null;
+}
+
+export interface NewPull {
+  /** The address of a pull request, or a folder that was picked and two branches of it. */
+  source: { address: string } | { choice: string; base: string; head: string };
+  /** The review of the prototype that shows how the application looks. */
+  projectId: string | null;
+}
+
+export interface PullSummary {
+  id: string;
+  source: PullSource;
+  title: string;
+  running: boolean;
+  /** null when it was never reviewed. */
+  verdict: PullVerdict | null;
+  updatedAt: number;
 }
 
 /** One line of the conversation with the agent that leads a review. */
@@ -107,6 +125,21 @@ export interface DesignerReviewApi {
   closeAgent(): Promise<void>;
   /** Of one run or, without one, of the whole prototype. null when the user gives up on choosing where. */
   saveReport(id: string, runId: string | null, format: ReportFormat): Promise<string | null>;
+
+  listPulls(): Promise<PullSummary[]>;
+  /** null when the user gives up. */
+  chooseRepository(): Promise<Choice | null>;
+  createPull(pull: NewPull): Promise<Pull>;
+  openPull(id: string): Promise<Pull>;
+  linkPull(id: string, projectId: string | null): Promise<Pull>;
+  /** Begins to review the code and the look. `verifier` checks what was found, in a conversation of its own. */
+  startPull(id: string, ai: AiChoice, verifier: AiChoice): Promise<Pull>;
+  stopPull(): Promise<void>;
+  /** Goes to the recycle bin. */
+  deletePull(id: string): Promise<void>;
+  savePullReport(id: string, format: ReportFormat): Promise<string | null>;
+  /** Puts the report in the pull request, on GitHub. false when the user gives up. */
+  commentPull(id: string): Promise<boolean>;
 }
 
 export const DESIGNER_REVIEW_CHANNELS = {
@@ -140,6 +173,16 @@ export const DESIGNER_REVIEW_CHANNELS = {
   stopAgent: 'designer-review:stop-agent',
   closeAgent: 'designer-review:close-agent',
   saveReport: 'designer-review:save-report',
+  listPulls: 'designer-review:list-pulls',
+  chooseRepository: 'designer-review:choose-repository',
+  createPull: 'designer-review:create-pull',
+  openPull: 'designer-review:open-pull',
+  linkPull: 'designer-review:link-pull',
+  startPull: 'designer-review:start-pull',
+  stopPull: 'designer-review:stop-pull',
+  deletePull: 'designer-review:delete-pull',
+  savePullReport: 'designer-review:save-pull-report',
+  commentPull: 'designer-review:comment-pull',
 } as const satisfies Record<keyof DesignerReviewApi, string>;
 
 export type DesignerReviewEvent =
@@ -148,6 +191,7 @@ export type DesignerReviewEvent =
   | { type: 'review-recorded'; steps: Step[] }
   /** By an agent of outside, so the page has to read it again. */
   | { type: 'review-changed'; id: string }
+  | { type: 'review-pull'; pull: Pull }
   | { type: 'review-chat'; chat: AgentChat | null }
   /** The user closed the window of the application. What was recorded is already kept, in the project given. */
   | { type: 'review-recording-closed'; project: Project | null };

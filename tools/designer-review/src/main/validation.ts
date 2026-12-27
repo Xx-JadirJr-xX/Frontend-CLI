@@ -1,6 +1,7 @@
 import { z } from 'zod';
-import type { AiChoice, NewProject } from '@tool/shared/ipc';
+import type { AiChoice, NewProject, NewPull } from '@tool/shared/ipc';
 import type { Decision, Project, Run, Screen, Step } from '@tool/shared/model';
+import { parsePull, type Pull } from '@tool/shared/pull';
 import { MAX_SIDE } from '@tool/shared/screens';
 import { hasCredentials } from '@tool/shared/address';
 import { isStart } from '@tool/shared/target';
@@ -46,6 +47,12 @@ const targetChoice = z.union([address, z.object({ choice: id })]);
 export const changes = z.object({ name: short.optional(), target: targetChoice.optional(), frame: z.boolean().optional(), online: z.boolean().optional(), screens: screens.optional() }).strict();
 export const newProject: z.ZodType<NewProject> = z.object({ name: short, reference: z.union([z.object({ choice: id }), z.object({ url: address })]), target: targetChoice });
 export const ai: z.ZodType<AiChoice> = z.object({ provider: z.enum(['claude', 'codex']), model: z.string().min(1).max(200).nullable(), effort: z.string().min(1).max(200).nullable() });
+/** Git would take one that begins with a dash for an option. */
+const branch = z.string().trim().min(1).max(250).regex(/^[^-\s][^\s]*$/, 'Escreva o nome do branch como no Git.');
+export const newPull: z.ZodType<NewPull> = z.object({
+  source: z.union([z.object({ address: z.string().max(500).refine((text) => parsePull(text) !== null, 'Use o endereço da PR no GitHub, ou dono/repositório#número.') }), z.object({ choice: id, base: branch, head: branch })]),
+  projectId: id.nullable(),
+});
 export const note = z.string().trim().max(5000);
 export const goal = z.string().trim().min(3).max(2000);
 export const pictureName = z.string().regex(/^[\w-]{1,80}\.png$/);
@@ -65,3 +72,22 @@ export const project: z.ZodType<Project> = z.object({
 
 /** Written only by this program, so the shape is enough. */
 export const run = z.object({ id, at: z.number(), screens: z.array(z.looseObject({ screenId: id, findings: z.array(z.looseObject({ key: z.string() })) })) }) as unknown as z.ZodType<Run>;
+
+const texts = z.array(z.string());
+const stage = z.object({ status: z.enum(['waiting', 'running', 'done', 'failed', 'skipped']), detail: z.string() });
+export const pull: z.ZodType<Pull> = z.object({
+  id,
+  source: z.discriminatedUnion('kind', [z.object({ kind: z.literal('github'), repo: z.string(), number: z.number().int().positive() }), z.object({ kind: z.literal('local'), path: z.string(), base: z.string(), head: z.string() })]),
+  projectId: id.nullable(),
+  info: z.object({ title: z.string(), body: z.string(), author: z.string(), baseRef: z.string(), headRef: z.string(), baseSha: z.string(), headSha: z.string(), additions: z.number(), deletions: z.number(), files: texts, checks: z.array(z.object({ name: z.string(), state: z.string() })) }).nullable(),
+  startedAt: z.number().nullable(),
+  endedAt: z.number().nullable(),
+  stages: z.object({ collect: stage, understand: stage, code: stage, verify: stage, visual: stage }),
+  understanding: z.object({ summary: z.string(), impact: z.enum(['none', 'low', 'high']), behaviors: texts, screens: texts, risks: texts }).nullable(),
+  findings: z.array(z.object({ id: z.string(), lens: z.string(), severity: z.enum(['critical', 'high', 'medium', 'low']), title: z.string(), file: z.string(), line: z.number(), scenario: z.string(), evidence: z.string(), fix: z.string(), status: z.enum(['pending', 'confirmed', 'refuted', 'uncertain']), note: z.string() })),
+  visual: z.object({ runId: id, name: z.string(), screens: z.array(z.object({ title: z.string(), verdict: z.enum(['same', 'different', 'missing', 'unverified']), why: z.string(), defects: z.number() })) }).nullable(),
+  gaps: texts,
+  by: texts,
+  createdAt: z.number(),
+  updatedAt: z.number(),
+});

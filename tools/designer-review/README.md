@@ -1,6 +1,6 @@
 # Designer Review
 
-Compara a aplicação de verdade com o protótipo e aponta o que ficou diferente, onde e quanto.
+Compara a aplicação de verdade com o protótipo e aponta o que ficou diferente, onde e quanto. Em um pull request, revisa também o código e junta os dois em um veredito.
 
 ## Como usar
 
@@ -8,6 +8,31 @@ Compara a aplicação de verdade com o protótipo e aponta o que ficou diferente
 2. Cada tela do protótipo vira uma tela da revisão. Se for preciso navegar até ela na aplicação, abra **Passos** e grave o caminho.
 3. Compare, ou abra **Cobertura** e clique em **Revisar tudo** para a IA fazer isso sozinha, tela por tela. Aceite, ignore ou comente cada achado, e salve o relatório.
 4. Depois de corrigir, compare de novo: a ferramenta mostra o que foi resolvido, o que continua e o que é novo.
+
+## Revisar um pull request
+
+1. Clique em **Revisar uma PR** e cole o endereço dela no GitHub. Para uma mudança que ainda não virou PR, escolha a pasta do repositório e os dois branches.
+2. Para revisar o visual também, escolha a revisão que tem o protótipo e abra a aplicação **com o código da PR**.
+3. Escolha a IA e clique em **Revisar**. O código e as telas são revisados ao mesmo tempo.
+
+| Etapa | O que acontece |
+|---|---|
+| Leitura da PR | Baixa o repositório para uma cópia própria. A sua pasta não é tocada |
+| Entendimento | A IA diz o que muda, que telas são afetadas e o que pode quebrar |
+| Revisão do código | Cinco revisores separados: lógica, falhas silenciosas, segurança e dados, interface, testes e integração |
+| Conferência dos achados | Outra conversa, da outra IA quando há duas, tenta derrubar cada achado. O que ela refuta não conta |
+| Revisão visual | Compara todas as telas com o protótipo, e a IA separa defeito de conteúdo de exemplo |
+
+O veredito segue regras fixas, e não a opinião da IA:
+
+- **Reprovar**: há um achado crítico ou alto confirmado no código.
+- **Inconclusivo**: nada grave, mas algo não foi coberto. Uma etapa falhou, uma tela não foi verificada, um achado grave ficou sem confirmação ou a PR muda a interface e nenhum protótipo foi ligado.
+- **Aprovar com ressalvas**: achado médio confirmado, tela diferente do protótipo ou verificação do GitHub que não passou.
+- **Aprovar**: o restante.
+
+O relatório sai em HTML, em Markdown ou como comentário na PR, depois que você confirma.
+
+O que cada revisor procura está em `src/main/pull/skills`.
 
 ## Recursos
 
@@ -33,6 +58,7 @@ Compara a aplicação de verdade com o protótipo e aponta o que ficou diferente
 | `Shift+F5` | Comparar todas. Testa as ligações também, se a opção estiver marcada |
 | `F8`, `Shift+F8` | Próximo achado, anterior |
 | `Ctrl+N` | Nova revisão |
+| `Ctrl+Shift+N` | Revisar um pull request |
 | `Alt+Home` | Todas as revisões |
 | `Ctrl+Shift+P` | Todos os comandos |
 
@@ -45,6 +71,7 @@ Compara a aplicação de verdade com o protótipo e aponta o que ficou diferente
 - As imagens e os textos do que um agente revisa vão para a IA que você usa nele. Veja se a sua empresa permite.
 - Em um programa do Windows, a ferramenta só lê e usa a janela que você escolheu e as que ela abrir. Ao gravar, o que você digita é lido do campo, e nunca do teclado.
 - As imagens das telas só vão para uma IA quando você pede. A que opina e procura passos não tem ferramentas, e a que faz a revisão só tem as ações desta. Nada escrito em uma página faz uma IA ler seus arquivos.
+- Em uma PR, o código vai para a IA escolhida, e para a outra se ela conferir os achados. Nada da PR é executado, e a IA não alcança seus arquivos: só tem ações que leem aquele repositório. A leitura no GitHub usa o login do GitHub CLI (`gh`), que a ferramenta não vê.
 - Antes de a IA enviar um formulário, comprar, apagar ou sair da conta, você é consultado. O mesmo vale ao repetir passos que comprem, apaguem ou saiam. O reconhecimento é por palavras em português e inglês: marque **Perguntar** nos passos que ele não pegar.
 
 ## Limites conhecidos
@@ -66,6 +93,12 @@ Compara a aplicação de verdade com o protótipo e aponta o que ficou diferente
   - Programas que desenham os próprios controles dão só a imagem.
   - Passar o mouse, pôr o foco e apertar teclas trazem a janela para a frente. As ligações entre telas não são testadas.
   - Foram testados WPF, WinForms, Win32 e Electron, com o Windows em 100% de escala.
+- Nas PRs:
+  - A ferramenta não compila nem abre o código da PR, e não executa cenários de teste. Quem abre a aplicação na versão certa é você, e nenhuma medida confirma que é ela.
+  - Uma diferença do protótipo pode já existir antes da PR.
+  - Precisa do Git e, para o GitHub, do GitHub CLI com login. Repositórios de outros serviços só pela pasta.
+  - Uma PR por vez. A revisão da mesma PR pode trazer achados diferentes a cada vez.
+  - Precisa ser aberta pela Dev Workstation, que faz a ligação com a IA.
 - O que muda sozinho, como relógios e anúncios, aparece como diferença. Use **Ignorar uma área**.
 - Ficam guardadas as últimas 20 execuções de cada revisão, e a última de cada tela.
 - Uma revisão com a IA leva de meio minuto a um minuto por tela, e gasta do seu plano. Se ela parar no meio, as telas que faltam aparecem como não verificadas. Escreva para ela continuar.

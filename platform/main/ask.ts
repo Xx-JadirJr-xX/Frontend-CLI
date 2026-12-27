@@ -1,5 +1,5 @@
 import type { Attachment, PendingRequest, SessionSettings, TokenUsage } from '@platform/shared/session';
-import type { AgentProvider } from './providers/types';
+import type { AgentProvider, StartOptions } from './providers/types';
 
 export interface Question {
   /** Where the agent runs. It may read what is there, unless `permission` lets it do more. */
@@ -9,6 +9,8 @@ export interface Question {
   settings?: Partial<SessionSettings>;
   /** false when the answer needs nothing but the question. The agent cannot even read files then. */
   tools?: false;
+  /** With `tools: false`, servers of tools (MCP) of the app itself, which are all that the agent then has. */
+  servers?: StartOptions['servers'];
   /** The answer so far, each time it grows. */
   onText?: (text: string) => void;
   signal?: AbortSignal;
@@ -27,7 +29,7 @@ export interface Answer {
  * One question and its answer, for tools that need an AI but not a conversation. Whatever the agent
  * asks for on the way is refused: there is nobody looking to decide.
  */
-export async function ask(provider: AgentProvider, { cwd, prompt, attachments = [], settings, tools, onText, signal }: Question): Promise<Answer> {
+export async function ask(provider: AgentProvider, { cwd, prompt, attachments = [], settings, tools, servers, onText, signal }: Question): Promise<Answer> {
   signal?.throwIfAborted();
   const started = Date.now();
   let usage: TokenUsage | null = null;
@@ -41,7 +43,7 @@ export async function ask(provider: AgentProvider, { cwd, prompt, attachments = 
   const session = await provider.start({
     cwd,
     settings: { model: null, effort: null, permission: 'plan', ...settings },
-    ...(tools === false && { tools }),
+    ...(tools === false && { tools, ...(servers && { servers }) }),
     emit(event) {
       if (event.type === 'text') texts.set(event.id, (texts.get(event.id) ?? '') + event.delta);
       else if (event.type === 'item' && event.item.kind === 'assistant') texts.set(event.item.id, event.item.text);
