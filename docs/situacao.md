@@ -5,9 +5,8 @@ Atualizado em 27/12/2026.
 ## Resumo
 
 - Versão pública: [a mais recente](https://github.com/Xx-JadirJr-xX/Frontend-CLI/releases/latest). Até a 0.4.0 ela baixa as ferramentas. A partir da 0.5.0, as sete vêm nela
-- Na `main`, ainda sem versão publicada: as PRs 31 a 35, com a revisão de pull requests na Designer Review
-- Em andamento: o [Revisor de PR](../tools/pr-reviewer/README.md), oitava ferramenta, que compila e testa o aplicativo da PR
-- As sete ferramentas novas estão na primeira versão, ainda sem uso no dia a dia. A situação de cada uma está em [Ferramentas](ferramentas.md)
+- Na `main`, ainda sem versão publicada: as PRs 31 a 36, com a revisão de pull requests na Designer Review e a oitava ferramenta, o [Revisor de PR](../tools/pr-reviewer/README.md), que compila e testa o aplicativo da PR
+- Fora o IA Desktop, as ferramentas estão na primeira versão, ainda sem uso no dia a dia. A situação de cada uma está em [Ferramentas](ferramentas.md)
 
 ## Entregas e revisões
 
@@ -51,6 +50,8 @@ Da 19 em diante, sem a contagem:
 | [32](https://github.com/Xx-JadirJr-xX/Frontend-CLI/pull/32) | Designer Review: chaves sem texto e o exemplo Cinevia |
 | [33](https://github.com/Xx-JadirJr-xX/Frontend-CLI/pull/33) | Roadmap e roteiro de transferência |
 | [34](https://github.com/Xx-JadirJr-xX/Frontend-CLI/pull/34) | Designer Review: revisão de pull requests |
+| [35](https://github.com/Xx-JadirJr-xX/Frontend-CLI/pull/35) | Situação e roadmap em dia |
+| [36](https://github.com/Xx-JadirJr-xX/Frontend-CLI/pull/36) | Revisor de PR: compila, abre e testa o aplicativo de uma PR |
 
 As decisões, quando houve revisão, estão nos comentários de cada PR.
 
@@ -58,6 +59,7 @@ As decisões, quando houve revisão, estão nos comentários de cada PR.
 
 - **Claude real:** testado no IA Desktop e na Designer Review, no modelo mais barato. No AI Compare, no AI Test Generator e no SVG e ícones, só o Codex real. A ligação dos agentes no terminal, também só com o Codex.
 - **Revisão de pull requests:** lida do GitHub e feita com as duas IAs reais, mas o comentário na PR nunca foi publicado pela ferramenta. Nos modelos mais baratos, a IA pode deixar passar defeitos.
+- **Revisor de PR:** com as duas IAs reais, só no aplicativo de exemplo. Falta uma PR de verdade do GitHub, o Ubuntu com uma pessoa usando e repetir a revisão real depois da proteção contra fotos em branco.
 - **Programas do Windows na Designer Review:** só os de exemplo, em WPF e WinForms, e alguns do próprio Windows. Falta um programa grande, um que rode como administrador e a tela em outra escala.
 - **Ferramentas novas com material de verdade:** Imagem e Vídeo só com arquivos gerados pelos testes, os ícones fora do Xcode e do Android Studio, e a Designer Review sem um ZIP exportado pelo Claude Design.
 - **Instalador:** é gerado a cada build, mas ninguém o executou, nem para atualizar a 0.1.0. O programa empacotado, sem instalar, é testado no GitHub.
