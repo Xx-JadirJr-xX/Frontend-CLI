@@ -213,7 +213,7 @@ try {
   assert.deepEqual(errors, []);
   var last = screen;
 } catch (error) {
-  await page.screenshot({ path: join(shots, 'image-editor-failed.png') }).catch(() => {});
+  await page.screenshot({ path: join(shots, 'image-editor-failure.png') }).catch(() => {});
   throw error;
 } finally {
   await close();
@@ -269,7 +269,7 @@ try {
   assert.deepEqual(again.errors, []);
   console.log('ok apaga a edição guardada');
 } catch (error) {
-  await again.page.screenshot({ path: join(shots, 'image-editor-failed.png') }).catch(() => {});
+  await again.page.screenshot({ path: join(shots, 'image-editor-failure.png') }).catch(() => {});
   throw error;
 } finally {
   await again.close();

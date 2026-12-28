@@ -7,6 +7,9 @@ import { fakeProfile } from '../../../testing/fake-clis.mjs';
 import { launchApp, shots } from '../../../testing/launch.mjs';
 import { answerDialogs, sampleFolder, sharp } from './support/samples.mjs';
 
+/** On Linux the engine is slower, and AVIF took almost 11 s on a busy machine. Stuck, it would take minutes. */
+const CONVERTING = 60_000;
+
 const place = mkdtempSync(join(tmpdir(), 'imagem-'));
 const { folder, files } = await sampleFolder(place);
 const target = join(place, 'prontas');
@@ -50,7 +53,7 @@ try {
   await page.getByRole('button', { name: 'Escolher a pasta' }).click();
   await page.getByText('Uma pasta: prontas').waitFor();
   await page.getByRole('button', { name: 'Converter 6 imagens' }).click();
-  await page.getByText('4 imagens convertidas').waitFor();
+  await page.getByText('4 imagens convertidas').waitFor({ timeout: CONVERTING });
   await page.getByText('2 não puderam ser convertidas').waitFor();
   await page.locator('.picture', { hasText: 'b-cortada.jpg' }).getByText('corrompido ou incompleto').waitFor();
   await page.screenshot({ path: join(shots, 'image-converted.png') });
@@ -75,7 +78,7 @@ try {
     return Boolean(engine);
   });
   assert.ok(killed, 'o motor não foi encontrado');
-  await page.getByText('4 imagens convertidas').waitFor();
+  await page.getByText('4 imagens convertidas').waitFor({ timeout: CONVERTING });
   assert.ok(existsSync(join(out, 'a-foto.avif')) && existsSync(join(out, 'e-tela.avif')));
   console.log('ok o motor cai no meio do lote, volta, e nada se perde');
 
@@ -88,7 +91,7 @@ try {
   await page.getByRole('heading', { name: 'Converter imagens' }).waitFor();
   assert.deepEqual(errors, []);
 } catch (error) {
-  await page.screenshot({ path: join(shots, 'image-convert-failed.png') }).catch(() => {});
+  await page.screenshot({ path: join(shots, 'image-convert-failure.png') }).catch(() => {});
   throw error;
 } finally {
   await close();

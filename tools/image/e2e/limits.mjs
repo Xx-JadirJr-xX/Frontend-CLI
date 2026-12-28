@@ -70,7 +70,7 @@ try {
   console.log(`ok edita e salva 98 megapixels em ${took()}`);
   assert.deepEqual(errors, []);
 } catch (error) {
-  await page.screenshot({ path: join(shots, 'image-limits-failed.png') }).catch(() => {});
+  await page.screenshot({ path: join(shots, 'image-limits-failure.png') }).catch(() => {});
   throw error;
 } finally {
   await close();
